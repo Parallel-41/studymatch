@@ -1,6 +1,6 @@
 
 package pt.upt.studymatch.common.api;
-
+import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,7 +84,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         StudentNotFoundException.class,
         CompetencyNotFoundException.class,
-        GroupingContextNotFoundException.class
+        GroupingContextNotFoundException.class,
+        GroupingConstraintNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
