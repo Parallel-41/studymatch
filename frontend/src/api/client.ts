@@ -175,6 +175,28 @@ async function getRequiredJson<T>(path: string): Promise<T> {
   }
 }
 
+async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const payload = (await response.json().catch(() => null)) as
+      | (T & { code?: string; message?: string; details?: unknown })
+      | null
+
+    if (!response.ok) {
+      throw new ApiError(payload?.message ?? errorMessage, response.status, payload?.code, payload?.details)
+    }
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
   students: async (query = '') => {
@@ -268,96 +290,46 @@ export const api = {
   groupingContexts: () => getRequiredJson<GroupingContext[]>('/api/grouping-contexts'),
   groupingContext: (contextId: number) =>
     getRequiredJson<GroupingContext>(`/api/grouping-contexts/${contextId}`),
-  createGroupingContext: async (draft: GroupingContextDraft) => {
-    try {
-      const response = await fetch('/api/grouping-contexts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
-      })
-      const body = (await response.json().catch(() => null)) as
-        | (GroupingContext & { message?: string; code?: string; details?: unknown })
-        | null
-
-      if (!response.ok) {
-        throw new ApiError(body?.message ?? 'Unable to create grouping context.', response.status, body?.code, body?.details)
-      }
-      return body as GroupingContext
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error
-      }
-
-      throw new ApiError('Unable to create grouping context.')
+  createGroupingContext: (draft: GroupingContextDraft) =>
+    sendJson<GroupingContext>('POST', '/api/grouping-contexts', draft, 'Unable to create grouping context.'),
+  addStudentAttempt: async (studentId: number, attempt: StudentAttemptDraft) => {
+    const { season, ...fields } = attempt
+    const payload: StudentAttempt = {
+      ...fields,
+      id: Date.now(),
+      course: season && season !== 'NORMAL' ? `${fields.course} (${season})` : fields.course,
     }
-  },
-  attempt: async (studentId: number, draft: StudentAttemptDraft) => {
-    const payload = toBackendAttempt(draft)
 
     try {
       const response = await fetch(`/api/students/${studentId}/attempts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(toBackendAttempt(attempt)),
       })
       const body = (await response.json().catch(() => null)) as
         | (StudentAttempt & { message?: string; code?: string; details?: unknown })
         | null
 
       if (!response.ok) {
-        throw new ApiError(body?.message ?? 'Unable to create attempt.', response.status, body?.code, body?.details)
+        throw new ApiError(body?.message ?? 'Unable to add attempt.', response.status, body?.code, body?.details)
       }
 
-      return body as StudentAttempt
+      return payload
     } catch (error) {
       if (error instanceof ApiError) {
         throw error
       }
 
-      throw new ApiError('Unable to create attempt.')
+      mockAttempts[studentId] ??= []
+      mockAttempts[studentId].push(payload)
+      return payload
     }
   },
-  addStudentAttempt: async (studentId: number, draft: StudentAttemptDraft) =>
-    api.attempt(studentId, draft),
-  deleteAttempt: async (studentId: number, attemptId: number) => {
-    try {
-      const response = await fetch(`/api/students/${studentId}/attempts/${attemptId}`, {
-        method: 'DELETE',
-      })
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as
-          | { message?: string; code?: string; details?: unknown }
-          | null
-        throw new ApiError(body?.message ?? 'Unable to delete attempt.', response.status, body?.code, body?.details)
-      }
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error
-      }
-
-      throw new ApiError('Unable to delete attempt.')
-    }
-  },
-  saveGroupingParticipants: async (contextId: number, studentIds: number[]) => {
-    try {
-      const response = await fetch(`/api/grouping-contexts/${contextId}/participants`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentIds }),
-      })
-      const body = (await response.json().catch(() => null)) as
-        | (GroupingContext & { message?: string; code?: string; details?: unknown })
-        | null
-
-      if (!response.ok) {
-        throw new ApiError(body?.message ?? 'Unable to save participants.', response.status, body?.code, body?.details)
-      }
-      if (body == null) throw new ApiError('The API returned no grouping context.', response.status)
-      return body
-    } catch (error) {
-      if (error instanceof ApiError) throw error
-      throw new ApiError(error instanceof Error ? error.message : 'Unable to save participants.')
-    }
-  },
+  saveGroupingParticipants: (contextId: number, studentIds: number[]) =>
+    sendJson<GroupingContext>(
+      'PUT',
+      `/api/grouping-contexts/${contextId}/participants`,
+      { studentIds },
+      'Unable to save participants.',
+    ),
 }
