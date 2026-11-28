@@ -101,6 +101,7 @@ classDiagram
     StudentProfile "1" -- "0..*" CompetencyLevel
     CompetencyLevel "0..*" -- "1" Competency
 
+    GroupingContext "0..*" -- "0..1" CourseUnit
     GroupingContext "0..*" -- "0..*" Student : participants
     GroupingContext "1" -- "0..*" GroupingConstraint
     GroupingConstraint <|-- TogetherConstraint
