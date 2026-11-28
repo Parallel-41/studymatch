@@ -1,27 +1,26 @@
 # UC-14 — Form groups automatically
 
-**Objective:** Generate groups that are complementary inside and balanced between each other, respecting every constraint.  
+**Objective:** Partition all context participants into balanced groups of 4–5 students while satisfying all teacher constraints.  
 **Primary actor(s):** Teacher (System executes)  
 **Capability area:** Grouping context  
-**Target sprint:** 4  
-**Preconditions:** Context is READY.  
-**Postconditions:** Context FORMED with a saved formation.  
+**Target sprint:** 3  
+**Preconditions:** A `GroupingContext` exists with at least 4 participants.  
+**Postconditions:** A `GroupGeneration` with its resulting `Group` and `GroupMembership` records is stored and returned.  
 
 ## Main success scenario
-1. Teacher opens a `READY` context and chooses Form groups.
-2. System runs the algorithm with a seed (ADR-0003 §4): greedy seeding + local search.
-3. System shows the proposed groups with score, coverage and spread, and each member's explanation.
-4. Teacher accepts the formation.
-5. System saves the `GroupFormation` and sets the context to `FORMED`.
+1. Teacher triggers automatic group formation on a context (`POST /api/grouping-contexts/{id}/generations`), optionally passing a `seed` for reproducibility.
+2. System computes each participant's current competency profile on demand (`UC-08`).
+3. System plans valid group sizes of `4` or `5` (`GroupSizePlanner`) and partitions participants (`GroupMatcher`) to maximize competency coverage and balance while enforcing all `TOGETHER` and `APART` constraints (`R12`, `R13`).
+4. System persists the `GroupGeneration` (`generatedAt`, `seed`, `score`, and optional `warning`) together with each `Group` and `GroupMembership` explanation, and displays the teams.
 
 ## Alternative / exceptional flows
-* **2a.** Constraints cannot all be satisfied → no formation is saved; System explains which constraint failed (R13).
-* **4a.** Teacher asks for another proposal → System runs again with a new seed.
-* **4b.** Teacher moves a student manually → System re-checks constraints and recalculates the score.
+- **3a.** Participant count cannot be partitioned into groups of `4–5` (e.g., `6` or `7` students) or constraints conflict → rejected with HTTP 422 / 409 (`ApiError`) explaining why formation is impossible.
+- **2a.** Some participants are in cold start (`level: null`) → system distributes cold-start students evenly across teams and attaches a warning if needed.
+- **4a.** Teacher runs generation again → a new `GroupGeneration` is appended to the context history (`GET /api/grouping-contexts/{id}/generations`).
 
 ## Business rules / constraints
-* **BR-14-1:** Every participant is in exactly one group; sizes respect min/max (R12).
-* **BR-14-2:** Same data + same seed → same formation (testable).
+- **BR-14-1:** Every participant belongs to exactly one group per generation, and every group has `4` or `5` members (`R12`, ADR-0004).
+- **BR-14-2:** All `TOGETHER` and `APART` constraints are enforced as hard rules (`R13`).
 
 ## Domain concepts revealed
-* `GroupFormation`, `Group`, `GroupMembership`
+- `GroupGeneration`, `Group`, `GroupMembership`, `GroupingContext`, `GroupingConstraint`, `StudentProfile`

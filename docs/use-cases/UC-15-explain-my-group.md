@@ -1,26 +1,22 @@
 # UC-15 — Explain my group
 
-**Objective:** Show a student why they were placed in their group.  
-**Primary actor(s):** Student  
-**Capability area:** Proposal  
-**Target sprint:** 4  
-**Preconditions:** Student belongs to a formed group.  
-**Postconditions:** —  
+**Objective:** Help students and teachers understand why a group was formed and each member's competency contribution.  
+**Primary actor(s):** Student, Teacher  
+**Capability area:** Grouping context  
+**Target sprint:** 3  
+**Preconditions:** At least one `GroupGeneration` exists for the grouping context.  
+**Postconditions:** Group composition, matching score, and per-member explanations are displayed.  
 
 ## Main success scenario
-1. Student opens My groups and selects a group.
-2. System shows the members and, for the student, the explanation: which required competencies they cover, how they balance the group, and which constraints applied to them.
+1. User opens a generated group (`GET /api/grouping-contexts/{id}/generations` or `GET /api/generations/{id}`).
+2. System displays each group's `groupNumber`, `name`, `matchingScore`, and member list.
+3. For each member (`GroupMembership`), system displays their `explanation` summarizing their strongest competency areas, complementary strengths within the team, and whether cold-start data was used.
 
 ## Alternative / exceptional flows
-* **2a.** Formation was edited manually by the teacher → explanation says placed by the teacher.
-* **1a.** Context not yet formed → no group shown.
+- **3a.** Member has no academic evidence (`level: null` in all areas) → explanation explicitly states that the member is in cold start and was balanced across teams accordingly.
 
 ## Business rules / constraints
-* **BR-15-1:** The explanation never shows other students' levels — only competencies covered (privacy).
-* **BR-15-2:** Explanation is generated when the formation is saved (`GroupMembership.explanation`).
+- **BR-15-1:** Explanations reflect the exact competency levels and constraints evaluated during that `GroupGeneration` snapshot (`R8`, ADR-0004).
 
 ## Domain concepts revealed
-* `GroupMembership`, `Group`, `Constraint`
-
-## Why it adds value
-Automatic groups are often distrusted when the criteria are hidden. Showing why turns the algorithm into something students understand and accept, makes it easier to take a role in the team, and gives the teacher a way to justify the groups. It also forces the matching to be explainable, which keeps it testable.
+- `GroupGeneration`, `Group`, `GroupMembership`, `StudentProfile`
