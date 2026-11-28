@@ -1,0 +1,98 @@
+.section-kicker {
+  margin: 0 0 4px;
+  color: #176b5b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.grouping-contexts-page {
+  display: grid;
+  gap: 22px;
+}
+
+.grouping-contexts-heading,
+.student-picker-heading,
+.context-list-heading,
+.selected-context-heading,
+.participant-save-row,
+.grouping-context-form-heading,
+.grouping-context-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.grouping-contexts-heading {
+  align-items: flex-end;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dfe7f1;
+}
+
+.grouping-contexts-heading h2,
+.selected-context-heading h3,
+.student-picker-heading h3,
+.grouping-context-form-heading h3 {
+  margin: 0;
+}
+
+.grouping-contexts-heading > div > p:last-child,
+.selected-context-heading > div > p:last-child {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.grouping-contexts-page .new-context-button,
+.grouping-contexts-page .grouping-context-form-actions button,
+.grouping-contexts-page .save-participants-button {
+  min-height: 40px;
+  border: 1px solid #176b5b;
+  border-radius: 6px;
+  background: #176b5b;
+  color: #fff;
+  padding: 8px 13px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.grouping-contexts-page button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.grouping-contexts-layout {
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+
+.grouping-context-list {
+  min-width: 0;
+}
+
+.context-list-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dfe7f1;
+}
+
+.context-list-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.context-list-heading > span,
+.participant-count {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.grouping-context-list ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}

@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import type { GroupingContext, GroupingContextDraft, GroupingEligibleStudent } from '../../api/types'
 import GroupingContextForm from './GroupingContextForm'
 import GroupingStudentPicker from './GroupingStudentPicker'
+import './grouping.css'
 
 function GroupingContexts() {
   const [contexts, setContexts] = useState<GroupingContext[]>([])
