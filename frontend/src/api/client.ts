@@ -291,49 +291,6 @@ export const api = {
       throw new ApiError('Unable to create grouping context.')
     }
   },
-  updateGroupingContext: async (id: number, draft: GroupingContextDraft) => {
-    try {
-      const response = await fetch(`/api/grouping-contexts/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
-      })
-      const body = (await response.json().catch(() => null)) as
-        | (GroupingContext & { message?: string; code?: string; details?: unknown })
-        | null
-
-      if (!response.ok) {
-        throw new ApiError(body?.message ?? 'Unable to update grouping context.', response.status, body?.code, body?.details)
-      }
-      return body as GroupingContext
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error
-      }
-
-      throw new ApiError('Unable to update grouping context.')
-    }
-  },
-  deleteGroupingContext: async (id: number) => {
-    try {
-      const response = await fetch(`/api/grouping-contexts/${id}`, {
-        method: 'DELETE',
-      })
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as
-          | { message?: string; code?: string; details?: unknown }
-          | null
-        throw new ApiError(body?.message ?? 'Unable to delete grouping context.', response.status, body?.code, body?.details)
-      }
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error
-      }
-
-      throw new ApiError('Unable to delete grouping context.')
-    }
-  },
   attempt: async (studentId: number, draft: StudentAttemptDraft) => {
     const payload = toBackendAttempt(draft)
 
