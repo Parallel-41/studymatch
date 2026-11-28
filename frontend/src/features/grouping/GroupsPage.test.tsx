@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import { createDemoGeneration } from '../../api/examples/group-generations'
+import { createDemoGeneration } from '../../test/fixtures/group-generations'
 import GroupsPage from './GroupsPage'
 
 describe('GroupsPage', () => {

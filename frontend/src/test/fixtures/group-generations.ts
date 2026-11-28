@@ -1,4 +1,4 @@
-import type { GroupAreaSummary, GroupGeneration, GroupMemberSummary } from '../types'
+import type { GroupAreaSummary, GroupGeneration, GroupMemberSummary } from '../../api/types'
 
 const areaCatalog = [
   { code: 'PROG', name: 'Programming' },
