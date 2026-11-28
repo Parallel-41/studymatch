@@ -201,3 +201,44 @@
   margin: 0;
   color: #9f1239;
 }
+
+.grouping-student-picker {
+  display: grid;
+  gap: 14px;
+}
+
+.student-picker-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dfe7f1;
+}
+
+.student-picker-heading h3 {
+  font-size: 1rem;
+}
+
+.student-picker-search {
+  max-width: 440px;
+}
+
+.grouping-student-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grouping-student-row {
+  display: grid;
+  grid-template-columns: 20px minmax(130px, 0.8fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 4px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.grouping-student-row > input {
+  width: 16px;
+  height: 16px;
+  accent-color: #176b5b;
+}
