@@ -411,64 +411,6 @@ tbody tr:hover {
   min-height: 40px;
 }
 
-.grouping-student-identity {
-  display: grid;
-  min-width: 0;
-}
-
-.grouping-student-identity strong {
-  overflow-wrap: anywhere;
-}
-
-.grouping-student-identity span {
-  color: #64748b;
-  font-size: 0.82rem;
-}
-
-.grouping-student-status {
-  display: grid;
-  justify-items: end;
-  gap: 5px;
-  min-width: 0;
-}
-
-.cold-start-badge {
-  border-left: 3px solid #b45309;
-  background: #fff7ed;
-  color: #7c2d12;
-  padding: 2px 7px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.student-area-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.student-area-summary span {
-  border: 1px solid #dbe5e1;
-  border-radius: 3px;
-  background: #f5faf8;
-  color: #37564d;
-  padding: 1px 5px;
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-
-.participant-save-row {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #dfe7f1;
-}
-
-.participant-save-row p {
-  margin: 0;
-  color: #475569;
-}
-
 @media (max-width: 640px) {
   .topbar {
     flex-direction: column;
@@ -477,36 +419,6 @@ tbody tr:hover {
 
   .main-panel {
     padding: 16px;
-  }
-
-  .grouping-contexts-layout {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
-
-  .grouping-contexts-heading,
-  .selected-context-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .grouping-student-row {
-    grid-template-columns: 20px minmax(0, 1fr);
-    gap: 8px 10px;
-  }
-
-  .grouping-student-status {
-    grid-column: 2;
-    justify-items: start;
-  }
-
-  .student-area-summary {
-    justify-content: flex-start;
-  }
-
-  .participant-save-row {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .student-toolbar,
