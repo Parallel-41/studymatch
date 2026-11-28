@@ -106,14 +106,7 @@ const mockStudentProfile: StudentProfileData = {
 }
 
 const mockSelfAssessment: SelfAssessmentData = {
-  levels: {
-    'PROG': 50,
-    'DB': 50,
-    'WEB': 50,
-    'QUAL': 50,
-    'MATH': 50,
-    'SOFT': 50
-  }
+  levels: {},
 }
 
 const matchQuery = (student: Student, query: string) => {
@@ -297,7 +290,7 @@ export const api = {
       return (body ?? data) as SelfAssessmentData
     } catch (error) {
       if (error instanceof ApiError) throw error
-      mockSelfAssessment.levels = { ...data.levels }
+      mockSelfAssessment.levels = { ...mockSelfAssessment.levels, ...data.levels }
       return data
     }
   },

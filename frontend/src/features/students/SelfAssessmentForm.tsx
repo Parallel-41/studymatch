@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react'
 import { api } from '../../api/client'
-import type { SelfAssessmentData, StudentProfileData } from '../../api/types'
+import type { StudentProfileData } from '../../api/types'
 
 type Props = {
   studentId: number
@@ -8,95 +8,152 @@ type Props = {
 }
 
 const AREAS = [
-  { code: 'PROG', label: 'Programación' },
-  { code: 'DB', label: 'Bases de Datos' },
-  { code: 'WEB', label: 'Desarrollo Web' },
-  { code: 'QUAL', label: 'Calidad de Software' },
-  { code: 'MATH', label: 'Matemáticas' },
-  { code: 'SOFT', label: 'Soft Skills' }
-]
+  { code: 'PROG', label: 'Programming' },
+  { code: 'DB', label: 'Databases' },
+  { code: 'WEB', label: 'Web Development' },
+  { code: 'QUAL', label: 'Software Quality' },
+  { code: 'MATH', label: 'Mathematics & Logic' },
+  { code: 'SOFT', label: 'Soft Skills & Teamwork' },
+] as const
 
 export function SelfAssessmentForm({ studentId, onSaved }: Props) {
   const [levels, setLevels] = useState<Record<string, number>>({})
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [savedMessage, setSavedMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    api.getSelfAssessment(studentId)
-      .then(data => {
-        const initialLevels = { ...data.levels }
-        AREAS.forEach(area => {
-          if (initialLevels[area.code] === undefined) {
-            initialLevels[area.code] = 50
-          }
-        })
-        setLevels(initialLevels)
-        setLoading(false)
+    let isCurrent = true
+    setLoading(true)
+    setError(null)
+    setSavedMessage(null)
+    setTouched({})
+
+    void api.getSelfAssessment(studentId)
+      .then((data) => {
+        if (isCurrent) {
+          setLevels({ ...data.levels })
+        }
       })
-      .catch(err => {
-        setError(err instanceof Error ? err.message : 'Error al cargar')
-        setLoading(false)
+      .catch((loadError: unknown) => {
+        if (isCurrent) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load self-assessment.')
+        }
       })
+      .finally(() => {
+        if (isCurrent) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      isCurrent = false
+    }
   }, [studentId])
 
   const handleSliderChange = (code: string, value: number) => {
-    // Añadido el tipo explícito para prev
-    setLevels((prev: Record<string, number>) => ({ ...prev, [code]: value }))
+    setLevels((prev) => ({ ...prev, [code]: value }))
+    setTouched((prev) => ({ ...prev, [code]: true }))
+    setError(null)
+    setSavedMessage(null)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const updatedLevels: Record<string, number> = {}
+    for (const area of AREAS) {
+      if (touched[area.code] && levels[area.code] !== undefined) {
+        updatedLevels[area.code] = levels[area.code]
+      }
+    }
+
+    if (Object.keys(updatedLevels).length === 0) {
+      setError('Adjust at least one area before saving.')
+      return
+    }
+
     setSaving(true)
     setError(null)
+    setSavedMessage(null)
 
     try {
-      const payload: SelfAssessmentData = { levels }
-      await api.saveSelfAssessment(studentId, payload)
-
+      await api.saveSelfAssessment(studentId, { levels: updatedLevels })
       const updatedProfile = await api.studentProfile(studentId)
+      setTouched({})
+      setSavedMessage('Self-assessment saved.')
       if (onSaved) {
         onSaved(updatedProfile)
       }
-      alert('¡Autoevaluación guardada con éxito!')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al guardar')
+    } catch (saveError: unknown) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save self-assessment.')
     } finally {
       setSaving(false)
     }
   }
 
-  if (loading) return <p>Cargando formulario...</p>
+  if (loading) {
+    return <p role="status">Loading self-assessment...</p>
+  }
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: '400px', margin: '0 auto' }}>
-      <h3>Tu Autoevaluación Inicial</h3>
-      <p>Valora tu nivel de confianza (0-100) en las siguientes áreas:</p>
+    <section className="student-form-panel" aria-label="Self-assessment">
+      <h3>Self-assessment</h3>
+      <p className="profile-identity">
+        Rate your confidence level (0–100) for the areas you want to assess. Unchanged areas remain unset.
+      </p>
 
-      {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
+      <form onSubmit={handleSubmit}>
+        <div className="student-form-grid">
+          {AREAS.map((area) => {
+            const currentValue = levels[area.code]
+            const hasValue = currentValue !== undefined
 
-      {AREAS.map(area => (
-        <div key={area.code} style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <label htmlFor={area.code}><strong>{area.label}</strong></label>
-            <span>{levels[area.code] ?? 50}</span>
-          </div>
-          <input
-            id={area.code}
-            type="range"
-            min="0"
-            max="100"
-            value={levels[area.code] ?? 50}
-            // Añadido el tipo explícito para e
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSliderChange(area.code, Number(e.target.value))}
-            style={{ width: '100%' }}
-          />
+            return (
+              <label key={area.code} htmlFor={`self-assessment-${area.code}`}>
+                <span>
+                  <strong>{area.label}</strong>{' '}
+                  {hasValue ? (
+                    <span>({currentValue})</span>
+                  ) : (
+                    <span className="no-data-value">(Not set)</span>
+                  )}
+                </span>
+                <input
+                  id={`self-assessment-${area.code}`}
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={currentValue ?? 50}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    handleSliderChange(area.code, Number(event.target.value))
+                  }
+                />
+              </label>
+            )
+          })}
         </div>
-      ))}
 
-      <button type="submit" disabled={saving} style={{ width: '100%', padding: '10px' }}>
-        {saving ? 'Guardando...' : 'Guardar y Ver Perfil'}
-      </button>
-    </form>
+        {error ? (
+          <div className="error-box" role="alert" style={{ marginTop: '14px' }}>
+            {error}
+          </div>
+        ) : null}
+
+        {savedMessage ? (
+          <p className="best-grade" role="status" style={{ marginTop: '14px' }}>
+            {savedMessage}
+          </p>
+        ) : null}
+
+        <div className="student-form-actions">
+          <button type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save self-assessment'}
+          </button>
+        </div>
+      </form>
+    </section>
   )
 }
