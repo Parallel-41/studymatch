@@ -2,6 +2,8 @@ import type {
   CompetencyExplanation,
   CourseUnit,
   HealthResponse,
+  GroupingContext,
+  GroupingContextDraft,
   StudentProfileData,
   Student,
   StudentAttempt,
@@ -91,10 +93,10 @@ const mockCompetencyExplanation: CompetencyExplanation = {
 
 const mockStudentProfile: StudentProfileData = {
   areas: [
-    { code: 'technical', name: 'Technical', level: 76 },
-    { code: 'analytical', name: 'Analytical', level: 84 },
-    { code: 'collaboration', name: 'Collaboration', level: 58 },
-    { code: 'communication', name: 'Communication', level: 0 },
+    { code: 'technical', name: 'Technical', level: 76, confidence: 0.7 },
+    { code: 'analytical', name: 'Analytical', level: 84, confidence: 0.8 },
+    { code: 'collaboration', name: 'Collaboration', level: 58, confidence: 0.5 },
+    { code: 'communication', name: 'Communication', level: 0, confidence: 0.2 },
   ],
   competencies: [
     { code: 'problem-solving', name: 'Problem solving', areaCode: 'analytical', level: 84, confidence: 'HIGH' },
@@ -148,6 +150,50 @@ async function getJson<T>(path: string, fallback: T): Promise<T> {
     }
 
     return fallback
+  }
+}
+
+async function getRequiredJson<T>(path: string): Promise<T> {
+  try {
+    const response = await fetch(path)
+    const payload = (await response.json().catch(() => null)) as
+      | (T & { code?: string; message?: string; details?: unknown })
+      | null
+
+    if (!response.ok) {
+      const message = typeof payload?.message === 'string'
+        ? payload.message
+        : `${response.status}: ${response.statusText}`
+      throw new ApiError(message, response.status, payload?.code, payload?.details)
+    }
+
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : 'Unable to reach the API.')
+  }
+}
+
+async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const payload = (await response.json().catch(() => null)) as
+      | (T & { code?: string; message?: string; details?: unknown })
+      | null
+
+    if (!response.ok) {
+      throw new ApiError(payload?.message ?? errorMessage, response.status, payload?.code, payload?.details)
+    }
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
   }
 }
 
@@ -232,6 +278,20 @@ export const api = {
     const profile = await getJson<BackendProfile | null>(`/api/students/${studentId}/profile`, null)
     return profile ? fromBackendProfile(profile) : mockStudentProfile
   },
+  groupingStudents: async () => {
+    const students = await getRequiredJson<Student[]>('/api/students')
+    return await Promise.all(students.map(async (student) => {
+      const backendProfile = await getRequiredJson<BackendProfile>(`/api/students/${student.id}/profile`)
+      const profile = fromBackendProfile(backendProfile)
+      const hasEvidence = profile.areas.some((area) => area.level !== null && (area.confidence ?? 0) > 0)
+      return { ...student, profile, coldStart: !hasEvidence }
+    }))
+  },
+  groupingContexts: () => getRequiredJson<GroupingContext[]>('/api/grouping-contexts'),
+  groupingContext: (contextId: number) =>
+    getRequiredJson<GroupingContext>(`/api/grouping-contexts/${contextId}`),
+  createGroupingContext: (draft: GroupingContextDraft) =>
+    sendJson<GroupingContext>('POST', '/api/grouping-contexts', draft, 'Unable to create grouping context.'),
   addStudentAttempt: async (studentId: number, attempt: StudentAttemptDraft) => {
     const { season, ...fields } = attempt
     const payload: StudentAttempt = {
@@ -265,4 +325,11 @@ export const api = {
       return payload
     }
   },
+  saveGroupingParticipants: (contextId: number, studentIds: number[]) =>
+    sendJson<GroupingContext>(
+      'PUT',
+      `/api/grouping-contexts/${contextId}/participants`,
+      { studentIds },
+      'Unable to save participants.',
+    ),
 }
