@@ -124,4 +124,54 @@ class GroupingConstraintApiIntegrationTest {
         assertNotNull(afterDelete);
         assertEquals(0, afterDelete.length);
     }
+
+    @Test
+    void removingParticipantDeletesConstraintsReferencingThatStudent() {
+        List<Long> studentIds = jdbcTemplate.queryForList("SELECT id FROM student ORDER BY id LIMIT 3", Long.class);
+        Long s1 = studentIds.get(0);
+        Long s2 = studentIds.get(1);
+        Long s3 = studentIds.get(2);
+
+        Long contextId = restTemplate.postForObject(
+            "/api/grouping-contexts",
+            jsonEntity("{\"name\":\"Remove participant cleanup\",\"description\":\"#114\"}"),
+            GroupingContextResponse.class
+        ).id();
+
+        restTemplate.exchange(
+            "/api/grouping-contexts/" + contextId + "/participants",
+            HttpMethod.PUT,
+            jsonEntity("{\"studentIds\":[" + s1 + "," + s2 + "," + s3 + "]}"),
+            String.class
+        );
+
+        Long keptConstraintId = restTemplate.postForEntity(
+            "/api/grouping-contexts/" + contextId + "/constraints",
+            jsonEntity("{\"type\":\"TOGETHER\",\"studentIds\":[" + s1 + "," + s2 + "]}"),
+            GroupingConstraintResponse.class
+        ).getBody().id();
+
+        restTemplate.postForEntity(
+            "/api/grouping-contexts/" + contextId + "/constraints",
+            jsonEntity("{\"type\":\"APART\",\"studentIds\":[" + s2 + "," + s3 + "]}"),
+            GroupingConstraintResponse.class
+        );
+
+        // Remove s3 from participants -> APART(s2, s3) must be deleted, TOGETHER(s1, s2) kept
+        assertEquals(200, restTemplate.exchange(
+            "/api/grouping-contexts/" + contextId + "/participants",
+            HttpMethod.PUT,
+            jsonEntity("{\"studentIds\":[" + s1 + "," + s2 + "]}"),
+            String.class
+        ).getStatusCode().value());
+
+        GroupingConstraintResponse[] remaining = restTemplate.getForObject(
+            "/api/grouping-contexts/" + contextId + "/constraints",
+            GroupingConstraintResponse[].class
+        );
+        assertNotNull(remaining);
+        assertEquals(1, remaining.length);
+        assertEquals(keptConstraintId, remaining[0].id());
+        assertEquals(List.of(s1, s2), remaining[0].studentIds());
+    }
 }

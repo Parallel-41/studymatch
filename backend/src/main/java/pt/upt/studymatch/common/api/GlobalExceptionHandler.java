@@ -19,6 +19,11 @@ import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
 import pt.upt.studymatch.student.application.DuplicateStudentException;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
+import pt.upt.studymatch.student.application.DuplicateStudentException;
+import pt.upt.studymatch.student.application.StudentNotFoundException;
 
 import java.time.Clock;
 import java.time.Instant;
