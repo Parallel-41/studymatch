@@ -9,7 +9,7 @@
 
 ## Main success scenario
 1. User opens a generated group (`GET /api/grouping-contexts/{id}/generations/{generationId}`).
-2. System displays each group's `number`, `name`, `score`, and member list.
+2. System displays each group's `number`, `score`, and member list.
 3. For each member (`GroupMembership`), system displays their `explanation` summarizing their strongest competency areas, complementary strengths within the team, and whether cold-start data was used.
 
 ## Alternative / exceptional flows

@@ -14,7 +14,7 @@
 4. System persists the `GroupGeneration` (`generatedAt`, `seed`, `score`, and optional `warning`) together with each `Group` and `GroupMembership` explanation, and displays the teams.
 
 ## Alternative / exceptional flows
-- **3a.** Context has fewer than `4` participants (`0–3` students) or constraints conflict → rejected with HTTP 422 / 409 (`ApiError`) explaining why formation is impossible.
+- **3a.** Context has fewer than `4` participants (`0–3` students) or constraints cannot all be satisfied → rejected with HTTP `422` (`ApiError`) explaining why formation is impossible (`R13`).
 - **3b.** Participant count is `6`, `7`, or `11` (cannot be split strictly into `4–5` without a remainder group) → system forms the closest valid partition and attaches a `warning` on the `GroupGeneration` (ADR-0004).
 - **2a.** Some participants are in cold start (`level: null`, `R9`) → system distributes cold-start students evenly across teams.
 - **4a.** Teacher runs generation again → a new `GroupGeneration` is appended to the context history (`GET /api/grouping-contexts/{id}/generations`).
