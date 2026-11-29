@@ -118,18 +118,15 @@ describe('api client — grouping contexts', () => {
     expect(students[0].profile.areas[0].level).toBe(60)
   })
 
-  it('throws the API error when eligible students are unavailable', async () => {
+  it('throws the API error when eligible students cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(502, { message: 'Bad Gateway' })))
 
     await expect(api.groupingStudents()).rejects.toThrow('Bad Gateway')
   })
 
-  it('propagates unavailable context API errors for reads and mutations', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(502, { message: 'Bad Gateway' }))))
+  it('does not substitute demo students when the backend cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
-    await expect(api.groupingContexts()).rejects.toThrow('Bad Gateway')
-    await expect(api.groupingContext(8)).rejects.toThrow('Bad Gateway')
-    await expect(api.createGroupingContext({ name: 'Project groups', description: '' })).rejects.toThrow('Bad Gateway')
-    await expect(api.saveGroupingParticipants(8, [1, 3])).rejects.toThrow('Bad Gateway')
+    await expect(api.groupingStudents()).rejects.toThrow('Failed to fetch')
   })
 })

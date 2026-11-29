@@ -171,17 +171,13 @@ async function getRequiredJson<T>(path: string): Promise<T> {
       | null
 
     if (!response.ok) {
-      const responseMessage = typeof payload?.message === 'string'
+      const message = typeof payload?.message === 'string'
         ? payload.message
         : `${response.status}: ${response.statusText}`
-
-      throw new ApiError(responseMessage, response.status, payload?.code, payload?.details)
+      throw new ApiError(message, response.status, payload?.code, payload?.details)
     }
 
-    if (payload == null) {
-      throw new ApiError('The API returned no data.', response.status)
-    }
-
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
     return payload
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -189,27 +185,25 @@ async function getRequiredJson<T>(path: string): Promise<T> {
   }
 }
 
-async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T | null> {
+async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
   try {
     const response = await fetch(path, {
       method,
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     })
     const payload = (await response.json().catch(() => null)) as
-      | (T & { message?: string; code?: string; details?: unknown })
+      | (T & { code?: string; message?: string; details?: unknown })
       | null
 
     if (!response.ok) {
-      throw new ApiError(payload?.message ?? `Unable to ${method.toLowerCase()} resource.`, response.status, payload?.code, payload?.details)
+      throw new ApiError(payload?.message ?? errorMessage, response.status, payload?.code, payload?.details)
     }
-
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
     return payload
   } catch (error) {
     if (error instanceof ApiError) throw error
-    throw new ApiError(error instanceof Error ? error.message : 'Unable to reach the API.')
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
   }
 }
 
@@ -294,6 +288,7 @@ export const api = {
     const profile = await getJson<BackendProfile | null>(`/api/students/${studentId}/profile`, null)
     return profile ? fromBackendProfile(profile) : mockStudentProfile
   },
+  // The v1 grouping page loads one profile per eligible student; JMeter #121 measures this N+1-style request pattern.
   groupingStudents: async () => {
     const students = await getRequiredJson<Student[]>('/api/students')
     return await Promise.all(students.map(async (student) => {
@@ -306,39 +301,8 @@ export const api = {
   groupingContexts: () => getRequiredJson<GroupingContext[]>('/api/grouping-contexts'),
   groupingContext: (contextId: number) =>
     getRequiredJson<GroupingContext>(`/api/grouping-contexts/${contextId}`),
-  createGroupingContext: async (draft: GroupingContextDraft) => {
-    const created = await sendJson<GroupingContext>('POST', '/api/grouping-contexts', draft)
-    if (created == null) throw new ApiError('The API returned no grouping context.')
-    return created
-  },
-  saveGroupingParticipants: async (contextId: number, studentIds: number[]) => {
-    const updated = await sendJson<GroupingContext>(
-      'PUT',
-      `/api/grouping-contexts/${contextId}/participants`,
-      { studentIds },
-    )
-    if (updated == null) throw new ApiError('The API returned no grouping context.')
-    return updated
-  },
-  groupingConstraints: (contextId: number) =>
-    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
-  addGroupingConstraint: async (contextId: number, draft: GroupingConstraintDraft) => {
-    const created = await sendJson<GroupingConstraint>(
-      'POST',
-      `/api/grouping-contexts/${contextId}/constraints`,
-      draft,
-    )
-    if (created == null) {
-      throw new ApiError('The API returned no constraint.')
-    }
-    return created
-  },
-  removeGroupingConstraint: async (contextId: number, constraintId: number) => {
-    await sendJson<never>(
-      'DELETE',
-      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
-    )
-  },
+  createGroupingContext: (draft: GroupingContextDraft) =>
+    sendJson<GroupingContext>('POST', '/api/grouping-contexts', draft, 'Unable to create grouping context.'),
   addStudentAttempt: async (studentId: number, attempt: StudentAttemptDraft) => {
     const { season, ...fields } = attempt
     const payload: StudentAttempt = {
@@ -372,4 +336,27 @@ export const api = {
       return payload
     }
   },
+  saveGroupingParticipants: (contextId: number, studentIds: number[]) =>
+    sendJson<GroupingContext>(
+      'PUT',
+      `/api/grouping-contexts/${contextId}/participants`,
+      { studentIds },
+      'Unable to save participants.',
+    ),
+  groupingConstraints: (contextId: number) =>
+    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
+  addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
+    sendJson<GroupingConstraint>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/constraints`,
+      draft,
+      'Unable to add grouping constraint.',
+    ),
+  removeGroupingConstraint: (contextId: number, constraintId: number) =>
+    sendJson<null>(
+      'DELETE',
+      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
+      undefined,
+      'Unable to remove grouping constraint.',
+    ),
 }

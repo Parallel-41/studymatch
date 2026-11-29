@@ -4,6 +4,7 @@ import type { GroupingContext, GroupingContextDraft, GroupingEligibleStudent } f
 import GroupingContextForm from './GroupingContextForm'
 import GroupingConstraints from './GroupingConstraints'
 import GroupingStudentPicker from './GroupingStudentPicker'
+import './grouping.css'
 
 function GroupingContexts() {
   const [contexts, setContexts] = useState<GroupingContext[]>([])
@@ -126,6 +127,7 @@ function GroupingContexts() {
   const participantsChanged = currentContext !== null
     && (selectedStudentIds.length !== currentContext.studentIds.length
       || selectedStudentIds.some((id) => !currentContext.studentIds.includes(id)))
+
   const contextParticipants = currentContext === null
     ? []
     : students
@@ -224,13 +226,14 @@ function GroupingContexts() {
                       {savingParticipants ? 'Saving...' : 'Save participants'}
                     </button>
                   </div>
-                  {studentsLoaded && !studentsError ? (
-                    <GroupingConstraints
-                      contextId={currentContext.id}
-                      participants={contextParticipants}
-                    />
-                  ) : null}
                 </>
+              ) : null}
+
+              {studentsLoaded && !studentsError ? (
+                <GroupingConstraints
+                  contextId={currentContext.id}
+                  participants={contextParticipants}
+                />
               ) : null}
             </>
           ) : null}

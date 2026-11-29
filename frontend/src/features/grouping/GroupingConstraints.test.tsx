@@ -18,7 +18,7 @@ describe('GroupingConstraints', () => {
       type: 'TOGETHER',
       studentIds: [1, 2],
     })
-    const remove = vi.spyOn(api, 'removeGroupingConstraint').mockResolvedValue()
+    const remove = vi.spyOn(api, 'removeGroupingConstraint').mockResolvedValue(null)
     vi.spyOn(api, 'groupingConstraints').mockResolvedValue([])
 
     render(<GroupingConstraints contextId={7} participants={participants} />)
