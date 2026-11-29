@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static pt.upt.studymatch.grouping.domain.GroupMatcherTest.students;
+import static pt.upt.studymatch.grouping.domain.MatchingConstraint.apart;
+import static pt.upt.studymatch.grouping.domain.MatchingConstraint.together;
 
 import java.util.List;
 import java.util.Map;
@@ -157,6 +159,53 @@ class GroupExplainerTest {
                     .containsExactlyElementsOf(group.studentIds());
             assertThat(explanation.members()).allSatisfy(member -> assertThat(member.text()).isNotBlank());
         }
+    }
+
+    @Test
+    void membersPlacedByAConstraintSayIt() {
+        List<GroupExplanation> explained =
+                explainer.explain(assignment, candidates, List.of(together(1L, 2L), apart(3L, 1L)));
+
+        MemberExplanation coder = member(explained.get(0), 1);
+        assertThat(coder.placedByConstraint()).isTrue();
+        assertThat(coder.text())
+                .isEqualTo("Strongest in the group in Programming (90). Placed by the teacher's constraint.");
+        assertThat(member(explained.get(0), 2).placedByConstraint()).isTrue();
+        assertThat(member(explained.get(1), 3).placedByConstraint()).isTrue();
+        assertThat(member(explained.get(1), 4).placedByConstraint()).isFalse();
+        assertThat(member(explained.get(1), 4).text()).isEqualTo("Balances the group: overall level 40.0.");
+        assertThat(member(explained.get(1), 5).placedByConstraint()).isFalse();
+    }
+
+    @Test
+    void withoutConstraintsNoMemberIsMarked() {
+        List<GroupExplanation> explained = explainer.explain(assignment, candidates);
+
+        assertThat(explained).isEqualTo(explainer.explain(assignment, candidates, List.of()));
+        assertThat(explained.stream().flatMap(group -> group.members().stream()))
+                .noneMatch(MemberExplanation::placedByConstraint);
+    }
+
+    @Test
+    void marksEveryConstrainedStudentOfARealMatch() {
+        List<MatchingCandidate> classOf23 = students(23, 1);
+        List<MatchingConstraint> constraints = List.of(together(1L, 2L, 3L), apart(4L, 5L));
+        GroupAssignment matched = new GroupMatcher().match(classOf23, constraints, 42);
+
+        List<MemberExplanation> members = new GroupExplainer().explain(matched, classOf23, constraints).stream()
+                .flatMap(group -> group.members().stream())
+                .toList();
+
+        assertThat(members).filteredOn(MemberExplanation::placedByConstraint)
+                .extracting(MemberExplanation::studentId)
+                .containsExactlyInAnyOrder(1L, 2L, 3L, 4L, 5L);
+    }
+
+    @Test
+    void rejectsAConstraintOnAStudentThatWasNotGiven() {
+        assertThatThrownBy(() -> explainer.explain(assignment, candidates, List.of(together(1L, 99L))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Student 99");
     }
 
     @Test
