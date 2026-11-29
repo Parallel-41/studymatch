@@ -1,6 +1,7 @@
 package pt.upt.studymatch.grouping.domain;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -14,7 +15,7 @@ public record GroupPlan(List<Integer> sizes, Optional<String> warning) {
             throw new IllegalArgumentException("A plan needs at least one group");
         }
         sizes = List.copyOf(sizes);
-        warning = warning == null ? Optional.empty() : warning;
+        Objects.requireNonNull(warning, "warning: use Optional.empty() when there is none");
     }
 
     public int groupCount() {
