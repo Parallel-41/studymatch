@@ -46,7 +46,7 @@ classDiagram
         -weight : double ]0, 1]
     }
     class SelfAssessment {
-        -level : int [0-100]
+        -level : Double [0-100]
         -assessedAt : LocalDate
     }
     class StudentProfile {
