@@ -15,6 +15,10 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
+import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
 import pt.upt.studymatch.student.application.DuplicateStudentException;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
@@ -80,13 +84,31 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler({StudentNotFoundException.class, CompetencyNotFoundException.class})
+    @ExceptionHandler({
+        StudentNotFoundException.class,
+        CompetencyNotFoundException.class,
+        GroupingContextNotFoundException.class,
+        GroupGenerationNotFoundException.class
+    })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
         WebRequest request
     ) {
         return response(
             HttpStatus.NOT_FOUND,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Valid request, but groups cannot be formed (ADR-0004, D2/D3); nothing is saved. */
+    @ExceptionHandler({NotEnoughStudentsException.class, UnsatisfiableConstraintsException.class})
+    public ResponseEntity<ApiError> handleUnprocessable(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.UNPROCESSABLE_ENTITY,
             exception.getMessage(),
             request
         );
