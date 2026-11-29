@@ -39,7 +39,23 @@ public final class ConstraintSet {
     }
 
     public static ConstraintSet of(List<MatchingConstraint> constraints, Collection<Long> participantIds) {
-        Set<Long> participants = Set.copyOf(participantIds);
+        requireParticipants(constraints, Set.copyOf(participantIds));
+        Map<Long, Long> parent = linkTogether(constraints);
+        List<Set<Long>> blocks = blocksOf(parent);
+
+        Map<Long, Set<Long>> apartFrom = new HashMap<>();
+        List<Set<Long>> apartSets = new ArrayList<>();
+        for (MatchingConstraint constraint : ofType(constraints, Type.APART)) {
+            Set<Long> ids = new TreeSet<>(constraint.studentIds());
+            addApartPairs(ids, parent, apartFrom);
+            apartSets.add(Collections.unmodifiableSet(ids));
+        }
+        apartFrom.replaceAll((id, others) -> Set.copyOf(others));
+        return new ConstraintSet(blocks, apartFrom, apartSets);
+    }
+
+    /** Every student of every constraint must take part in the generation. */
+    private static void requireParticipants(List<MatchingConstraint> constraints, Set<Long> participants) {
         for (MatchingConstraint constraint : constraints) {
             for (Long id : constraint.studentIds()) {
                 if (!participants.contains(id)) {
@@ -48,14 +64,20 @@ public final class ConstraintSet {
                 }
             }
         }
+    }
 
+    /** Union-find over the together constraints: students linked directly or through others share a root. */
+    private static Map<Long, Long> linkTogether(List<MatchingConstraint> constraints) {
         Map<Long, Long> parent = new HashMap<>();
-        for (MatchingConstraint constraint : constraints) {
-            if (constraint.type() == Type.TOGETHER) {
-                Long first = constraint.studentIds().iterator().next();
-                constraint.studentIds().forEach(id -> union(parent, first, id));
-            }
+        for (MatchingConstraint constraint : ofType(constraints, Type.TOGETHER)) {
+            Long first = constraint.studentIds().iterator().next();
+            constraint.studentIds().forEach(id -> union(parent, first, id));
         }
+        return parent;
+    }
+
+    /** One block per root, ordered by smallest student id; a block must still fit in one group. */
+    private static List<Set<Long>> blocksOf(Map<Long, Long> parent) {
         Map<Long, Set<Long>> byRoot = new HashMap<>();
         parent.keySet().forEach(id -> byRoot.computeIfAbsent(find(parent, id), root -> new TreeSet<>()).add(id));
         List<Set<Long>> blocks = new ArrayList<>(byRoot.values().stream().map(Collections::unmodifiableSet).toList());
@@ -67,31 +89,30 @@ public final class ConstraintSet {
                         + MatchingConstraint.MAX_TOGETHER);
             }
         }
+        return blocks;
+    }
 
-        Map<Long, Set<Long>> apartFrom = new HashMap<>();
-        List<Set<Long>> apartSets = new ArrayList<>();
-        for (MatchingConstraint constraint : constraints) {
-            if (constraint.type() != Type.APART) {
-                continue;
-            }
-            Set<Long> ids = new TreeSet<>(constraint.studentIds());
-            for (Long a : ids) {
-                for (Long b : ids) {
-                    boolean sameBlock = parent.containsKey(a) && parent.containsKey(b)
-                            && find(parent, a).equals(find(parent, b));
-                    if (a < b && sameBlock) {
-                        throw new UnsatisfiableConstraintsException(
-                                "Students " + a + " and " + b + " must be both together and apart");
-                    }
-                    if (!a.equals(b)) {
-                        apartFrom.computeIfAbsent(a, key -> new HashSet<>()).add(b);
-                    }
+    /** Records every two students of one apart constraint as partners; none of them may share a block. */
+    private static void addApartPairs(Set<Long> ids, Map<Long, Long> parent, Map<Long, Set<Long>> apartFrom) {
+        for (Long a : ids) {
+            for (Long b : ids) {
+                if (a < b && sameBlock(parent, a, b)) {
+                    throw new UnsatisfiableConstraintsException(
+                            "Students " + a + " and " + b + " must be both together and apart");
+                }
+                if (!a.equals(b)) {
+                    apartFrom.computeIfAbsent(a, key -> new HashSet<>()).add(b);
                 }
             }
-            apartSets.add(Collections.unmodifiableSet(ids));
         }
-        apartFrom.replaceAll((id, others) -> Set.copyOf(others));
-        return new ConstraintSet(blocks, apartFrom, apartSets);
+    }
+
+    private static boolean sameBlock(Map<Long, Long> parent, Long a, Long b) {
+        return parent.containsKey(a) && parent.containsKey(b) && find(parent, a).equals(find(parent, b));
+    }
+
+    private static List<MatchingConstraint> ofType(List<MatchingConstraint> constraints, Type type) {
+        return constraints.stream().filter(constraint -> constraint.type() == type).toList();
     }
 
     /** Checks what can be decided from the sizes alone; the matcher finds the actual placement. */
