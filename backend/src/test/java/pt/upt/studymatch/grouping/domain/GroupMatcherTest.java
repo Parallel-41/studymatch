@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -127,5 +128,15 @@ class GroupMatcherTest {
     void rejectsFewerThanFourStudents() {
         assertThatThrownBy(() -> matcher.match(students(3, 1), 1))
                 .isInstanceOf(NotEnoughStudentsException.class);
+    }
+
+    @Test
+    void anAssignmentNeedsAnOptionalWarningNeverNull() {
+        List<MatchedGroup> groups = List.of(new MatchedGroup(1, List.of(1L, 2L, 3L, 4L), 50));
+
+        assertThat(new GroupAssignment(groups, 50, 1, Optional.empty()).warning()).isEmpty();
+        assertThatThrownBy(() -> new GroupAssignment(groups, 50, 1, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Optional.empty()");
     }
 }
