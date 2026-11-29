@@ -118,7 +118,7 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
                   {hasValue ? (
                     <span>({currentValue})</span>
                   ) : (
-                    <span className="no-data-value">(Not set)</span>
+                    <span className="no-data-value">(No data yet)</span>
                   )}
                 </span>
                 <input

@@ -29,7 +29,7 @@ describe('SelfAssessmentForm', () => {
       expect(screen.queryByText('Loading self-assessment...')).toBeNull()
     })
 
-    expect(screen.getAllByText('(Not set)')).toHaveLength(6)
+    expect(screen.getAllByText('(No data yet)')).toHaveLength(6)
 
     const progSlider = screen.getByLabelText(/Programming/i)
     fireEvent.change(progSlider, { target: { value: '80' } })
