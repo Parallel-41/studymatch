@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import HealthBadge from './features/health/HealthBadge'
+import GroupingContexts from './features/grouping/GroupingContexts'
 import GroupsPage from './features/grouping/GroupsPage'
 import StudentList from './features/students/StudentList'
 
 function App() {
-  const [activeView, setActiveView] = useState<'students' | 'groups'>('students')
+  const [activeView, setActiveView] = useState<'students' | 'contexts' | 'groups'>('students')
   const [contextId, setContextId] = useState<number | null>(null)
 
   useEffect(() => {
@@ -39,6 +40,16 @@ function App() {
           Students
         </button>
         <button
+          id="contexts-tab"
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'contexts'}
+          aria-controls="app-content"
+          onClick={() => setActiveView('contexts')}
+        >
+          Contexts
+        </button>
+        <button
           id="groups-tab"
           type="button"
           role="tab"
@@ -51,11 +62,13 @@ function App() {
       </nav>
 
       <main className="main-panel" id="app-content" role="tabpanel" aria-labelledby={`${activeView}-tab`}>
-        {activeView === 'groups'
-          ? contextId === null
-            ? <p role="status">Loading grouping contexts...</p>
-            : <GroupsPage contextId={contextId} />
-          : <StudentList />}
+        {activeView === 'contexts'
+          ? <GroupingContexts />
+          : activeView === 'groups'
+            ? contextId === null
+              ? <p role="status">Loading grouping contexts...</p>
+              : <GroupsPage contextId={contextId} />
+            : <StudentList />}
       </main>
     </div>
   )
