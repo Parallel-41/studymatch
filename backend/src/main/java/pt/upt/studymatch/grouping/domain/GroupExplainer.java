@@ -19,7 +19,8 @@ import pt.upt.studymatch.grouping.domain.GroupExplanation.MemberExplanation;
  *       above, below or close to the mean of all groups ({@link Balance}).</li>
  *   <li>Per member: the areas where they have the group's best level (ties count for everyone), or
  *       "balances the group" when they are not the best anywhere. A student without data is said to be
- *       a cold start, never given a level (R9).</li>
+ *       a cold start, never given a level (R9). A student whose group was decided by a together or apart
+ *       constraint gets "Placed by the teacher's constraint." (#115).</li>
  * </ul>
  *
  * <p>Uses the same {@link GroupScorer} as the matcher, so the numbers match the generation score.
@@ -43,7 +44,15 @@ public class GroupExplainer {
     }
 
     public List<GroupExplanation> explain(GroupAssignment assignment, List<MatchingCandidate> candidates) {
+        return explain(assignment, candidates, List.of());
+    }
+
+    /** Same as {@link #explain(GroupAssignment, List)}, naming the students placed by a constraint. */
+    public List<GroupExplanation> explain(
+            GroupAssignment assignment, List<MatchingCandidate> candidates, List<MatchingConstraint> constraints) {
         Objects.requireNonNull(assignment, "assignment");
+        ConstraintSet rules = ConstraintSet.of(constraints,
+                candidates.stream().map(MatchingCandidate::studentId).toList());
         Map<Long, MatchingCandidate> byId = new HashMap<>();
         candidates.forEach(candidate -> byId.put(candidate.studentId(), candidate));
 
@@ -63,12 +72,13 @@ public class GroupExplainer {
         double meanStrength = groups.stream().mapToDouble(scorer::strength).average().orElse(0);
         List<GroupExplanation> explanations = new ArrayList<>(groups.size());
         for (int i = 0; i < groups.size(); i++) {
-            explanations.add(explainGroup(assignment.groups().get(i).number(), groups.get(i), meanStrength));
+            explanations.add(explainGroup(assignment.groups().get(i).number(), groups.get(i), meanStrength, rules));
         }
         return explanations;
     }
 
-    private GroupExplanation explainGroup(int number, List<MatchingCandidate> members, double meanStrength) {
+    private GroupExplanation explainGroup(
+            int number, List<MatchingCandidate> members, double meanStrength, ConstraintSet rules) {
         List<AreaCoverage> areas = new ArrayList<>();
         for (String area : scorer.areaCodes()) {
             OptionalDouble best = members.stream()
@@ -84,7 +94,7 @@ public class GroupExplainer {
         Balance balance = Balance.of(gap);
 
         List<MemberExplanation> memberExplanations = members.stream()
-                .map(member -> explainMember(member, areas))
+                .map(member -> withConstraint(explainMember(member, areas), rules))
                 .toList();
 
         return new GroupExplanation(number, scorer.coverage(members), areas, gap, balance,
@@ -109,6 +119,14 @@ public class GroupExplainer {
                 ? "Balances the group: overall level " + oneDecimal(member.overall().getAsDouble()) + "."
                 : "Strongest in the group in " + join(described) + ".";
         return new MemberExplanation(member.studentId(), strongest, text);
+    }
+
+    private static MemberExplanation withConstraint(MemberExplanation explanation, ConstraintSet rules) {
+        if (!rules.isConstrained(explanation.studentId())) {
+            return explanation;
+        }
+        return new MemberExplanation(explanation.studentId(), explanation.strongestAreas(),
+                explanation.text() + " Placed by the teacher's constraint.", true);
     }
 
     private String groupText(List<AreaCoverage> areas, double strength, double gap, Balance balance) {
