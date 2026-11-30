@@ -30,6 +30,16 @@ export type StudentDraft = {
   degreeProgramCode: string
 }
 
+export type GroupingConstraintType = 'TOGETHER' | 'APART'
+
+export type GroupingConstraint = {
+  id: number
+  type: GroupingConstraintType
+  studentIds: number[]
+}
+
+export type GroupingConstraintDraft = Omit<GroupingConstraint, 'id'>
+
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
 const draftToStudent = (id: number, draft: StudentDraft): Student => ({
@@ -280,6 +290,7 @@ export const api = {
     const profile = await getJson<BackendProfile | null>(`/api/students/${studentId}/profile`, null)
     return profile ? fromBackendProfile(profile) : mockStudentProfile
   },
+  // The v1 grouping page loads one profile per eligible student; JMeter #121 measures this N+1-style request pattern.
   groupingStudents: async () => {
     const students = await getRequiredJson<Student[]>('/api/students')
     return await Promise.all(students.map(async (student) => {
@@ -361,4 +372,20 @@ export const api = {
       throw new ApiError(error instanceof Error ? error.message : 'Unable to generate groups.')
     }
   },
+  groupingConstraints: (contextId: number) =>
+    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
+  addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
+    sendJson<GroupingConstraint>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/constraints`,
+      draft,
+      'Unable to add grouping constraint.',
+    ),
+  removeGroupingConstraint: (contextId: number, constraintId: number) =>
+    sendJson<null>(
+      'DELETE',
+      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
+      undefined,
+      'Unable to remove grouping constraint.',
+    ),
 }

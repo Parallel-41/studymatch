@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { GroupingContext, GroupingContextDraft, GroupingEligibleStudent } from '../../api/types'
 import GroupingContextForm from './GroupingContextForm'
+import GroupingConstraints from './GroupingConstraints'
 import GroupingStudentPicker from './GroupingStudentPicker'
+import GroupsPage from './GroupsPage'
 import './grouping.css'
 
 function GroupingContexts() {
@@ -127,6 +129,12 @@ function GroupingContexts() {
     && (selectedStudentIds.length !== currentContext.studentIds.length
       || selectedStudentIds.some((id) => !currentContext.studentIds.includes(id)))
 
+  const contextParticipants = currentContext === null
+    ? []
+    : students
+      .filter((student) => currentContext.studentIds.includes(student.id))
+      .map((student) => ({ id: student.id, name: student.name, number: student.number }))
+
   return (
     <section className="grouping-contexts-page" aria-labelledby="grouping-contexts-title">
       <header className="grouping-contexts-heading">
@@ -221,6 +229,15 @@ function GroupingContexts() {
                   </div>
                 </>
               ) : null}
+
+              {studentsLoaded && !studentsError ? (
+                <GroupingConstraints
+                  contextId={currentContext.id}
+                  participants={contextParticipants}
+                />
+              ) : null}
+
+              <GroupsPage contextId={currentContext.id} />
             </>
           ) : null}
         </div>
