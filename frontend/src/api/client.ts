@@ -8,6 +8,7 @@ import type {
   Student,
   StudentAttempt,
   StudentAttemptDraft,
+  SelfAssessmentData,
 } from './types'
 import {
   fromBackendExplanation,
@@ -325,6 +326,15 @@ export const api = {
       return payload
     }
   },
+  getSelfAssessment: (studentId: number) =>
+    getRequiredJson<SelfAssessmentData>(`/api/students/${studentId}/self-assessment`),
+  saveSelfAssessment: (studentId: number, data: SelfAssessmentData) =>
+    sendJson<SelfAssessmentData>(
+      'PUT',
+      `/api/students/${studentId}/self-assessment`,
+      data,
+      'Error saving self-assessment',
+    ),
   saveGroupingParticipants: (contextId: number, studentIds: number[]) =>
     sendJson<GroupingContext>(
       'PUT',
