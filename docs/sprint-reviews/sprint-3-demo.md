@@ -39,6 +39,8 @@ Rows marked **open** or **pending** have a fallback in the scenario below. Updat
 
 ## Before the demo (rehearsal)
 
+**Prerequisites:** Docker running, Java 21, Node.js and `jq` (every request below uses it to read the JSON; install with `brew install jq`).
+
 Run once on a **clean clone, outside `Documents`** (iCloud creates `Name 2.class` copies in `backend/target` and breaks the build):
 
 ```bash
@@ -84,7 +86,7 @@ Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub rel
    curl -s $API/students/$S01/profile/competencies/PROG_OO/explanation | jq
    ```
    Point out: one contribution per course unit (grade, weight, recency, points).
-3. Show the same student on the profile page (radar by area).
+3. Show the same student on the profile page (radar by area). *Confirm in the rehearsal that the radar uses real data from the API, not the example data.*
 
 ## 2. Cold start (Hugo, 2 min)
 
@@ -151,7 +153,7 @@ Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub rel
    *Exact requests to be completed after the freeze, from the merged API.*
 2. **Erzhan** shows the same rules in the constraints editor (#138).
 3. **Diego** generates again and shows that `V10-S01` and `V10-S19` share a group, `V10-S01` and `V10-S02` do not, and the explanation says "Placed by the teacher's constraint" (#156).
-4. Show that an impossible rule is rejected (a "together" rule with 6 students, or a rule with a student who is no longer a participant → `422`).
+4. Show that an impossible rule is rejected. *Confirm the exact status codes after #154 is merged.* In #154, creating a "together" rule with 6 students, or a rule with a student who is not a participant, returns `400` (`IllegalArgumentException`). The `422` only appears when generating, if a saved rule refers to a student who is no longer a participant.
 
 **Fallback if the constraints are not wired into generation by the freeze:** show the rules saved and displayed (steps 1–2), say clearly that generation does not use them yet, and prove the behaviour with the unit tests:
 
