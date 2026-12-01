@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
@@ -25,6 +25,7 @@ const context = {
   createdAt: '2026-11-08T10:35:00Z',
   studentIds: [],
 }
+const anotherContext = { ...context, id: 9, name: 'Design studio teams' }
 
 describe('GroupingContexts', () => {
   afterEach(() => {
@@ -41,6 +42,32 @@ describe('GroupingContexts', () => {
     expect(await screen.findByRole('heading', { name: context.name })).toBeInTheDocument()
     expect(screen.getByText('Cold start')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save participants' })).toBeDisabled()
+  })
+
+  it('lets the user select another context and loads its generation history', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'groupingContexts').mockResolvedValue([context, anotherContext])
+    vi.spyOn(api, 'groupingContext').mockImplementation(async (id) => id === context.id ? context : anotherContext)
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
+    const getGenerations = vi.spyOn(api, 'groupGenerations').mockResolvedValue([])
+
+    render(<GroupingContexts />)
+
+    expect(await screen.findByRole('heading', { name: context.name, level: 2 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Design studio teams/ }))
+
+    expect(await screen.findByRole('heading', { name: anotherContext.name, level: 2 })).toBeInTheDocument()
+    await waitFor(() => expect(getGenerations).toHaveBeenLastCalledWith(anotherContext.id))
+  })
+
+  it('shows an error when grouping contexts fail to load', async () => {
+    vi.spyOn(api, 'groupingContexts').mockRejectedValue(new Error('Contexts unavailable.'))
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
+
+    render(<GroupingContexts />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Contexts unavailable.')
+    expect(screen.queryByText('Loading contexts...')).not.toBeInTheDocument()
   })
 
   it('shows participant API errors instead of displaying demo students', async () => {
