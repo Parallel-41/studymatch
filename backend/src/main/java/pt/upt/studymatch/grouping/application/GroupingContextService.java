@@ -2,7 +2,9 @@ package pt.upt.studymatch.grouping.application;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pt.upt.studymatch.grouping.domain.GroupingConstraint;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
+import pt.upt.studymatch.grouping.infrastructure.GroupingConstraintRepository;
 import pt.upt.studymatch.grouping.infrastructure.GroupingContextRepository;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
 import pt.upt.studymatch.student.domain.Student;
@@ -19,15 +21,18 @@ public class GroupingContextService {
 
     private final GroupingContextRepository contextRepository;
     private final StudentRepository studentRepository;
+    private final GroupingConstraintRepository constraintRepository;
     private final Clock clock;
 
     public GroupingContextService(
         GroupingContextRepository contextRepository,
         StudentRepository studentRepository,
+        GroupingConstraintRepository constraintRepository,
         Clock clock
     ) {
         this.contextRepository = contextRepository;
         this.studentRepository = studentRepository;
+        this.constraintRepository = constraintRepository;
         this.clock = clock;
     }
 
@@ -45,7 +50,7 @@ public class GroupingContextService {
             .orElseThrow(() -> new GroupingContextNotFoundException(id));
     }
 
-    /** Replaces the eligible students: duplicates give 400 (domain), unknown students give 404. */
+    /** Replaces the eligible students and drops constraints referencing removed participants (ADR-0004, D3). */
     @Transactional
     public GroupingContext replaceParticipants(Long contextId, List<Long> studentIds) {
         GroupingContext context = findById(contextId);
@@ -60,6 +65,15 @@ public class GroupingContextService {
             .ifPresent(id -> {
                 throw new StudentNotFoundException(id);
             });
+
+        Set<Long> allowedParticipants = Set.copyOf(studentIds);
+        List<GroupingConstraint> orphanedConstraints = constraintRepository
+            .findAllByContextIdOrderByIdAsc(contextId).stream()
+            .filter(rule -> !allowedParticipants.containsAll(rule.getStudentIds()))
+            .toList();
+        if (!orphanedConstraints.isEmpty()) {
+            constraintRepository.deleteAll(orphanedConstraints);
+        }
 
         return context;
     }
