@@ -1,6 +1,6 @@
 
 package pt.upt.studymatch.common.api;
-import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
+
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,16 +11,15 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
-import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
-import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
-import pt.upt.studymatch.student.application.DuplicateStudentException;
-import pt.upt.studymatch.student.application.StudentNotFoundException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
+import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
 import pt.upt.studymatch.student.application.DuplicateStudentException;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
@@ -90,7 +89,8 @@ public class GlobalExceptionHandler {
         StudentNotFoundException.class,
         CompetencyNotFoundException.class,
         GroupingContextNotFoundException.class,
-        GroupingConstraintNotFoundException.class
+        GroupingConstraintNotFoundException.class,
+        GroupGenerationNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
@@ -98,6 +98,19 @@ public class GlobalExceptionHandler {
     ) {
         return response(
             HttpStatus.NOT_FOUND,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Valid request, but groups cannot be formed (ADR-0004, D2/D3); nothing is saved. */
+    @ExceptionHandler({NotEnoughStudentsException.class, UnsatisfiableConstraintsException.class})
+    public ResponseEntity<ApiError> handleUnprocessable(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.UNPROCESSABLE_ENTITY,
             exception.getMessage(),
             request
         );

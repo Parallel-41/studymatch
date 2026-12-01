@@ -60,9 +60,17 @@ public class ProfileService {
 
     public ProfileView profileFor(long studentId) {
         Inputs inputs = inputsFor(studentId);
-        StudentProfile profile = calculator.calculate(inputs.evidence(), inputs.weights(),
+        return toView(calculate(inputs), inputs.competencies());
+    }
+
+    /** Domain profile, for the group matcher (MatchingCandidate.fromProfile, #110). */
+    public StudentProfile calculateFor(long studentId) {
+        return calculate(inputsFor(studentId));
+    }
+
+    private StudentProfile calculate(Inputs inputs) {
+        return calculator.calculate(inputs.evidence(), inputs.weights(),
             inputs.selfAssessment(), inputs.competencies());
-        return toView(profile, inputs.competencies());
     }
 
     /** #56: contribution of each course unit and of the self-assessment to one competency. */
