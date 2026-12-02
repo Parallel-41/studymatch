@@ -1,128 +1,118 @@
-# Initial Domain Model
+# Domain Model (v3)
 
 ```mermaid
 classDiagram
-    %% Núcleo Académico
+    %% Academic Core
     class DegreeProgram {
         -code : String
         -name : String
         -totalCredits : int
-    }
-    class Teacher {
-        -staffNumber : String
-        -name : String
-        -email : String
     }
     class CourseUnit {
         -code : String
         -name : String
         -curricularYear : int
         -semester : int
-        -ectsCredits : int
+        -ects : int
     }
     class Student {
-        -studentNumber : String
+        -number : String
         -name : String
         -email : String
         -registrationYear : int
     }
 
-    %% Trayectoria
+    %% Academic Trajectory
     class Enrolment {
         -academicYear : String
         -status : String
     }
     class Attempt {
-        -attemptNumber : int
-        -assessmentSeason : String
+        -season : String
         -grade : int [0-20]
-        -passed : boolean
     }
 
-    %% Competencias y Perfil
+    %% Competencies & Profile (Computed on Demand)
     class CompetencyArea {
+        -code : String
         -name : String
         -description : String
     }
     class Competency {
         -code : String
         -name : String
-        -category : String
-        -scaleMax : int
     }
     class CourseUnitCompetency {
-        -weight : double [0-1]
-    }
-    class StudentProfile {
-        -lastUpdated : LocalDate
-    }
-    class CompetencyLevel {
-        -evidenceLevel : double [0-100]
-        -coldStartLevel : double [0-100]
-        -confidence : double [0-1]
+        -weight : double ]0, 1]
     }
     class SelfAssessment {
-        -submittedAt : LocalDate
-        -declaredLevel : int
-        -evidenceNotes : String
+        -level : Double [0-100]
+        -assessedAt : LocalDate
+    }
+    class StudentProfile {
+        -computedAt : Instant
+    }
+    class CompetencyLevel {
+        -level : Double [0-100]
+        -confidence : double [0-1]
     }
 
-    %% Grupos y Restricciones
+    %% Grouping & Teacher Constraints (ADR-0004)
     class GroupingContext {
-        -title : String
-        -activityDescription : String
-        -targetGroupSize : int
-        -status : String
+        -name : String
+        -description : String
+        -createdAt : Instant
     }
-    class Constraint {
+    class GroupingConstraint {
         <<abstract>>
-        -isMandatory : boolean
     }
     class TogetherConstraint {
     }
     class ApartConstraint {
     }
-    class RequiredCompetencyConstraint {
+    class GroupGeneration {
+        -generatedAt : Instant
+        -seed : long
+        -score : double [0-100]
+        -warning : String
     }
     class Group {
-        -groupNumber : int
-        -name : String
-        -matchingScore : double
+        -number : int
+        -score : double [0-100]
+        -explanation : String
     }
-    class PeerReview {
-        -submittedAt : LocalDate
-        -feedback : String
+    class GroupMembership {
+        -explanation : String
     }
 
-    %% Relaciones
-    Teacher "1..*" -- "1..*" DegreeProgram
+    %% Relationships
     DegreeProgram "1" -- "1..*" CourseUnit
     DegreeProgram "1" -- "0..*" Student
     Student "1" -- "0..*" Enrolment
     CourseUnit "1" -- "0..*" Enrolment
     Enrolment "1" -- "0..*" Attempt
-    
+
     CompetencyArea "1" -- "1..*" Competency
     CourseUnit "1" -- "0..*" CourseUnitCompetency
     CourseUnitCompetency "0..*" -- "1" Competency
+    Student "1" -- "0..6" SelfAssessment
+    SelfAssessment "0..*" -- "1" CompetencyArea
     Student "1" -- "1" StudentProfile
     StudentProfile "1" -- "0..*" CompetencyLevel
     CompetencyLevel "0..*" -- "1" Competency
-    StudentProfile "1" -- "0..*" SelfAssessment
-    SelfAssessment "0..*" -- "1" Competency
-    
-    Teacher "1" -- "0..*" GroupingContext
-    CourseUnit "1" -- "0..*" GroupingContext
-    GroupingContext "1" -- "0..*" Constraint
-    Constraint <|-- TogetherConstraint
-    Constraint <|-- ApartConstraint
-    Constraint <|-- RequiredCompetencyConstraint
-    GroupingContext "1" -- "0..*" Group
-    Group "0..*" -- "1..*" Student
-    
-    Student "1" -- "0..*" PeerReview
-    PeerReview "0..*" -- "1" Student
-  ```
+
+    GroupingContext "0..*" -- "0..1" CourseUnit
+    GroupingContext "0..*" -- "0..*" Student : participants
+    GroupingContext "1" -- "0..*" GroupingConstraint
+    GroupingConstraint <|-- TogetherConstraint
+    GroupingConstraint <|-- ApartConstraint
+    GroupingConstraint "0..*" -- "2..*" Student
+    GroupingContext "1" -- "0..*" GroupGeneration
+    GroupGeneration "1" -- "1..*" Group
+    Group "1" -- "3..5" GroupMembership
+    GroupMembership "0..*" -- "1" Student
+```
+
 ## Business rules
 
 The use cases (`docs/use-cases/`) refer to these rules by number.
@@ -139,7 +129,7 @@ The use cases (`docs/use-cases/`) refer to these rules by number.
 | R8 | The profile is computed on every request and never stored (A4), so a new grade or weight is reflected immediately. |
 | R9 | No evidence and no self-assessment → `level = null` ("no data", never 0); self-assessment only → confidence 0. |
 | R10 | At most one self-assessment per student and area; a new submission overwrites the previous one. |
-| R11 | A grouping context needs 2 ≤ min ≤ max ≤ number of participants, and only students enrolled in the course unit can take part. |
-| R12 | Every participant belongs to exactly one group, and group sizes respect min and max. |
-| R13 | Grouping constraints are hard rules. |
-| R14 | Peer reviews are only for teammates (never oneself), one per teammate and competency. |
+| R11 | A grouping context has a name (≤ 120 characters) and a list of eligible participants; each student appears at most once per context; the course unit is optional (ADR-0004). |
+| R12 | Groups have 4–5 students and the group count is ⌈n/5⌉; with 0–3 students no groups are generated (422); for 6, 7 and 11 the closest split is used with a warning. Every participant belongs to exactly one group (ADR-0004, D2). |
+| R13 | `TOGETHER` and `APART` constraints are hard rules on participants; a `TOGETHER` constraint has at most 5 students (minimum 2); impossible constraints are rejected (422) (ADR-0004, D3). |
+| R14 | A generation is never modified; generating again creates a new generation with its seed; the same participants, constraints and seed always produce the same groups (ADR-0004, D1). |
