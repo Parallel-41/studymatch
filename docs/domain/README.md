@@ -77,7 +77,7 @@ classDiagram
         -warning : String
     }
     class Group {
-        -groupNumber : int
+        -number : int
         -score : double [0-100]
         -explanation : String
     }
