@@ -37,12 +37,20 @@ public record GroupExplanation(
         }
     }
 
-    /** What one member brings: the areas where they are the group's best, or that they balance it. */
-    public record MemberExplanation(long studentId, List<String> strongestAreas, String text) {
+    /**
+     * What one member brings: the areas where they are the group's best, or that they balance it, and
+     * whether a teacher's constraint decided their group (#115).
+     */
+    public record MemberExplanation(
+            long studentId, List<String> strongestAreas, String text, boolean placedByConstraint) {
 
         public MemberExplanation {
             Objects.requireNonNull(text, "text");
             strongestAreas = List.copyOf(strongestAreas);
+        }
+
+        public MemberExplanation(long studentId, List<String> strongestAreas, String text) {
+            this(studentId, strongestAreas, text, false);
         }
     }
 
