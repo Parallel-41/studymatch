@@ -8,6 +8,8 @@ import type {
   Student,
   StudentAttempt,
   StudentAttemptDraft,
+  GroupGeneration,
+  GroupGenerationHistoryItem,
   SelfAssessmentData,
 } from './types'
 import {
@@ -28,6 +30,16 @@ export type StudentDraft = {
   registrationYear: number
   degreeProgramCode: string
 }
+
+export type GroupingConstraintType = 'TOGETHER' | 'APART'
+
+export type GroupingConstraint = {
+  id: number
+  type: GroupingConstraintType
+  studentIds: number[]
+}
+
+export type GroupingConstraintDraft = Omit<GroupingConstraint, 'id'>
 
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
@@ -198,6 +210,16 @@ async function sendJson<T>(method: string, path: string, body: unknown, errorMes
   }
 }
 
+async function sendDelete(path: string, errorMessage: string): Promise<void> {
+  try {
+    const response = await fetch(path, { method: 'DELETE' })
+    if (!response.ok) throw new ApiError(errorMessage, response.status)
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
   students: async (query = '') => {
@@ -279,6 +301,7 @@ export const api = {
     const profile = await getJson<BackendProfile | null>(`/api/students/${studentId}/profile`, null)
     return profile ? fromBackendProfile(profile) : mockStudentProfile
   },
+  // The v1 grouping page loads one profile per eligible student; JMeter #121 measures this N+1-style request pattern.
   groupingStudents: async () => {
     const students = await getRequiredJson<Student[]>('/api/students')
     return await Promise.all(students.map(async (student) => {
@@ -341,5 +364,46 @@ export const api = {
       `/api/grouping-contexts/${contextId}/participants`,
       { studentIds },
       'Unable to save participants.',
+    ),
+  groupGenerations: (contextId: number) =>
+    getRequiredJson<GroupGenerationHistoryItem[]>(`/api/grouping-contexts/${contextId}/generations`),
+  groupGeneration: (contextId: number, generationId: number) =>
+    getRequiredJson<GroupGeneration>(`/api/grouping-contexts/${contextId}/generations/${generationId}`),
+  generateGroups: async (contextId: number) => {
+    try {
+      const response = await fetch(`/api/grouping-contexts/${contextId}/generations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      const body = (await response.json().catch(() => null)) as
+        | (GroupGeneration & { message?: string; code?: string; details?: unknown })
+        | null
+
+      if (!response.ok) {
+        throw new ApiError(body?.message ?? 'Unable to generate groups.', response.status, body?.code, body?.details)
+      }
+      if (body == null) {
+        throw new ApiError('The API returned no generation.', response.status)
+      }
+      return body
+    } catch (error) {
+      if (error instanceof ApiError) throw error
+      throw new ApiError(error instanceof Error ? error.message : 'Unable to generate groups.')
+    }
+  },
+  groupingConstraints: (contextId: number) =>
+    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
+  addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
+    sendJson<GroupingConstraint>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/constraints`,
+      draft,
+      'Unable to add grouping constraint.',
+    ),
+  removeGroupingConstraint: (contextId: number, constraintId: number) =>
+    sendDelete(
+      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
+      'Unable to remove grouping constraint.',
     ),
 }

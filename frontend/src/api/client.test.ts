@@ -48,6 +48,20 @@ describe('api client — students', () => {
 
     await expect(api.createStudent({ ...draft, registrationYear: 1800 })).rejects.toThrow('registrationYear')
   })
+
+  it('throws the API error when generation history is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(502, { message: 'Bad Gateway' })))
+
+    await expect(api.groupGenerations(7)).rejects.toThrow('Bad Gateway')
+  })
+
+  it('preserves API validation errors when group generation fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      jsonResponse(422, { message: 'This participant count cannot be grouped.' }),
+    ))
+
+    await expect(api.generateGroups(7)).rejects.toThrow('This participant count cannot be grouped.')
+  })
 })
 
 describe('api client — grouping contexts', () => {
@@ -100,6 +114,18 @@ describe('api client — grouping contexts', () => {
     expect(url).toBe('/api/grouping-contexts/8/participants')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toEqual({ studentIds: [1, 3] })
+  })
+
+  it('DELETEs a constraint and accepts a 204 response without a body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.removeGroupingConstraint(8, 12)).resolves.toBeUndefined()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/grouping-contexts/8/constraints/12',
+      { method: 'DELETE' },
+    )
   })
 
   it('marks a student as cold-start when their profile has no evidence confidence', async () => {
