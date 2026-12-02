@@ -70,6 +70,10 @@ export type StudentProfileData = {
   competencies: ProfileCompetency[]
 }
 
+export type SelfAssessmentData = {
+  levels: Record<string, number>
+}
+
 export type GroupingContext = {
   id: number
   name: string
