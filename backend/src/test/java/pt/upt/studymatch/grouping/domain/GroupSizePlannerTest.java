@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -102,5 +103,13 @@ class GroupSizePlannerTest {
                 .mapToObj(planner::plan)
                 .filter(plan -> !plan.hasWarning())
                 .forEach(plan -> assertThat(plan.sizes()).allMatch(size -> size == 4 || size == 5));
+    }
+
+    @Test
+    void aPlanNeedsAnOptionalWarningNeverNull() {
+        assertThat(new GroupPlan(List.of(4, 4), Optional.empty()).hasWarning()).isFalse();
+        assertThatThrownBy(() -> new GroupPlan(List.of(4, 4), null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("Optional.empty()");
     }
 }

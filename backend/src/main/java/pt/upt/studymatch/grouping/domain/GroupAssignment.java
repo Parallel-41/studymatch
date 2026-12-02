@@ -1,6 +1,7 @@
 package pt.upt.studymatch.grouping.domain;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -14,7 +15,7 @@ public record GroupAssignment(List<MatchedGroup> groups, double score, long seed
             throw new IllegalArgumentException("An assignment needs at least one group");
         }
         groups = List.copyOf(groups);
-        warning = warning == null ? Optional.empty() : warning;
+        Objects.requireNonNull(warning, "warning: use Optional.empty() when there is none");
     }
 
     public List<Long> studentIds() {
