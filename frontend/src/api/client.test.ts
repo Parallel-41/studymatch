@@ -116,6 +116,18 @@ describe('api client — grouping contexts', () => {
     expect(JSON.parse(init.body)).toEqual({ studentIds: [1, 3] })
   })
 
+  it('DELETEs a constraint and accepts a 204 response without a body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.removeGroupingConstraint(8, 12)).resolves.toBeUndefined()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/grouping-contexts/8/constraints/12',
+      { method: 'DELETE' },
+    )
+  })
+
   it('marks a student as cold-start when their profile has no evidence confidence', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(jsonResponse(200, [

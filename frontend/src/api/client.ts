@@ -210,6 +210,16 @@ async function sendJson<T>(method: string, path: string, body: unknown, errorMes
   }
 }
 
+async function sendDelete(path: string, errorMessage: string): Promise<void> {
+  try {
+    const response = await fetch(path, { method: 'DELETE' })
+    if (!response.ok) throw new ApiError(errorMessage, response.status)
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
   students: async (query = '') => {
@@ -392,10 +402,8 @@ export const api = {
       'Unable to add grouping constraint.',
     ),
   removeGroupingConstraint: (contextId: number, constraintId: number) =>
-    sendJson<null>(
-      'DELETE',
+    sendDelete(
       `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
-      undefined,
       'Unable to remove grouping constraint.',
     ),
 }
