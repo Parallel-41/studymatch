@@ -64,3 +64,6 @@ venv/
 # ---------- Logs ----------
 logs/
 *.log
+
+# Newman reports
+postman/results/
