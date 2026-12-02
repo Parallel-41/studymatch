@@ -11,6 +11,12 @@
     <version>0.0.1-SNAPSHOT</version>
     <properties>
         <java.version>21</java.version>
+        <!-- SonarQube (#124): local analysis only, see docs/quality/sonarqube.md -->
+        <sonar.projectKey>studymatch</sonar.projectKey>
+        <sonar.projectName>StudyMatch</sonar.projectName>
+        <sonar.host.url>http://localhost:9000</sonar.host.url>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.coverage.exclusions>**/StudymatchApplication.java</sonar.coverage.exclusions>
     </properties>
     <dependencies>
         <!--  Web API  -->
