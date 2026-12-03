@@ -38,7 +38,7 @@ The final demo follows the 11 points of brief §17, in about 25 minutes. Each po
 | OWASP ZAP scan, manual security test | #128, #129 / #168 | **open** (changes requested) | 10 |
 | CHANGELOG and v1.0.0 release | #134 | **pending** | 11 |
 
-Rows marked **open** or **pending** must be merged before the rehearsal. Update this table on the day of the demo.
+Rows marked **open** or **pending** must be merged before the rehearsal on Sat 5 Dec: #163, #171, #168 and #134 (CHANGELOG in PR #195, then the `v1.0.0` tag and release). On the day, mark them **yes** here, run the whole script again on a clean clone and add the result to the [rehearsal log](#rehearsal-log).
 
 ## Before the demo (rehearsal)
 
@@ -51,7 +51,7 @@ mkdir -p ~/Developer && cd ~/Developer
 git clone https://github.com/Parallel-41/studymatch.git studymatch-demo
 cd studymatch-demo
 docker compose down -v && docker compose up -d
-cd backend && ./mvnw clean test package && ./mvnw spring-boot:run
+cd backend && ./mvnw clean verify && ./mvnw spring-boot:run
 ```
 
 In a second terminal, start the frontend and check that the API answers:
@@ -72,7 +72,9 @@ CTX=$(curl -s $API/grouping-contexts | jq '.[] | select(.name=="Software Quality
 echo "S01=$S01 S23=$S23 S26=$S26 CTX=$CTX"
 ```
 
-Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub release page, the JaCoCo report and SonarQube (`http://localhost:9000`).
+`verify` runs the 362 tests once and writes the JaCoCo report to `backend/target/site/jacoco/index.html`. (`clean test package` runs the tests twice and does not write the report.)
+
+Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub release page `v1.0.0`, the JaCoCo report (`backend/target/site/jacoco/index.html`), the [quality summary](../quality/README.md) and the [SonarQube screenshot](../quality/sonarqube-final-1aa5be5.png). SonarQube itself is not started for the demo (point 8).
 
 ## 1. Student profile (Erzhan, 2 min)
 
@@ -89,7 +91,7 @@ Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub rel
    curl -s $API/students/$S01/profile/competencies/PROG_OO/explanation | jq
    ```
    Point out: one contribution per course unit (grade, weight, recency, points).
-3. Show the same student on the profile page (radar by area). *Confirm in the rehearsal that the radar uses real data from the API, not the example data.*
+3. Show the radar by area on the profile page of **`V10-S19`**, not `V10-S01`: the radar needs data in at least three areas, and `V10-S01` has data only in Programming and Databases (the page says "Not enough data to display the radar chart."). `V10-S19` shows Programming, Web Development and Soft Skills & Teamwork from the API, and "No data for" the other three. Checked on `1aa5be5` (3 Dec).
 
 ## 2. Cold start (Hugo, 2 min)
 
@@ -181,6 +183,8 @@ Checked on `1aa5be5` (3 Dec): `V10-S01` and `V10-S19` in group 1, `V10-S02` in g
 cd backend && ./mvnw test -Dtest='Group*Test,ConstraintSetTest,ColdStartPolicyTest,ProfileCalculatorTest'
 ```
 
+Expected (`1aa5be5`, 3 Dec): **243 tests** in 21 classes, 0 failures, about 1.5 min. The log shows one `ERROR ... a foreign key constraint fails` line: it comes from an integration test that checks a rejected request, and is expected.
+
 Discuss:
 - `GroupSizePlannerTest`: `@ParameterizedTest` + `@CsvSource` for the 4–5 rule (e.g. 23 → 5+5+5+4+4), the closest split with a warning (6, 7, 11) and fewer than 4 students rejected (equivalence partitions and boundary values).
 - `GroupMatcherTest`: every student placed exactly once, same students and seed give the same groups, students without data are placed too, a student listed twice is rejected.
@@ -196,7 +200,8 @@ Discuss:
    ```bash
    npx -y newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
    ```
-   Expected (clean database, `main` at `1aa5be5`, 3 Dec): 25 requests, 56 assertions, 0 failures.
+   Expected (`main` at `1aa5be5`, 3 Dec; also after points 3–4, the database does not need to be clean): 25 requests, 56 assertions, 0 failures.
+3. The collection creates its own context (`Postman run PM-…`), and the contexts page then selects it. Before going back to the browser, select **Software Quality Final Project (LEI)** again.
 
 Newman run and how to read its report: [`postman/README.md`](../../postman/README.md) (#119).
 
@@ -211,10 +216,10 @@ Newman run and how to read its report: [`postman/README.md`](../../postman/READM
 
 **Goal:** present the JaCoCo and SonarQube results and the most relevant quality problem.
 
-- Open the [quality summary](../quality/README.md) (#125) and the SonarQube dashboard.
+- Open the [quality summary](../quality/README.md) (#125) and the [screenshot of the SonarQube dashboard](../quality/sonarqube-final-1aa5be5.png) of the final analysis (`1aa5be5`, 3 Dec). SonarQube is not started during the demo. To repeat the analysis: [`docs/quality/sonarqube.md`](../quality/sonarqube.md).
 - Baseline (29 Nov): line coverage 86.9 %, branch coverage 77.5 %, duplicated lines 0.0 %, 0 maintainability issues, 2 reliability issues (`java:S2789`).
 - Final (3 Dec, `1aa5be5`): line coverage **92.6 %**, branch coverage **81.0 %**, duplicated lines 0.0 %, **0 issues**, maintainability, reliability and security rated **A**, 0 security hotspots, quality gate passed. No method above CCN 15.
-- Most relevant problem: complexity concentrated in the constraint logic (`ConstraintSet.of`, CCN 17, the only method above 15), and weak coverage in `AcademicHistoryApiService` (9.8 %).
+- Most relevant problem: complexity concentrated in the constraint logic (`ConstraintSet.of`, CCN 17, the only method above 15), and weak coverage in `AcademicHistoryApiService` (coverage 9.8 %, 41 of 47 lines uncovered).
 
 ## 9. Improvement (Daniel, 2 min)
 
@@ -240,7 +245,7 @@ Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` 
 1. Open the GitHub Release `v1.0.0`: release notes, implemented features, improvements, known limitations, run instructions, and `CHANGELOG.md` (#134).
 2. Show the build from the rehearsal clone (already done before the demo, to save time):
    ```bash
-   cd ~/Developer/studymatch-demo/backend && ./mvnw clean test package
+   cd ~/Developer/studymatch-demo/backend && ./mvnw clean verify
    ```
 3. Point to the README steps: `docker compose up -d`, `./mvnw spring-boot:run`, `cd frontend && npm ci && npm run dev`.
 
