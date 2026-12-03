@@ -11,6 +11,9 @@ import type {
   GroupGeneration,
   GroupGenerationHistoryItem,
   SelfAssessmentData,
+  Quiz,
+  QuizAttemptResult,
+  QuizScore,
 } from './types'
 import {
   fromBackendExplanation,
@@ -383,27 +386,25 @@ export const api = {
       if (!response.ok) {
         throw new ApiError(body?.message ?? 'Unable to generate groups.', response.status, body?.code, body?.details)
       }
-      if (body == null) {
-        throw new ApiError('The API returned no generation.', response.status)
-      }
+      if (body == null) throw new ApiError('The API returned no data.', response.status)
       return body
     } catch (error) {
-      if (error instanceof ApiError) throw error
+      if (error instanceof ApiError) {
+        throw error
+      }
+
       throw new ApiError(error instanceof Error ? error.message : 'Unable to generate groups.')
     }
   },
-  groupingConstraints: (contextId: number) =>
-    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
-  addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
-    sendJson<GroupingConstraint>(
+  quizzes: () => getRequiredJson<Quiz[]>('/api/quizzes'),
+  quiz: (quizId: number) => getRequiredJson<Quiz>(`/api/quizzes/${quizId}`),
+  attemptQuiz: (studentId: number, quizId: number, answers: Record<number, number>) =>
+    sendJson<QuizAttemptResult>(
       'POST',
-      `/api/grouping-contexts/${contextId}/constraints`,
-      draft,
-      'Unable to add grouping constraint.',
+      `/api/students/${studentId}/quiz-attempts`,
+      { quizId, answers },
+      'Unable to submit quiz.',
     ),
-  removeGroupingConstraint: (contextId: number, constraintId: number) =>
-    sendDelete(
-      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
-      'Unable to remove grouping constraint.',
-    ),
+  quizScores: (studentId: number) =>
+    getRequiredJson<QuizScore[]>(`/api/students/${studentId}/quiz-scores`),
 }
