@@ -129,6 +129,16 @@ npm run lint                  # oxlint
 npm run build                 # type check + production build
 ```
 
+### Integration tests (Postman / Newman)
+
+With the database and the backend running:
+
+```bash
+npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
+```
+
+Runs the five tests of brief §7.1 (25 requests, 56 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+
 ### Continuous integration
 
 Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw -B clean verify`, JaCoCo report as an artifact) and the **frontend** job (`npm ci`, lint, test, build). Both checks must be green before a PR can be merged into `main`.
@@ -158,6 +168,7 @@ Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` c
 | `Validate failed: Migrations have failed validation` / checksum mismatch | The local database was created with older migrations. Reset it: `docker compose down -v && docker compose up -d` |
 | Port `3306` already in use | Stop the local MySQL service, or change the host port in `docker-compose.yml` and in `spring.datasource.url` (`backend/src/main/resources/application.yml`) |
 | Testcontainers: `Could not find a valid Docker environment` | Start Docker Desktop / OrbStack and run the tests again |
+| Newman: `connect ECONNREFUSED 127.0.0.1:8080` | Start the backend first (`./mvnw spring-boot:run`) |
 | Backend starts but the frontend shows mock data | Check that the backend is on port 8080 and `curl http://localhost:8080/api/health` answers |
 
 ## How we work

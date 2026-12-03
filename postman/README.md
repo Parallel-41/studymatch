@@ -13,7 +13,57 @@ The five minimum tests of brief §7.1, against the running backend.
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
 
 ## Run
-1. Start the database and the backend (see the main README): `docker compose up -d`, then `cd backend && ./mvnw spring-boot:run`.
-2. In Postman: **Import** `StudyMatch.postman_collection.json` and `StudyMatch.local.postman_environment.json`, pick the *StudyMatch local* environment and run the collection with the **Runner**.
 
-Newman (command line) is covered in #119.
+Start the database and the backend first (see the main README):
+
+```bash
+docker compose up -d
+cd backend && ./mvnw spring-boot:run      # Windows: .\mvnw.cmd spring-boot:run
+curl http://localhost:8080/api/health     # must answer {"status":"UP",...}
+```
+
+### Command line (Newman)
+
+From the repository root, with Node.js 20+ (no install needed, `npx` downloads Newman 6 the first time):
+
+```bash
+npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
+```
+
+Expected end of the output (timings vary):
+
+```
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+│                requests │                25 │                0 │
+│            test-scripts │                46 │                0 │
+│      prerequest-scripts │                 4 │                0 │
+│              assertions │                56 │                0 │
+└─────────────────────────┴───────────────────┴──────────────────┘
+```
+
+Every request is listed with a `√` per assertion; a failed one shows `1.`, `2.`… and the details at the end. The command exits with code `0` when everything passes and `1` otherwise, so it can be used in a script.
+
+To keep a report (for example as evidence for the quality report), add a JUnit export:
+
+```bash
+npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json --reporters cli,junit --reporter-junit-export postman/results/newman-junit.xml
+```
+
+Another backend address: add `--env-var baseUrl=http://host:port`.
+
+### Postman app
+
+**Import** `StudyMatch.postman_collection.json` and `StudyMatch.local.postman_environment.json`, pick the *StudyMatch local* environment and run the collection with the **Runner**.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `connect ECONNREFUSED 127.0.0.1:8080` | The backend is not running, or runs on another port |
+| `Test 1 … backend and database are up` fails | The backend runs but cannot reach MySQL: `docker compose up -d` |
+| Many failures in Test 4/5 after a migration change | Reset the local database: `docker compose down -v && docker compose up -d` |
+
+Newman in CI is not set up yet: it needs the backend and MySQL running inside the workflow.
