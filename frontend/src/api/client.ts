@@ -396,15 +396,15 @@ export const api = {
       throw new ApiError(error instanceof Error ? error.message : 'Unable to generate groups.')
     }
   },
+  groupingConstraints: (contextId: number) =>
+    getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
+  addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
+    sendJson<GroupingConstraint>('POST', `/api/grouping-contexts/${contextId}/constraints`, draft, 'Unable to add constraint.'),
+  removeGroupingConstraint: (contextId: number, constraintId: number) =>
+    sendDelete(`/api/grouping-contexts/${contextId}/constraints/${constraintId}`, 'Unable to remove constraint.'),
   quizzes: () => getRequiredJson<Quiz[]>('/api/quizzes'),
   quiz: (quizId: number) => getRequiredJson<Quiz>(`/api/quizzes/${quizId}`),
   attemptQuiz: (studentId: number, quizId: number, answers: Record<number, number>) =>
-    sendJson<QuizAttemptResult>(
-      'POST',
-      `/api/students/${studentId}/quiz-attempts`,
-      { quizId, answers },
-      'Unable to submit quiz.',
-    ),
-  quizScores: (studentId: number) =>
-    getRequiredJson<QuizScore[]>(`/api/students/${studentId}/quiz-scores`),
+    sendJson<QuizAttemptResult>('POST', `/api/students/${studentId}/quiz-attempts`, { quizId, answers }, 'Unable to submit quiz.'),
+  quizScores: (studentId: number) => getRequiredJson<QuizScore[]>(`/api/students/${studentId}/quiz-scores`),
 }
