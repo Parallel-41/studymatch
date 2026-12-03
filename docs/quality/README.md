@@ -2,18 +2,18 @@
 
 Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), with the interpretation of each value and links to the other quality evidence (Postman, JMeter, improvements and security).
 
-> **Draft.** The values below come from the **baseline analysis of 29 Nov 2026** (before the code freeze). They will be replaced by the analysis of the frozen `main` (after 1 Dec, 23:59), and the team-selected metric will be recalculated with every merged pull request.
+> **Draft.** The values below come from the **baseline analysis of 29 Nov 2026** (before the code freeze). The SonarQube and JaCoCo values of the frozen `main` are *pending final analysis*. Since the baseline, `main` received #154, #85, #161, #156, #158, #139 and #142; #165 (constraints wired into generation) enters as an agreed exception to the freeze, and the final analysis runs after it is merged. The team-selected metric will be recalculated with every merged pull request.
 
 ## 1. Summary (brief §10)
 
-| Metric | Result | Interpretation |
-|---|---|---|
-| Line coverage | 86.9 % (186 of 1418 lines uncovered) | Good overall. The business logic is well covered (`grouping.domain` 95.5 %, `profile.domain` 90.4 %, `profile.application` 97.3 %). The gaps are in older application services, mainly `AcademicHistoryApiService` (9.8 %). See §3. |
-| Branch coverage | 77.5 % (129 of 573 conditions uncovered) | About 9 points below line coverage: many validation and error branches are never taken by the tests. Acceptable for the matching logic, weak in `Student` and the academic services. See §3. |
-| Cyclomatic complexity | 663 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; its refactoring is in PR #161 (open, #126). See §4. |
-| Duplicated lines | 0.0 % (0 duplicated blocks) | No duplicated business logic was found. Nothing to refactor. See §5. |
-| Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | No maintainability issues. The two reliability issues were real (a null check on an `Optional`) and are fixed in PR #161 (open, #126). See §6. |
-| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge; median time to first review 27.5 h → 2.6 h from Sprint 1 to Sprint 3; reviews that found a problem 0 % → 18 % | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they became faster and started catching real defects. PRs also grew, and 19 of 57 are larger than 400 lines. See §7. |
+| Metric | Baseline (29 Nov) | Final | Interpretation |
+|---|---|---|---|
+| Line coverage | 86.9 % (186 of 1418 lines uncovered) | *pending final analysis* | Good overall. The business logic is well covered (`grouping.domain` 95.5 %, `profile.domain` 90.4 %, `profile.application` 97.3 %). The gaps are in older application services, mainly `AcademicHistoryApiService` (9.8 %). See §3. |
+| Branch coverage | 77.5 % (129 of 573 conditions uncovered) | *pending final analysis* | About 9 points below line coverage: many validation and error branches are never taken by the tests. Acceptable for the matching logic, weak in `Student` and the academic services. See §3. |
+| Cyclomatic complexity | 663 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | *pending final analysis* | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; it was refactored in PR #161 (merged, #126). See §4. |
+| Duplicated lines | 0.0 % (0 duplicated blocks) | *pending final analysis* | No duplicated business logic was found. Nothing to refactor. See §5. |
+| Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | *pending final analysis* | No maintainability issues. The two reliability issues were real (a null check on an `Optional`) and were fixed in PR #161 (merged, #126). See §6. |
+| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge; median time to first review 27.5 h → 2.6 h from Sprint 1 to Sprint 3; reviews that found a problem 0 % → 18 % (data of 1 Dec) | recalculated at the release (#134) | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they became faster and started catching real defects. PRs also grew, and 19 of 57 are larger than 400 lines. See §7. |
 
 ## 2. How the values were measured
 
@@ -21,8 +21,8 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 |---|---|
 | Tools | JaCoCo (coverage, imported by SonarQube), SonarQube Community Build 26.11 with the "Sonar way core" profile, lizard (cyclomatic complexity per method), GitHub REST API (team-selected metric) |
 | Baseline analysis | 29 Nov 2026, 18:29, `main` at `28257e8` with the SonarQube setup of #158; 298 tests, 0 failures |
-| Final analysis | *pending: frozen `main`, after 1 Dec 23:59* |
-| How to repeat it | [SonarQube and JaCoCo guide](sonarqube.md) *(pending, PR #158)* (#124) |
+| Final analysis | *pending final analysis*: frozen `main` (after 1 Dec, 23:59) plus #165, the agreed exception to the freeze |
+| How to repeat it | [SonarQube and JaCoCo guide](sonarqube.md) (#124, PR #158) |
 
 ## 3. Test coverage (brief §9.1)
 
@@ -39,11 +39,11 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 | `competency.domain` | 64.3 % |
 | `competency.application` | 36.4 % |
 
-**Important code with weak coverage:**
+**Important code with weak coverage (baseline; final coverage *pending final analysis*):**
 
 | File | Coverage | Why it matters | Decision |
 |---|---|---|---|
-| `AcademicHistoryApiService` | 9.8 % (41 of 47 lines uncovered) | It feeds the academic history used by the profile and therefore by the matching | Candidate for improvement 2 (#127) |
+| `AcademicHistoryApiService` | 9.8 % (41 of 47 lines uncovered) | It feeds the academic history used by the profile and therefore by the matching | Improvement 2: new tests in PR #170 (in review, #127) |
 | `Student` | 55.4 % (26 of 75 lines uncovered) | Field validation of every student (`Student::validateFields`, CCN 12) | Review together with #127 |
 | `CompetencyCatalogueService` | 36.4 % | Catalogue of the six competency areas | Low risk: read-only data loaded by migration |
 
@@ -66,7 +66,7 @@ The core of Sprint 3 (group sizes, matcher, constraints, explanation, generation
 **Most complex method: `ConstraintSet.of`.** It turned the teacher's rules into a constraint set in a single method: it checked that every student in a rule is a participant, joined the "together" rules into blocks, rejected blocks larger than five students, added the "apart" pairs and rejected an "apart" rule between students of the same block. Each check added its own branches.
 
 - **Decision:** reduce it. Every rule must stay correct (ADR-0004 D3: constraints are never broken), and one long method with many branches is hard to review and change.
-- **Action:** Extract Method into small private methods, with no change in behaviour, in PR #161 (open, #126). Before and after: [improvements](improvements.md) *(pending)*.
+- **Action:** Extract Method into small private methods, with no change in behaviour, in PR #161 (merged, #126). CCN after: *pending final analysis*. Before and after: [improvements](improvements.md) *(pending)*.
 
 `GroupMatcher::improve` (CCN 11) is kept as it is: the swap local search is the heart of the algorithm, it is covered by tests and splitting it further would hide the loop that it implements.
 
@@ -80,8 +80,8 @@ SonarQube reported no maintainability issues in the baseline. The relevant findi
 
 | Finding | Why it matters | Decision | Action |
 |---|---|---|---|
-| `java:S2789` in `GroupAssignment.java:17` and `GroupPlan.java:17`: null check on an `Optional` (`warning`) | An `Optional` that is itself `null` hides a bug: the "no warning" case must be `Optional.empty()` | Real problem: fix | `Objects.requireNonNull` on `warning` and tests for the null case: fixed in PR #161 (open, #126) |
-| Cognitive complexity of `ConstraintSet` (52) and `ConstraintSet.of` (CCN 17) | Hard to review the method that guarantees the teacher's constraints | Reduce | Extract Method: in PR #161 (open, #126) |
+| `java:S2789` in `GroupAssignment.java:17` and `GroupPlan.java:17`: null check on an `Optional` (`warning`) | An `Optional` that is itself `null` hides a bug: the "no warning" case must be `Optional.empty()` | Real problem: fix | `Objects.requireNonNull` on `warning` and tests for the null case: fixed in PR #161 (merged, #126); rating after: *pending final analysis* |
+| Cognitive complexity of `ConstraintSet` (52) and `ConstraintSet.of` (CCN 17) | Hard to review the method that guarantees the teacher's constraints | Reduce | Extract Method: PR #161 (merged, #126) |
 | Cognitive complexity of `GroupMatcher` (58) | Highest in the project | Accept | It is the matching algorithm (ADR-0004 D1), split into scoring, seeding and local search, and its package `grouping.domain` is covered at 95.5 % |
 
 ## 7. Team-selected metric: reviewed pull requests (brief §9.5)
@@ -113,11 +113,11 @@ SonarQube reported no maintainability issues in the baseline. The relevant findi
 | Evidence | Brief | Document | Issue |
 |---|---|---|---|
 | Postman collection and integration tests | §7 | [`postman/`](../../postman/README.md) | #118 (PR #162) |
-| Newman run | §7 | *pending* | #119 |
+| Newman run | §7 | [`postman/README.md`](../../postman/README.md) *(PR #167, approved)* | #119 |
 | JMeter test plan | §8 | [`performance/`](../../performance/README.md) | #121 |
-| JMeter baseline vs. load analysis | §8 | *pending* | #122 |
-| Improvement 1: maintainability (`ConstraintSet`) | §11 | [improvements](improvements.md) *(pending)* | #126 (PR #161) |
-| Improvement 2 | §11 | [improvements](improvements.md) *(pending)* | #127 |
-| OWASP ZAP scan | §12.1 | *pending* | #128 |
-| Manual security-oriented API test | §12.2 | *pending* | #129 |
-| SonarQube and JaCoCo guide | §9 | [sonarqube.md](sonarqube.md) *(pending)* | #124 (PR #158) |
+| JMeter baseline vs. load analysis | §8 | [`performance/README.md`](../../performance/README.md) *(PR #169, in review)* | #122 |
+| Improvement 1: maintainability (`ConstraintSet`) | §11 | [improvements](improvements.md) *(pending)* | #126 (PR #161, merged) |
+| Improvement 2: test coverage of `AcademicHistoryApiService` | §11 | [improvements](improvements.md) *(pending)* | #127 (PR #170, in review) |
+| OWASP ZAP scan | §12.1 | `security.md`, `zap-report.html` *(PR #168, changes requested)* | #128 |
+| Manual security-oriented API test | §12.2 | `security.md` and Postman security tests *(PR #168, changes requested)* | #129 |
+| SonarQube and JaCoCo guide | §9 | [sonarqube.md](sonarqube.md) | #124 (PR #158, merged) |
