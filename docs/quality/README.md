@@ -8,9 +8,9 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 
 | Metric | Baseline (29 Nov) | Final | Interpretation |
 |---|---|---|---|
-| Line coverage | 86.9 % (186 of 1418 lines uncovered) | **92.6 %** (120 of 1613 lines uncovered) | Good. The business logic is well covered (`grouping.domain` 98.4 %, `profile.domain` 91.9 %, `profile.application` 98.0 %). `AcademicHistoryApiService` went from 9.8 % to 100 % (improvement 2, #127). The remaining gaps are `Student` validation and the competency catalogue. See §3. |
+| Line coverage | 86.9 % (186 of 1418 lines uncovered) | **92.6 %** (120 of 1613 lines uncovered) | Good. The business logic is well covered (`grouping.domain` 98.4 %, `profile.domain` 91.9 %, `profile.application` 98.0 %). `AcademicHistoryApiService` went from 12.8 % of its lines (41 of 47 uncovered) to 100 % (improvement 2, #127). The remaining gaps are `Student` validation and the competency catalogue. See §3. |
 | Branch coverage | 77.5 % (129 of 573 conditions uncovered) | **81.0 %** (114 of 599 conditions uncovered) | About 12 points below line coverage: many validation and error branches are never taken by the tests. Above 96 % in the matching logic (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), weak in `Student` (43.8 %). See §3. |
-| Cyclomatic complexity | 663 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | **734** in total; average **1.7** per method (341 methods); highest `Student::validateFields` with 12, **no method above 15** | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; after the refactoring in PR #161 (#126) it has 2. The total grew with the Sprint 3 code (constraints API, generation with constraints). See §4. |
+| Cyclomatic complexity (lizard) | 527 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` with 12, **no method above 15** | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; after the refactoring in PR #161 (#126) it has 2. The total grew with the Sprint 3 code (constraints API, generation with constraints). All complexity values in this row come from lizard. See §4. |
 | Duplicated lines | 0.0 % (0 duplicated blocks) | **0.0 %** (0 duplicated blocks) | No duplicated business logic was found. Nothing to refactor. See §5. |
 | Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | **0 issues**; maintainability, reliability and security rated **A**; 0 security hotspots; quality gate passed | No maintainability issues. The two reliability issues were real (a null check on an `Optional`); they were fixed in PR #161 (#126) and reliability went from C to A. See §6. |
 | Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge; median time to first review 27.5 h → 2.6 h from Sprint 1 to Sprint 3; reviews that found a problem 0 % → 18 % (data of 1 Dec) | recalculated at the release (#134) | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they became faster and started catching real defects. PRs also grew, and 19 of 57 are larger than 400 lines. See §7. |
@@ -26,26 +26,28 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 
 ## 3. Test coverage (brief §9.1)
 
+Coverage per package and per file below is the SonarQube **Coverage** measure, which counts lines and conditions together. It is therefore lower than the line coverage of §1 wherever there are uncovered conditions.
+
 | Package | Baseline | Final |
 |---|---|---|
-| `grouping.domain` | 95.5 % | 98.4 % |
-| `grouping.application` | 100 % | 98.1 % |
+| `grouping.domain` | 95.5 % | 97.2 % |
+| `grouping.application` | 100 % | 96.7 % |
 | `grouping.api` | 100 % | 100 % |
-| `profile.domain` | 90.4 % | 91.9 % |
-| `profile.application` | 97.3 % | 98.0 % |
-| `student.domain` | 55.4 % | 65.3 % |
-| `academic.domain` | 70.3 % | 88.8 % |
-| `academic.application` | 48.2 % | 91.9 % |
-| `competency.domain` | 64.3 % | 75.9 % |
+| `profile.domain` | 90.4 % | 90.4 % |
+| `profile.application` | 97.3 % | 97.4 % |
+| `student.domain` | 55.4 % | 55.4 % |
+| `academic.domain` | 70.3 % | 84.7 % |
+| `academic.application` | 48.2 % | 87.2 % |
+| `competency.domain` | 64.3 % | 64.3 % |
 | `competency.application` | 36.4 % | 36.4 % |
 
 **Important code with weak coverage:**
 
-| File | Baseline | Final | Why it matters | Decision |
+| File (SonarQube Coverage) | Baseline | Final | Why it matters | Decision |
 |---|---|---|---|---|
-| `AcademicHistoryApiService` | 9.8 % (41 of 47 lines uncovered) | 100 % (lines and branches) | It feeds the academic history used by the profile and therefore by the matching | Improvement 2: unit tests in PR #170 (#127) |
-| `Student` | 55.4 % (26 of 75 lines uncovered) | 65.3 % (26 of 75 lines uncovered), branches 43.8 % | Field validation of every student (`Student::validateFields`, CCN 12) | Not changed in Sprint 3; candidate for the next quality iteration |
-| `CompetencyCatalogueService` | 36.4 % | 36.4 % | Catalogue of the six competency areas | Low risk: read-only data loaded by migration |
+| `AcademicHistoryApiService` | 9.8 % (lines 12.8 %: 41 of 47 uncovered; 0 of 14 conditions covered) | 100 % (all 47 lines and 14 conditions) | It feeds the academic history used by the profile and therefore by the matching | Improvement 2: unit tests in PR #170 (#127) |
+| `Student` | 55.4 % (lines 65.3 %: 26 of 75 uncovered; conditions 43.8 %: 36 of 64 uncovered) | 55.4 % (unchanged) | Field validation of every student (`Student::validateFields`, CCN 12) | Not changed in Sprint 3; candidate for the next quality iteration |
+| `CompetencyCatalogueService` | 36.4 % (14 of 22 lines uncovered; no conditions) | 36.4 % (unchanged) | Catalogue of the six competency areas | Low risk: read-only data loaded by migration |
 
 The core of Sprint 3 (group sizes, matcher, constraints, explanation, generations, including the generation with constraints of #165) is above 95 %, so no extra tests are needed there.
 
@@ -93,7 +95,7 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 |---|---|---|---|
 | `java:S2789` in `GroupAssignment.java:17` and `GroupPlan.java:17`: null check on an `Optional` (`warning`) | An `Optional` that is itself `null` hides a bug: the "no warning" case must be `Optional.empty()` | Real problem: fix | `Objects.requireNonNull` on `warning` and tests for the null case: fixed in PR #161 (#126); reliability rating C → **A** |
 | Cognitive complexity of `ConstraintSet` (52) and `ConstraintSet.of` (CCN 17) | Hard to review the method that guarantees the teacher's constraints | Reduce | Extract Method: PR #161 (#126); after: 44 and CCN 2 |
-| Cognitive complexity of `GroupMatcher` (58) | Highest in the project | Accept | It is the matching algorithm (ADR-0004 D1), split into scoring, seeding and local search, and its package `grouping.domain` is covered at 98.4 % |
+| Cognitive complexity of `GroupMatcher` (58) | Highest in the project | Accept | It is the matching algorithm (ADR-0004 D1), split into scoring, seeding and local search, and its package `grouping.domain` has 98.4 % of its lines covered (Coverage 97.2 %) |
 
 ## 7. Team-selected metric: reviewed pull requests (brief §9.5)
 
