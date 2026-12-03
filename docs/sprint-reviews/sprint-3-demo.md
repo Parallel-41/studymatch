@@ -253,4 +253,4 @@ Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` 
 
 | Date | Clone | Duration | Problems found | Fixed in |
 |---|---|---|---|---|
-| *pending* | | | | |
+| 3 Dec | Clean clone of `main` at `1aa5be5`, empty database (ports 3308/8082/5175 because 3306/8080/5173 were in use) | — | Points 1–6 as written (JUnit filter: 243 tests, 0 failures; Newman 25/56/0). Radar of `V10-S01` not shown (only 2 areas with data); the setup does not create the JaCoCo report nor start SonarQube; quality summary, improvements, security docs, `CHANGELOG.md` and `v1.0.0` not in `main` yet | Open |
