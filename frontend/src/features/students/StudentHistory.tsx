@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { AssessmentSeason, CourseUnit, StudentAttempt } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { currentAcademicYear } from './academicYear'
 import { groupAttempts } from './studentHistoryUtils'
 import { SEASONS } from './studentOptions'
@@ -14,10 +15,14 @@ const academicYearPattern = /^\d{4}\/(\d{2}|\d{4})$/
 function StudentHistory({ studentId }: StudentHistoryProps) {
   const [attempts, setAttempts] = useState<StudentAttempt[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [historyError, setHistoryError] = useState<unknown>(null)
+  const [unitsError, setUnitsError] = useState<unknown>(null)
+  const [formError, setFormError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [unitsReloadKey, setUnitsReloadKey] = useState(0)
   const [units, setUnits] = useState<CourseUnit[]>([])
+  const [unitsLoading, setUnitsLoading] = useState(true)
   const [unitCode, setUnitCode] = useState('')
   const [academicYear, setAcademicYear] = useState(currentAcademicYear())
   const [season, setSeason] = useState<AssessmentSeason>('NORMAL')
@@ -36,7 +41,7 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
         }
       } catch (loadError) {
         if (isMounted) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load student history.')
+          setHistoryError(loadError)
         }
       } finally {
         if (isMounted) {
@@ -62,16 +67,31 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
           setUnitCode((current) => current || result[0]?.code || '')
         }
       })
-      .catch(() => {
+      .catch((loadError: unknown) => {
         if (isMounted) {
-          setError('Unable to load course units.')
+          setUnitsError(loadError)
         }
+      })
+      .finally(() => {
+        if (isMounted) setUnitsLoading(false)
       })
 
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [unitsReloadKey])
+
+  const retryHistory = () => {
+    setLoading(true)
+    setHistoryError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  const retryCourseUnits = () => {
+    setUnitsLoading(true)
+    setUnitsError(null)
+    setUnitsReloadKey((key) => key + 1)
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -81,12 +101,12 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
 
     if (!unit || !academicYearPattern.test(academicYear.trim()) || grade.trim() === ''
       || !Number.isInteger(parsedGrade) || parsedGrade < 0 || parsedGrade > 20) {
-      setError('Choose a course unit, an academic year like 2026/27 and a whole grade from 0 to 20.')
+      setFormError('Choose a course unit, an academic year like 2026/27 and a whole grade from 0 to 20.')
       return
     }
 
     setSaving(true)
-    setError(null)
+    setFormError(null)
     try {
       await api.addStudentAttempt(studentId, {
         course: unit.code,
@@ -97,9 +117,10 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
       })
       setGrade('')
       setNotice('Attempt added.')
+      setLoading(true)
       setReloadKey((key) => key + 1)
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to add attempt.')
+      setFormError(saveError instanceof Error ? saveError.message : 'Unable to add attempt.')
     } finally {
       setSaving(false)
     }
@@ -111,12 +132,17 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
     <section className="student-history" aria-label="Student history">
       <h3>Academic history</h3>
 
-      {loading ? <p role="status">Loading history...</p> : null}
-      {error ? <div className="error-box" role="alert">{error}</div> : null}
+      {loading ? <LoadingState message="Loading history..." /> : null}
+      {!loading && historyError ? (
+        <ErrorState
+          error={historyError}
+          onRetry={retryHistory}
+        />
+      ) : null}
       {notice ? <p role="status">{notice}</p> : null}
-      {!loading && !error && attempts.length === 0 ? <p>No academic attempts recorded.</p> : null}
+      {!loading && !historyError && attempts.length === 0 ? <EmptyState message="No academic attempts recorded." /> : null}
 
-      {!loading && attempts.length > 0 ? (
+      {!loading && !historyError && attempts.length > 0 ? (
         <div className="table-wrap">
           <table>
             <thead>
@@ -148,6 +174,10 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
 
       <form className="attempt-form" onSubmit={handleSubmit} noValidate>
         <h4>Add an attempt</h4>
+        {unitsLoading ? <LoadingState message="Loading course units..." /> : null}
+        {unitsError ? (
+          <ErrorState error={unitsError} onRetry={retryCourseUnits} />
+        ) : null}
         <label>
           <span>Course unit</span>
           <select aria-label="Course unit" value={unitCode} onChange={(event) => setUnitCode(event.target.value)}>
@@ -191,7 +221,10 @@ function StudentHistory({ studentId }: StudentHistoryProps) {
             onChange={(event) => setGrade(event.target.value)}
           />
         </label>
-        <button type="submit" disabled={saving || units.length === 0}>{saving ? 'Adding...' : 'Add attempt'}</button>
+        {formError ? <p className="error-box" role="alert">{formError}</p> : null}
+        <button type="submit" disabled={saving || unitsLoading || Boolean(unitsError) || units.length === 0}>
+          {saving ? 'Adding...' : 'Add attempt'}
+        </button>
       </form>
     </section>
   )
