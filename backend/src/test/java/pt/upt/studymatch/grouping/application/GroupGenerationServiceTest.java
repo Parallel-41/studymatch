@@ -10,6 +10,10 @@ import org.mockito.quality.Strictness;
 import pt.upt.studymatch.competency.domain.CompetencyArea;
 import pt.upt.studymatch.competency.infrastructure.CompetencyAreaRepository;
 import pt.upt.studymatch.grouping.domain.GroupGeneration;
+import pt.upt.studymatch.grouping.domain.GroupingConstraint;
+import pt.upt.studymatch.grouping.domain.MatchingConstraint;
+import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
+import pt.upt.studymatch.grouping.infrastructure.GroupingConstraintRepository;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.infrastructure.GroupGenerationRepository;
@@ -57,13 +61,15 @@ class GroupGenerationServiceTest {
     private CompetencyAreaRepository areaRepository;
     @Mock
     private GroupGenerationRepository generationRepository;
+    @Mock
+    private GroupingConstraintRepository constraintRepository;
 
     private GroupGenerationService service;
 
     @BeforeEach
     void setUp() {
         service = new GroupGenerationService(contextService, studentRepository, profileService, areaRepository,
-            generationRepository, CLOCK);
+            generationRepository, constraintRepository, CLOCK);
         when(areaRepository.findAllByOrderByIdAsc()).thenReturn(AREAS.stream()
             .map(code -> new CompetencyArea(code, "Area " + code)).toList());
         when(generationRepository.save(any(GroupGeneration.class))).thenAnswer(call -> call.getArgument(0));
@@ -193,6 +199,55 @@ class GroupGenerationServiceTest {
         when(generationRepository.findByIdAndContextId(5L, 7L)).thenReturn(Optional.empty());
 
         assertThrows(GroupGenerationNotFoundException.class, () -> service.find(7L, 5L));
+    }
+
+    private void constraints(MatchingConstraint... constraints) {
+        when(constraintRepository.findAllByContextIdOrderByIdAsc(7L)).thenReturn(List.of(constraints).stream()
+            .map(c -> new GroupingConstraint(7L, c)).toList());
+    }
+
+    private static int groupOf(GroupGenerationView generation, long studentId) {
+        return generation.groups().stream()
+            .filter(g -> g.members().stream().anyMatch(m -> m.studentId() == studentId))
+            .findFirst().orElseThrow().number();
+    }
+
+    @Test
+    void teacherConstraintsAreRespectedAndExplained() {
+        contextWith(10);
+        constraints(MatchingConstraint.together(1L, 2L), MatchingConstraint.apart(3L, 4L));
+
+        GroupGenerationView generation = service.generate(7L, 42L);
+
+        assertEquals(groupOf(generation, 1L), groupOf(generation, 2L));
+        assertTrue(groupOf(generation, 3L) != groupOf(generation, 4L));
+        GroupGenerationView.MemberView placed = generation.groups().stream().flatMap(g -> g.members().stream())
+            .filter(m -> m.studentId() == 1L).findFirst().orElseThrow();
+        assertTrue(placed.explanation().contains("Placed by the teacher's constraint."));
+    }
+
+    @Test
+    void constraintWithAStudentWhoLeftIsRejectedAndNothingIsSaved() {
+        contextWith(8);
+        constraints(MatchingConstraint.together(1L, 99L));
+
+        UnsatisfiableConstraintsException error =
+            assertThrows(UnsatisfiableConstraintsException.class, () -> service.generate(7L, 1L));
+        assertTrue(error.getMessage().contains("Student 99"));
+        verify(generationRepository, never()).save(any());
+    }
+
+    @Test
+    void memberLevelsAndConfidenceAreRoundedLikeTheProfile() {
+        contextWith(4);
+        when(profileService.calculateFor(anyLong())).thenReturn(new StudentProfile(
+            List.of(new AreaLevel("PROG", new Level(72.345), new Confidence(0.6789))), List.of()));
+
+        GroupGenerationView generation = service.generate(7L, 1L);
+
+        GroupGenerationView.MemberAreaView area = generation.groups().get(0).members().get(0).areas().get(0);
+        assertEquals(72.3, area.level());
+        assertEquals(0.68, area.confidence());
     }
 
     private static List<List<Long>> memberIds(GroupGenerationView generation) {

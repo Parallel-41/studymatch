@@ -124,6 +124,31 @@ class GroupGenerationApiIntegrationTest {
         assertEquals(404, response.getStatusCode().value());
     }
 
+    @Test
+    void constraintsSavedThroughTheApiAreUsedByTheGeneration() {
+        Long contextId = contextWith(8);
+        List<Long> ids = jdbcTemplate.queryForList("SELECT id FROM student ORDER BY id LIMIT 4", Long.class);
+        String constraints = "/api/grouping-contexts/" + contextId + "/constraints";
+        assertEquals(201, restTemplate.postForEntity(constraints,
+            json("{\"type\":\"TOGETHER\",\"studentIds\":[" + ids.get(0) + "," + ids.get(1) + "]}"), String.class)
+            .getStatusCode().value());
+        assertEquals(201, restTemplate.postForEntity(constraints,
+            json("{\"type\":\"APART\",\"studentIds\":[" + ids.get(2) + "," + ids.get(3) + "]}"), String.class)
+            .getStatusCode().value());
+
+        GroupGenerationView generation = generate(contextId, "{\"seed\":7}").getBody();
+
+        assertNotNull(generation);
+        assertEquals(groupOf(generation, ids.get(0)), groupOf(generation, ids.get(1)));
+        assertTrue(groupOf(generation, ids.get(2)) != groupOf(generation, ids.get(3)));
+    }
+
+    private static int groupOf(GroupGenerationView generation, long studentId) {
+        return generation.groups().stream()
+            .filter(g -> g.members().stream().anyMatch(m -> m.studentId() == studentId))
+            .findFirst().orElseThrow().number();
+    }
+
     private static List<List<Long>> memberIds(GroupGenerationView generation) {
         return generation.groups().stream()
             .map(g -> g.members().stream().map(GroupGenerationView.MemberView::studentId).toList())
