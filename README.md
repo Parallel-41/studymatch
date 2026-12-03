@@ -16,13 +16,13 @@ The product evolves sprint by sprint; requirements are released incrementally.
 
 ## Team
 
-| Member | GitHub | Sprint 2 role |
+| Member | GitHub | Sprint 3 role |
 |---|---|---|
-| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, competency profile, CI |
-| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: students and academic history |
-| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend |
-| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Competency catalogue, demo data, use cases |
-| Diego | [@MrNerga](https://github.com/MrNerga) | Domain model, self-assessment and cold start |
+| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, matching strategy and algorithm (ADR-0004), quality metrics, release |
+| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: grouping contexts and generations; Postman and Newman |
+| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend: contexts, groups and constraints pages |
+| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Demo dataset, JMeter, test coverage improvement, use cases |
+| Diego | [@MrNerga](https://github.com/MrNerga) | Teacher constraints, domain model v3, security tests |
 
 ## Tech stack
 
@@ -219,9 +219,11 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 - [Integration tests (Postman / Newman)](postman/README.md)
 - [Performance tests (JMeter)](performance/README.md)
 - [Code quality (SonarQube)](docs/quality/sonarqube.md)
+- [Quality reports](docs/quality/): quality summary, improvements before and after, security
 - [Use-case model](docs/use-cases/)
 - [Domain model](docs/domain/)
 - [Architecture](docs/architecture/)
+- [Sprint reviews and demo scripts](docs/sprint-reviews/)
 
 ## Sprint status
 
