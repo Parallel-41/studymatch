@@ -301,6 +301,30 @@
   color: #475569;
 }
 
+.teacher-dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.teacher-dashboard article {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid #dfe7f1;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.teacher-dashboard span {
+  color: #637083;
+  font-size: 0.85rem;
+}
+
+.teacher-dashboard strong {
+  color: #18324d;
+}
+
 @media (max-width: 640px) {
   .grouping-contexts-layout {
     grid-template-columns: 1fr;
