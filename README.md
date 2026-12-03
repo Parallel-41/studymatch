@@ -159,6 +159,19 @@ Coverage, complexity, duplication and maintainability issues. Setup, token and s
 
 Baseline passive scan of the running API with the official ZAP Docker image. Command, report and findings: [`docs/quality/security.md`](docs/quality/security.md) (#128).
 
+### End-to-end and mutation tests
+
+```bash
+cd e2e && ./reset-db.sh
+cd ../frontend && npx playwright install chromium
+cd ../e2e && npx playwright test
+
+cd ../backend
+./mvnw -q org.pitest:pitest-maven:mutationCoverage
+```
+
+Full instructions and report locations are in [`docs/quality/mutation-and-e2e.md`](docs/quality/mutation-and-e2e.md).
+
 ### Continuous integration
 
 Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw -B clean verify`, JaCoCo report as an artifact) and the **frontend** job (`npm ci`, lint, test, build). Both checks must be green before a PR can be merged into `main`.
