@@ -4,14 +4,14 @@ Part of #135 · Sprint 3 · Team Parallel 41
 
 The final demo follows the 11 points of brief §17, in about 25 minutes. Each point has a presenter, the data it uses, the exact steps and the expected result, so anyone can repeat it on a clean clone. Every member presents what they built (brief §13).
 
-> **Draft.** Written before the code freeze of 1 Dec. The table below and the scenarios marked *fallback* will be updated after the freeze and checked in the rehearsal on a clean clone.
+> **Draft.** Updated on 3 Dec with the state of `main` after the code freeze of 1 Dec. #165 (constraints wired into generation) enters as an agreed exception to the freeze. SonarQube values are *pending final analysis*, which runs on `main` after #165 is merged. Everything is checked in the rehearsal on a clean clone.
 
-## What is in `main` (state on 2026-12-01, 18:00)
+## What is in `main` (state on 2026-12-03)
 
 | Feature | Issue / PR | In `main`? | Used in |
 |---|---|---|---|
 | Profile calculator, cold-start policy, profile and explanation API (Sprint 2) | #48, #53, #49, #56 | yes | 1, 2 |
-| Self-assessment onboarding form | #54 / #85 | **open** | 2 |
+| Self-assessment onboarding form | #54 / #85 | yes | 2 |
 | Demo dataset V10 (26 students, 23-student context) | #112 / #152 | yes | 1, 2, 3, 4 |
 | Grouping contexts API and participants | #101 / #144, #102 / #148 | yes | 3 |
 | Grouping contexts page with participant picker | #103 / #140 | yes | 3 |
@@ -19,23 +19,25 @@ The final demo follows the 11 points of brief §17, in about 25 minutes. Each po
 | `GroupMatcher` (serpentine seeding + swap local search) | #107 / #145, #146, #147 | yes | 3, 5 |
 | Group explanation (`GroupExplainer`) | #108 / #149 | yes | 3 |
 | Generations: generate, persist, consult | #110 / #157, #159, #160 | yes | 3, 6 |
-| Groups page with generation history | #111 / #139 | **open** | 3 |
+| Groups page with generation history | #111 / #139 | yes | 3 |
+| Domain model v3 and rules R11–R14 | #131 / #142 | yes | 3, 4 |
 | Constraint model and matcher with together/apart rules | #115 / #150, #151 | yes | 4, 5 |
-| Constraints persistence and API | #114 / #154 | **open** | 4 |
-| Constraints wired into generation | #115 / PR to open | **open** | 4 |
-| Explanation notes members placed by a constraint | #115 / #156 | **open** | 4 |
-| Constraints editor (UI) | #116 / #138 | **open** | 4 |
-| Postman collection (tests 1–5 of §7.1) | #118 / #162 | **open** (approved) | 6 |
-| Newman run | #119 | **pending** | 6 |
+| Constraints persistence and API | #114 / #154 | yes | 4 |
+| Constraints wired into generation | #115 / #165 | **open** (freeze exception) | 4 |
+| Explanation notes members placed by a constraint | #115 / #156 | yes | 4 |
+| Constraints editor (UI) | #116 / #139 (#138 closed, its content moved to #139) | yes | 4 |
+| Postman collection (tests 1–5 of §7.1) | #118 / #162 | yes | 6 |
+| Newman run | #119 / #167 | **open** (approved) | 6 |
 | JMeter plan | #121 / #155 | yes | 7 |
-| JMeter analysis | #122 | **pending** | 7 |
-| SonarQube and JaCoCo setup, quality summary | #124 / #158, #125 / #163 | **open** | 8 |
-| Improvement 1: `ConstraintSet` refactoring | #126 / #161 | **open** | 9 |
-| Improvement 2 | #127 | **pending** | 9 |
-| OWASP ZAP scan, manual security test | #128, #129 | **pending** | 10 |
+| JMeter analysis | #122 / #169 | **open** | 7 |
+| SonarQube and JaCoCo setup | #124 / #158 | yes | 8 |
+| Quality summary | #125 / #163 | **open** (approved) | 8 |
+| Improvement 1: `ConstraintSet` refactoring | #126 / #161 | yes | 9 |
+| Improvement 2: test coverage of `AcademicHistoryApiService` | #127 / #170 | **open** | 9 |
+| OWASP ZAP scan, manual security test | #128, #129 / #168 | **open** (changes requested) | 10 |
 | CHANGELOG and v1.0.0 release | #134 | **pending** | 11 |
 
-Rows marked **open** or **pending** have a fallback in the scenario below. Update this table after the freeze and on the day of the demo.
+Rows marked **open** or **pending** must be merged before the rehearsal. #165 has a fallback in point 4. Update this table on the day of the demo.
 
 ## Before the demo (rehearsal)
 
@@ -63,7 +65,7 @@ Variables used below (V10 students and the demo context):
 ```bash
 API=http://localhost:8080/api
 sid() { curl -s $API/students | jq ".[] | select(.number==\"$1\") | .id"; }
-S01=$(sid V10-S01); S19=$(sid V10-S19); S21=$(sid V10-S21); S22=$(sid V10-S22)
+S01=$(sid V10-S01); S02=$(sid V10-S02); S19=$(sid V10-S19); S21=$(sid V10-S21); S22=$(sid V10-S22)
 S23=$(sid V10-S23); S25=$(sid V10-S25); S26=$(sid V10-S26)
 CTX=$(curl -s $API/grouping-contexts | jq '.[] | select(.name=="Software Quality Final Project (LEI)") | .id')
 echo "S01=$S01 S23=$S23 S26=$S26 CTX=$CTX"
@@ -104,8 +106,6 @@ Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub rel
    Point out: `level: null` in every area ("no data", never 0). Both students are in the demo context and will still be placed in a group in point 3.
 3. Show the self-assessment onboarding form (#85).
 
-**Fallback if #85 is not merged:** skip step 3 and show `ColdStartPolicyTest` (α = 0, α = 1, ECTS just below / at / above 12).
-
 ## 3. Group formation (Daniel + Guilherme, 5 min)
 
 **Goal:** generate groups for 23 students with a meaningful dataset, explain the matching strategy and let the lecturer change the input.
@@ -141,21 +141,36 @@ Keep open in the browser: the frontend (`http://localhost:5173`), the GitHub rel
      | jq '{id, score, warning, sizes: [.groups[] | .members | length]}'
    ```
    Expected: 26 students → `5, 5, 4, 4, 4, 4`. Other changes the lecturer may ask for: 6, 7 or 11 participants → closest split with a `warning` (ADR-0004 D2); 3 participants → `422`.
-6. Show the same flow in the browser: contexts page (participant picker) and groups page with the generation history.
-
-**Fallback if #139 (groups page) is not merged:** steps 2–5 with `curl` only, and the contexts page for the participants.
+6. Show the same flow in the browser: contexts page (participant picker) and groups page with the generation history (#139).
 
 ## 4. Team creativity: teacher constraints (Diego + Erzhan, 3 min)
 
 **Goal:** the lecturer can keep students together (up to 5) or apart, and the generated groups never break these rules (ADR-0004 D3).
 
 1. **Diego** creates the rules through the API (#154): `V10-S01` and `V10-S19` together, `V10-S01` and `V10-S02` apart.
-   *Exact requests to be completed after the freeze, from the merged API.*
-2. **Erzhan** shows the same rules in the constraints editor (#138).
-3. **Diego** generates again and shows that `V10-S01` and `V10-S19` share a group, `V10-S01` and `V10-S02` do not, and the explanation says "Placed by the teacher's constraint" (#156).
-4. Show that an impossible rule is rejected. *Confirm the exact status codes after #154 is merged.* In #154, creating a "together" rule with 6 students, or a rule with a student who is not a participant, returns `400` (`IllegalArgumentException`). The `422` only appears when generating, if a saved rule refers to a student who is no longer a participant.
+   ```bash
+   curl -s -X POST $API/grouping-contexts/$CTX/constraints -H 'Content-Type: application/json' \
+     -d "{\"type\": \"TOGETHER\", \"studentIds\": [$S01, $S19]}" | jq
+   curl -s -X POST $API/grouping-contexts/$CTX/constraints -H 'Content-Type: application/json' \
+     -d "{\"type\": \"APART\", \"studentIds\": [$S01, $S02]}" | jq
+   curl -s $API/grouping-contexts/$CTX/constraints | jq
+   ```
+   Expected: `201 Created` for each rule, then both rules in the list (`{ id, type, studentIds }`).
+2. **Erzhan** shows the same rules in the constraints editor of the contexts page (#139; #138 was closed and its content moved to #139), and removes and adds one rule from the browser.
+3. **Diego** generates again (#165) and shows that `V10-S01` and `V10-S19` share a group, `V10-S01` and `V10-S02` do not, and the explanation says "Placed by the teacher's constraint" (#156):
+   ```bash
+   curl -s -X POST $API/grouping-contexts/$CTX/generations -H 'Content-Type: application/json' -d '{"seed": 41}' > /tmp/gen2.json
+   jq '.groups[] | {number, members: [.members[].number]} | select(any(.members[]; . == "V10-S01" or . == "V10-S19" or . == "V10-S02"))' /tmp/gen2.json
+   jq '.groups[].members[] | select(.number == "V10-S19") | .explanation' /tmp/gen2.json
+   ```
+4. Show that an impossible rule is rejected with `400`: `V10-S01` and `V10-S19` apart, while they must be together:
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST $API/grouping-contexts/$CTX/constraints -H 'Content-Type: application/json' \
+     -d "{\"type\": \"APART\", \"studentIds\": [$S01, $S19]}"
+   ```
+   The same `400` is returned for a "together" rule with more than 5 students or a rule with a student who is not a participant. When participants change, the rules that refer to removed students are deleted (#154). The `422` of #165 is the safety net for a saved rule that still refers to a student who is no longer a participant: the generation returns `422` with the student id and nothing is saved. It is covered by `GroupGenerationServiceTest`.
 
-**Fallback if the constraints are not wired into generation by the freeze:** show the rules saved and displayed (steps 1–2), say clearly that generation does not use them yet, and prove the behaviour with the unit tests:
+**Fallback if #165 is not merged by the rehearsal:** show the rules saved and displayed (steps 1, 2 and 4), say clearly that generation does not use them yet, and prove the behaviour with the unit tests:
 
 ```bash
 cd backend && ./mvnw test -Dtest='GroupMatcherConstraintsTest,ConstraintSetTest'
@@ -173,7 +188,7 @@ Discuss:
 - `GroupSizePlannerTest`: `@ParameterizedTest` + `@CsvSource` for the 4–5 rule (e.g. 23 → 5+5+5+4+4), the closest split with a warning (6, 7, 11) and fewer than 4 students rejected (equivalence partitions and boundary values).
 - `GroupMatcherTest`: every student placed exactly once, same students and seed give the same groups, students without data are placed too, a student listed twice is rejected.
 - `GroupMatcherConstraintsTest`: together and apart rules are never broken.
-- Regression: the Sprint 2 tests (`ProfileCalculatorTest`, `ColdStartPolicyTest`) still pass unchanged. Full suite: about 300 tests, 0 failures (`./mvnw clean verify`).
+- Regression: the Sprint 2 tests (`ProfileCalculatorTest`, `ColdStartPolicyTest`) still pass unchanged. Full suite: more than 300 tests, 0 failures (`./mvnw clean verify`; exact count from the rehearsal).
 
 ## 6. Postman (Guilherme, 2 min)
 
@@ -186,21 +201,22 @@ Discuss:
    ```
    Expected (1 Dec, clean database): 25 requests, 56 assertions, 0 failures.
 
-**Fallback if #162 is not merged:** run the collection from its branch. Newman report: *pending, #119*.
+Newman run and how to read its report: `postman/README.md` (#119, PR #167, approved).
 
 ## 7. JMeter (Hugo, 2 min)
 
 **Goal:** present and interpret the baseline and load results (brief §8).
 
 - Plan: [`performance/README.md`](../../performance/README.md) — baseline 1 user × 20 iterations; load 25 users, 5 s ramp-up, 20 iterations; profile, students and contexts endpoints.
-- Results and interpretation of average, median, p95, throughput and error rate: *pending, #122*.
+- Results and interpretation of average, median, p95, throughput and error rate: `performance/README.md` (#122, PR #169 in review).
 
 ## 8. Quality metrics (Daniel, 2 min)
 
 **Goal:** present the JaCoCo and SonarQube results and the most relevant quality problem.
 
 - Open the [quality summary](../quality/README.md) (#125) and the SonarQube dashboard.
-- Baseline (29 Nov): line coverage 86.9 %, branch coverage 77.5 %, duplicated lines 0.0 %, 0 maintainability issues, 2 reliability issues (`java:S2789`). *Final values after the freeze.*
+- Baseline (29 Nov): line coverage 86.9 %, branch coverage 77.5 %, duplicated lines 0.0 %, 0 maintainability issues, 2 reliability issues (`java:S2789`).
+- Final values: *pending final analysis* (frozen `main` with #165).
 - Most relevant problem: complexity concentrated in the constraint logic (`ConstraintSet.of`, CCN 17, the only method above 15), and weak coverage in `AcademicHistoryApiService` (9.8 %).
 
 ## 9. Improvement (Daniel, 2 min)
@@ -209,16 +225,16 @@ Discuss:
 
 | Before | Problem | Improvement | After |
 |---|---|---|---|
-| `ConstraintSet.of`: one 53-line method, CCN 17; 2 `java:S2789` issues | Hard to review the method that guarantees the teacher's constraints; an `Optional` that may itself be `null` | Extract Method into small private methods, no change in behaviour; `Objects.requireNonNull` on `warning` (#126, PR #161) | *After values from the post-freeze analysis*; the same tests pass, plus 2 new ones |
+| `ConstraintSet.of`: one 53-line method, CCN 17; 2 `java:S2789` issues | Hard to review the method that guarantees the teacher's constraints; an `Optional` that may itself be `null` | Extract Method into small private methods, no change in behaviour; `Objects.requireNonNull` on `warning` (#126, PR #161) | Merged in PR #161. Metrics after: *pending final analysis*. The same tests pass, plus 2 new ones |
 
-Show the diff of PR #161 and the before/after in `docs/quality/improvements.md`. Improvement 2: *pending, #127*.
+Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` *(pending)*. Improvement 2: test coverage of `AcademicHistoryApiService`, 9.8 % before (#127, PR #170 in review); coverage after: *pending final analysis*.
 
 ## 10. Security (Diego, 2 min)
 
 **Goal:** present the ZAP analysis and the manual security test (brief §12).
 
-- OWASP ZAP scan of the running API: relevant alert, affected component, real problem or false positive, action: *pending, #128*.
-- Manual security-oriented test (Test → Expected → Observed → Conclusion): *pending, #129*.
+- OWASP ZAP scan of the running API: relevant alert, affected component, real problem or false positive, action: `docs/quality/security.md` and `docs/quality/zap-report.html` (#128, PR #168, changes requested).
+- Manual security-oriented test (Test → Expected → Observed → Conclusion): same document and Postman security tests (#129, PR #168).
 
 ## 11. Final release (Daniel, 2 min)
 
