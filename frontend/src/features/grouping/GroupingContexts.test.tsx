@@ -70,6 +70,25 @@ describe('GroupingContexts', () => {
     expect(screen.queryByText('Loading contexts...')).not.toBeInTheDocument()
   })
 
+  it('retries loading contexts after a request failure', async () => {
+    const user = userEvent.setup()
+    const loadContexts = vi.spyOn(api, 'groupingContexts')
+      .mockRejectedValueOnce(new Error('Contexts unavailable.'))
+      .mockResolvedValueOnce([context])
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
+    vi.spyOn(api, 'groupingContext').mockResolvedValue(context)
+    vi.spyOn(api, 'groupGenerations').mockResolvedValue([])
+    vi.spyOn(api, 'groupingConstraints').mockResolvedValue([])
+
+    render(<GroupingContexts />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Contexts unavailable.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('heading', { name: context.name, level: 2 })).toBeInTheDocument()
+    expect(loadContexts).toHaveBeenCalledTimes(2)
+  })
+
   it('shows participant API errors instead of displaying demo students', async () => {
     vi.spyOn(api, 'groupingContexts').mockResolvedValue([context])
     vi.spyOn(api, 'groupingContext').mockResolvedValue(context)

@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { api, type GroupingConstraint, type GroupingConstraintType } from '../../api/client'
 import type { Student } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 
 type GroupingConstraintsProps = {
   contextId: number
@@ -22,6 +23,7 @@ function GroupingConstraints({ contextId, participants }: GroupingConstraintsPro
   const [loadError, setLoadError] = useState<{ contextId: number; message: string } | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -46,7 +48,7 @@ function GroupingConstraints({ contextId, participants }: GroupingConstraintsPro
     return () => {
       active = false
     }
-  }, [contextId])
+  }, [contextId, retryKey])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -104,8 +106,14 @@ function GroupingConstraints({ contextId, participants }: GroupingConstraintsPro
         <span className="constraint-count">{constraints.length} {constraints.length === 1 ? 'rule' : 'rules'}</span>
       </header>
 
-      {currentLoadError ? <p className="error-box" role="alert">{currentLoadError}</p> : null}
-      {loading ? <p role="status">Loading constraints...</p> : null}
+      {currentLoadError ? (
+        <ErrorState error={currentLoadError} onRetry={() => {
+          setLoadedContextId(null)
+          setLoadError(null)
+          setRetryKey((key) => key + 1)
+        }} />
+      ) : null}
+      {loading ? <LoadingState message="Loading constraints..." /> : null}
 
       {!loading && !currentLoadError ? (
         <>
@@ -152,7 +160,7 @@ function GroupingConstraints({ contextId, participants }: GroupingConstraintsPro
 
           <div className="constraint-list" aria-label="Current constraints">
             {constraints.length === 0 ? (
-              <p className="constraint-empty">No participant rules yet.</p>
+              <EmptyState className="constraint-empty" message="No participant rules yet." />
             ) : constraints.map((constraint) => (
               <div className="constraint-row" key={constraint.id}>
                 <p>
