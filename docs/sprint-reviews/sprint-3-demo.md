@@ -4,7 +4,7 @@ Part of #135 · Sprint 3 · Team Parallel 41
 
 The final demo follows the 11 points of brief §17, in about 25 minutes. Each point has a presenter, the data it uses, the exact steps and the expected result, so anyone can repeat it on a clean clone. Every member presents what they built (brief §13).
 
-> **Draft.** Updated on 3 Dec with the state of `main` after the code freeze of 1 Dec, including #165 (constraints wired into generation), merged as an agreed exception to the freeze. The JUnit, Newman and point 4 results below were checked on `main` at `1aa5be5`. SonarQube values are *pending final analysis*. Everything is checked again in the rehearsal on a clean clone.
+> **Draft.** Updated on 3 Dec with the state of `main` after the code freeze of 1 Dec, including #165 (constraints wired into generation), merged as an agreed exception to the freeze. The JUnit, Newman, SonarQube and point 4 results below were checked on `main` at `1aa5be5`. Everything is checked again in the rehearsal on a clean clone.
 
 ## What is in `main` (state on 2026-12-03)
 
@@ -213,7 +213,7 @@ Newman run and how to read its report: [`postman/README.md`](../../postman/READM
 
 - Open the [quality summary](../quality/README.md) (#125) and the SonarQube dashboard.
 - Baseline (29 Nov): line coverage 86.9 %, branch coverage 77.5 %, duplicated lines 0.0 %, 0 maintainability issues, 2 reliability issues (`java:S2789`).
-- Final values: *pending final analysis* (frozen `main` with #165).
+- Final (3 Dec, `1aa5be5`): line coverage **92.6 %**, branch coverage **81.0 %**, duplicated lines 0.0 %, **0 issues**, maintainability, reliability and security rated **A**, 0 security hotspots, quality gate passed. No method above CCN 15.
 - Most relevant problem: complexity concentrated in the constraint logic (`ConstraintSet.of`, CCN 17, the only method above 15), and weak coverage in `AcademicHistoryApiService` (9.8 %).
 
 ## 9. Improvement (Daniel, 2 min)
@@ -222,9 +222,9 @@ Newman run and how to read its report: [`postman/README.md`](../../postman/READM
 
 | Before | Problem | Improvement | After |
 |---|---|---|---|
-| `ConstraintSet.of`: one 53-line method, CCN 17; 2 `java:S2789` issues | Hard to review the method that guarantees the teacher's constraints; an `Optional` that may itself be `null` | Extract Method into small private methods, no change in behaviour; `Objects.requireNonNull` on `warning` (#126, PR #161) | Merged in PR #161. Metrics after: *pending final analysis*. The same tests pass, plus 2 new ones |
+| `ConstraintSet.of`: one 53-line method, CCN 17; 2 `java:S2789` issues | Hard to review the method that guarantees the teacher's constraints; an `Optional` that may itself be `null` | Extract Method into small private methods, no change in behaviour; `Objects.requireNonNull` on `warning` (#126, PR #161) | Merged in PR #161. `ConstraintSet.of` CCN 17 → 2 (largest extracted method 6); cognitive complexity of `ConstraintSet` 52 → 44; 0 `java:S2789`, reliability C → A. The same tests pass, plus 2 new ones |
 
-Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` *(PR #171)*. Improvement 2: test coverage of `AcademicHistoryApiService`, 9.8 % before (#127, PR #170); coverage after: *pending final analysis*.
+Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` *(PR #171)*. Improvement 2: test coverage of `AcademicHistoryApiService`, 9.8 % before, 100 % after (#127, PR #170).
 
 ## 10. Security (Diego, 2 min)
 
