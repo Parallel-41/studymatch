@@ -4,8 +4,8 @@ The brief asks for at least two improvements found through the quality analysis,
 
 | # | Improvement | Kind | Issue | Pull request | Status |
 |---|---|---|---|---|---|
-| 1 | Split `ConstraintSet.of` and fix two reliability issues | Maintainability / design | #126 | #161 | Merged 2 Dec; final Sonar re-analysis pending |
-| 2 | Tests for `AcademicHistoryApiService` | Test coverage | #127 | #170 | In review |
+| 1 | Split `ConstraintSet.of` and fix two reliability issues | Maintainability / design | #126 | #161 | Merged 2 Dec; final analysis 3 Dec |
+| 2 | Tests for `AcademicHistoryApiService` | Test coverage | #127 | #170 | Merged 3 Dec |
 
 ---
 
@@ -55,14 +55,14 @@ PR #161 (reviewed by Diego, merged 2 Dec, commit `55ee4ca`). No change in behavi
 |---|---|---|---|
 | Cyclomatic complexity of `ConstraintSet.of` | 17 | **2** | lizard on `main` at `6a2c013` |
 | Largest extracted method | — | **6** (`addApartPairs`) | lizard |
-| Methods with cyclomatic complexity > 15 | 1 | **0** | lizard |
+| Methods with cyclomatic complexity > 15 | 1 | **0** (still 0 on `1aa5be5`; highest `Student::validateFields`, 12) | lizard |
 | JUnit | 298 tests, 0 failures | **300 tests, 0 failures** (+2 new) | `./mvnw clean verify` on the PR branch and in CI |
 | Constraint behaviour | — | unchanged: `ConstraintSetTest` and `GroupMatcherConstraintsTest` pass without changes | JUnit |
-| Cognitive complexity of `ConstraintSet.java` | 52 | *pending final analysis* | SonarQube |
-| Reliability issues | 2 (rating C) | *pending final analysis* (expected 0, rating A) | SonarQube |
-| Postman (25 requests, 56 assertions) | 0 failures on `4f8f8bc` | *pending re-run on the final `main`* | Newman (#119) |
+| Cognitive complexity of `ConstraintSet.java` | 52 | **44** | SonarQube, final analysis of `main` at `1aa5be5` (3 Dec) |
+| Reliability issues | 2 (rating C) | **0 (rating A)**; 0 issues of any kind in the project | SonarQube, `1aa5be5` |
+| Postman (25 requests, 56 assertions) | 0 failures on `4f8f8bc` | **0 failures** on `1aa5be5`, clean database | Newman (#119) |
 
-**Conclusion:** *(to complete after the final analysis)* the method that concentrated the constraint rules is now a short sequence of named steps, each small enough to read and test on its own; the two reliability issues found by SonarQube are removed. The existing tests passing unchanged is the evidence that the behaviour did not change.
+**Conclusion:** the method that concentrated the constraint rules is now a short sequence of named steps, each small enough to read and test on its own; the two reliability issues found by SonarQube are removed and reliability went from C to A. The cognitive complexity of the file fell from 52 to 44; what remains is `isSatisfiedBy` (CCN 8), which checks a finished assignment and is covered by the constraint tests. The existing tests passing unchanged is the evidence that the behaviour did not change.
 
 ---
 
@@ -70,4 +70,4 @@ PR #161 (reviewed by Diego, merged 2 Dec, commit `55ee4ca`). No change in behavi
 
 *To be written by Hugo with #170, in the same Problem → Evidence → Modification → Verification form.*
 
-Baseline for reference (29 Nov): `AcademicHistoryApiService.java` had **9.8 %** coverage (41 of 47 lines uncovered), the lowest of the backend; `academic.application` package 48.2 %.
+Baseline for reference (29 Nov): `AcademicHistoryApiService.java` had **9.8 %** coverage (41 of 47 lines uncovered), the lowest of the backend; `academic.application` package 48.2 %. Final analysis (3 Dec, `1aa5be5`): **100 %** of lines and branches; `academic.application` 91.9 %.
