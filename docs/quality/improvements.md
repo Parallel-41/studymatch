@@ -82,8 +82,8 @@ Baseline analysis on 29 Nov 2026, `main` at `28257e8`, JaCoCo imported by SonarQ
 
 | Measure | Tool | Value |
 |---|---|---|
-| Line coverage of `AcademicHistoryApiService.java` | JaCoCo / SonarQube | **9.8 %** (41 of 47 lines uncovered), the lowest of the backend |
-| Line coverage of the `academic.application` package | JaCoCo / SonarQube | **48.2 %** |
+| Coverage of `AcademicHistoryApiService.java` (SonarQube Coverage: lines and conditions) | JaCoCo / SonarQube | **9.8 %**, the lowest of the backend: lines 12.8 % (41 of 47 uncovered), conditions 0 of 14 covered |
+| Coverage of the `academic.application` package | JaCoCo / SonarQube | **48.2 %** (lines 50.5 %) |
 | Unit tests for the service | — | **none** (no `AcademicHistoryApiServiceTest`) |
 
 ### Modification
@@ -100,9 +100,9 @@ PR #170 adds `AcademicHistoryApiServiceTest` (266 lines, Mockito for the three r
 
 | Measure | Before | After | How it was checked |
 |---|---|---|---|
-| Line coverage of `AcademicHistoryApiService.java` | 9.8 % (41 of 47 uncovered) | **100 %** (0 of 47 uncovered) | SonarQube, final analysis of `main` at `1aa5be5` (3 Dec) |
-| Branch coverage of `AcademicHistoryApiService.java` | — | **100 %** | SonarQube, `1aa5be5` |
-| Line coverage of `academic.application` | 48.2 % | **91.9 %** | SonarQube, `1aa5be5` |
+| Coverage of `AcademicHistoryApiService.java` | 9.8 % (lines 12.8 %: 41 of 47 uncovered) | **100 %** (all 47 lines and 14 conditions) | SonarQube, final analysis of `main` at `1aa5be5` (3 Dec) |
+| Branch coverage of `AcademicHistoryApiService.java` | 0 % (0 of 14 conditions) | **100 %** | SonarQube, `1aa5be5` |
+| Coverage of `academic.application` | 48.2 % (lines 50.5 %) | **87.2 %** (lines 91.9 %) | SonarQube, `1aa5be5` |
 | JUnit | — | 18 test cases of `AcademicHistoryApiServiceTest`, 0 failures; full suite 362 tests, 0 failures | `./mvnw clean verify` on `1aa5be5` |
 | Behaviour | — | unchanged: no production code changed; Postman 25 requests, 56 assertions, 0 failures | Newman (#119) on `1aa5be5`, clean database |
 
