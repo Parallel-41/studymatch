@@ -126,6 +126,7 @@ curl -s -X POST http://localhost:8080/api/auth/login \
 # then send the token: -H "Authorization: Bearer <token>"
 ```
 
+Sign-in is in place but **not required yet**: `studymatch.security.enabled` is `false` in `application.yml` until #173 adds the access rules per role ([ADR-0005](docs/decisions/ADR-0005-authentication.md)). Set it to `true` to try the API with authentication on.
 
 ## Testing
 

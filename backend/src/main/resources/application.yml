@@ -11,3 +11,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+studymatch:
+  security:
+    # ADR-0005. Off until #173 turns it on in the same pull request that adds the token to the
+    # Postman collection and the JMeter plan. When on, /api needs "Authorization: Bearer <token>"
+    # except GET /api/health and POST /api/auth/login.
+    enabled: false
+    session-duration: 8h
