@@ -10,10 +10,10 @@
 - No commented-out code; no `TODO` without an issue number (`// TODO(#42): ...`).
 - Handle errors explicitly; never swallow exceptions silently.
 - Formatting is automated — don't argue about style in reviews:
-  - [`.editorconfig`](../.editorconfig) at the repo root (encoding, line endings, indentation) — IntelliJ and VS Code read it automatically;
+  - [`.editorconfig`](../.editorconfig) at the repo root (encoding, line endings, indentation, final newline). IntelliJ supports it out of the box; **VS Code needs the [EditorConfig extension](https://marketplace.visualstudio.com/items?itemName=EditorConfig.EditorConfig)** (`EditorConfig.EditorConfig`), otherwise it ignores the file;
   - backend: IntelliJ default Java style (*Reformat Code* before committing, *Optimize imports* on);
   - frontend: **oxlint** (`npm run lint`, config in `frontend/.oxlintrc.json`) and the TypeScript compiler in strict mode (`npm run build`).
-- UTF-8, LF line endings, final newline, 4 spaces (Java) / 2 spaces (JS/TS, JSON, YAML).
+- UTF-8, LF line endings, final newline, 4 spaces (Java) / 2 spaces (JS/TS, JSON, YAML). CI fails when a text file has no final newline (Flyway migrations are excluded: changing them breaks their checksum).
 
 ## Naming
 | Element | Convention | Example |
