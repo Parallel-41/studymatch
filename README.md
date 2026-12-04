@@ -16,13 +16,13 @@ The product evolves sprint by sprint; requirements are released incrementally.
 
 ## Team
 
-| Member | GitHub | Sprint 2 role |
+| Member | GitHub | Sprint 3 role |
 |---|---|---|
-| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, competency profile, CI |
-| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: students and academic history |
-| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend |
-| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Competency catalogue, demo data, use cases |
-| Diego | [@MrNerga](https://github.com/MrNerga) | Domain model, self-assessment and cold start |
+| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, matching strategy and algorithm (ADR-0004), quality metrics, release |
+| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: grouping contexts and generations; Postman and Newman |
+| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend: contexts, groups and constraints pages |
+| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Demo dataset, JMeter, test coverage improvement, use cases |
+| Diego | [@MrNerga](https://github.com/MrNerga) | Teacher constraints, domain model v3, security tests |
 
 ## Tech stack
 
@@ -75,7 +75,7 @@ cd studymatch
 ### 2. Start the database
 
 ```bash
-cp .env.example .env          # optional: change the passwords
+cp .env.example .env          # optional: change the passwords (PowerShell: Copy-Item .env.example .env)
 docker compose up -d
 docker compose ps             # mysql must be "healthy"
 ```
@@ -88,6 +88,8 @@ MySQL listens on `localhost:3306`, database `studymatch`, user `studymatch`. The
 cd backend
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
+
+To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-0.0.1-SNAPSHOT.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
 
 On start-up Flyway creates the schema and the demo data. The API runs on **http://localhost:8080**. Check it with:
 
@@ -129,6 +131,34 @@ npm run lint                  # oxlint
 npm run build                 # type check + production build
 ```
 
+### Integration tests (Postman / Newman)
+
+With the database and the backend running:
+
+```bash
+npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
+```
+
+Runs the five tests of brief §7.1 (25 requests, 56 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+
+### Performance (JMeter)
+
+Needs [Apache JMeter 5.6+](https://jmeter.apache.org/download_jmeter.cgi) (macOS: `brew install jmeter`; Windows: extract the binary zip and use `bin\jmeter.bat`, or add `bin` to `PATH`). With the database and the backend running:
+
+```bash
+jmeter -n -t performance/studymatch-load-plan.jmx -l performance/results.jtl -e -o performance/report
+```
+
+Open `performance/report/index.html`. Scenarios and the baseline vs load results: [`performance/README.md`](performance/README.md).
+
+### Code quality (SonarQube + JaCoCo)
+
+Coverage, complexity, duplication and maintainability issues. Setup, token and scanner command: [`docs/quality/sonarqube.md`](docs/quality/sonarqube.md).
+
+### Security (OWASP ZAP)
+
+Baseline passive scan of the running API with the official ZAP Docker image. Command, report and findings: [`docs/quality/security.md`](docs/quality/security.md) (#128).
+
 ### Continuous integration
 
 Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw -B clean verify`, JaCoCo report as an artifact) and the **frontend** job (`npm ci`, lint, test, build). Both checks must be green before a PR can be merged into `main`.
@@ -147,8 +177,18 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | GET | `/api/course-units` | Course units |
 | GET | `/api/competencies` | Competency catalogue grouped by area |
 | GET | `/api/students/{id}/profile` | Competency profile, computed on every request ([ADR-0003](docs/decisions/ADR-0003-profile-and-cold-start.md)) |
+| GET | `/api/students/{id}/profile/competencies/{code}/explanation` | How one competency level was computed |
+| GET / PUT | `/api/students/{id}/self-assessment` | Self-assessment used for the cold start |
+| GET / POST | `/api/grouping-contexts` | List / create grouping contexts |
+| GET | `/api/grouping-contexts/{id}` | One context with its participants |
+| PUT | `/api/grouping-contexts/{id}/participants` | Replace the participants |
+| GET / POST | `/api/grouping-contexts/{id}/constraints` | Teacher constraints (`TOGETHER` / `APART`) |
+| DELETE | `/api/grouping-contexts/{id}/constraints/{constraintId}` | Remove a constraint (204) |
+| POST | `/api/grouping-contexts/{id}/generations` | Generate groups, optional `{ "seed": n }` ([ADR-0004](docs/decisions/ADR-0004-matching-strategy.md)) |
+| GET | `/api/grouping-contexts/{id}/generations` | Generation history, newest first |
+| GET | `/api/grouping-contexts/{id}/generations/{generationId}` | One stored generation with groups and explanations |
 
-Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` conflict. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
+Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints). Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 
 ## Troubleshooting
 
@@ -158,6 +198,11 @@ Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` c
 | `Validate failed: Migrations have failed validation` / checksum mismatch | The local database was created with older migrations. Reset it: `docker compose down -v && docker compose up -d` |
 | Port `3306` already in use | Stop the local MySQL service, or change the host port in `docker-compose.yml` and in `spring.datasource.url` (`backend/src/main/resources/application.yml`) |
 | Testcontainers: `Could not find a valid Docker environment` | Start Docker Desktop / OrbStack and run the tests again |
+| Newman: `connect ECONNREFUSED 127.0.0.1:8080` | Start the backend first (`./mvnw spring-boot:run`) |
+| `Port 8080 was already in use` | Another backend is still running: stop it (Windows: `Get-NetTCPConnection -LocalPort 8080` shows the process id) |
+| `cp` is not recognised (Windows PowerShell) | `Copy-Item .env.example .env` |
+| `jmeter` is not recognised | Use the full path to `bin\jmeter.bat` (Windows) or add JMeter's `bin` folder to `PATH` |
+| JMeter: `Cannot write to '…performance/report' as folder is not empty` | Delete `performance/report` first, or add `-f` to the command to overwrite the previous results |
 | Backend starts but the frontend shows mock data | Check that the backend is on port 8080 and `curl http://localhost:8080/api/health` answers |
 
 ## How we work
@@ -170,10 +215,15 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 - [Contributing / workflow](CONTRIBUTING.md)
 - [Definition of Done](docs/DEFINITION_OF_DONE.md)
 - [Coding conventions](docs/CODING_CONVENTIONS.md)
-- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start
+- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start, ADR-0004 matching strategy
+- [Integration tests (Postman / Newman)](postman/README.md)
+- [Performance tests (JMeter)](performance/README.md)
+- [Code quality (SonarQube)](docs/quality/sonarqube.md)
+- [Quality reports](docs/quality/): quality summary, improvements before and after, security
 - [Use-case model](docs/use-cases/)
 - [Domain model](docs/domain/)
 - [Architecture](docs/architecture/)
+- [Sprint reviews and demo scripts](docs/sprint-reviews/)
 
 ## Sprint status
 
@@ -181,3 +231,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 |---|---|---|
 | 1 | Project foundation — workflow, use cases, domain, architecture, full-stack skeleton | `Sprint 1` |
 | 2 | Academic history, competency profile, cold start, profile explanation, CI | `Sprint 2` |
+| 3 | Grouping contexts, group matching with constraints and explanations, Postman, JMeter, SonarQube, ZAP | `Sprint 3` |

@@ -64,3 +64,10 @@ venv/
 # ---------- Logs ----------
 logs/
 *.log
+
+# Newman reports
+postman/results/
+
+# JMeter outputs (see performance/README.md)
+performance/results.jtl
+performance/report/

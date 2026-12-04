@@ -13,10 +13,14 @@ import pt.upt.studymatch.grouping.domain.GroupGeneration;
 import pt.upt.studymatch.grouping.domain.GroupMatcher;
 import pt.upt.studymatch.grouping.domain.GroupMember;
 import pt.upt.studymatch.grouping.domain.GroupScorer;
+import pt.upt.studymatch.grouping.domain.GroupingConstraint;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
 import pt.upt.studymatch.grouping.domain.MatchedGroup;
 import pt.upt.studymatch.grouping.domain.MatchingCandidate;
+import pt.upt.studymatch.grouping.domain.MatchingConstraint;
 import pt.upt.studymatch.grouping.domain.StudentGroup;
+import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
+import pt.upt.studymatch.grouping.infrastructure.GroupingConstraintRepository;
 import pt.upt.studymatch.grouping.infrastructure.GroupGenerationRepository;
 import pt.upt.studymatch.profile.application.ProfileService;
 import pt.upt.studymatch.profile.domain.StudentProfile;
@@ -47,6 +51,7 @@ public class GroupGenerationService {
     private final ProfileService profileService;
     private final CompetencyAreaRepository areaRepository;
     private final GroupGenerationRepository generationRepository;
+    private final GroupingConstraintRepository constraintRepository;
     private final Clock clock;
     private final GroupScorer scorer = new GroupScorer();
 
@@ -55,12 +60,14 @@ public class GroupGenerationService {
                                   ProfileService profileService,
                                   CompetencyAreaRepository areaRepository,
                                   GroupGenerationRepository generationRepository,
+                                  GroupingConstraintRepository constraintRepository,
                                   Clock clock) {
         this.contextService = contextService;
         this.studentRepository = studentRepository;
         this.profileService = profileService;
         this.areaRepository = areaRepository;
         this.generationRepository = generationRepository;
+        this.constraintRepository = constraintRepository;
         this.clock = clock;
     }
 
@@ -85,11 +92,12 @@ public class GroupGenerationService {
             .toList();
         // Seeds stay below 2^31 so the frontend (JavaScript numbers) can send them back unchanged.
         long seed = requestedSeed != null ? requestedSeed : ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
-        // shortcut: teacher constraints are not passed yet; load them here once the constraints API (#114) is merged
-        GroupAssignment assignment = new GroupMatcher().match(candidates, seed);
+        List<MatchingConstraint> constraints = constraintsFor(contextId, studentIds);
+        GroupAssignment assignment = new GroupMatcher().match(candidates, constraints, seed);
 
         Map<String, String> areaNames = areaNames();
-        List<GroupExplanation> explanations = new GroupExplainer(scorer, areaNames).explain(assignment, candidates);
+        List<GroupExplanation> explanations =
+            new GroupExplainer(scorer, areaNames).explain(assignment, candidates, constraints);
 
         List<StudentGroup> groups = new ArrayList<>();
         for (int i = 0; i < assignment.groups().size(); i++) {
@@ -115,6 +123,22 @@ public class GroupGenerationService {
             .orElseThrow(() -> new GroupGenerationNotFoundException(contextId, generationId));
     }
 
+    /** A constraint naming a student who is no longer a participant cannot be applied: 422, nothing saved. */
+    private List<MatchingConstraint> constraintsFor(Long contextId, List<Long> participantIds) {
+        List<MatchingConstraint> constraints = constraintRepository.findAllByContextIdOrderByIdAsc(contextId).stream()
+            .map(GroupingConstraint::toDomain)
+            .toList();
+        for (MatchingConstraint constraint : constraints) {
+            for (Long id : constraint.studentIds()) {
+                if (!participantIds.contains(id)) {
+                    throw new UnsatisfiableConstraintsException("Student " + id + " in a " + constraint.type()
+                        + " constraint is not a participant; delete or edit that constraint");
+                }
+            }
+        }
+        return constraints;
+    }
+
     private StudentGroup group(MatchedGroup matched, GroupExplanation explanation, Map<Long, Student> students,
                                Map<Long, StudentProfile> profiles, Map<String, String> areaNames) {
         List<AreaSnapshot> areas = explanation.areas().stream()
@@ -135,7 +159,8 @@ public class GroupGenerationService {
                                       Map<String, String> areaNames) {
         List<AreaSnapshot> areas = profile.areas().stream()
             .map(area -> new AreaSnapshot(area.areaCode(), areaNames.getOrDefault(area.areaCode(), area.areaCode()),
-                area.hasData() ? area.level().value() : null, area.confidence().value()))
+                area.hasData() ? GroupScorer.round(area.level().value()) : null,
+                Math.round(area.confidence().value() * 100) / 100.0))
             .toList();
         return new GroupMember(student.getId(), student.getNumber(), student.getName(), explanation, areas);
     }
