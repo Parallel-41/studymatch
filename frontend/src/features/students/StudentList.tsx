@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { Student } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { academicYearStart } from './academicYear'
 import StudentForm, { type StudentFormValues } from './StudentForm'
 import { DEGREE_PROGRAMMES } from './studentOptions'
@@ -11,6 +12,7 @@ function StudentList() {
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
   const [search, setSearch] = useState('')
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [historyStudent, setHistoryStudent] = useState<Student | null>(null)
@@ -42,7 +44,7 @@ function StudentList() {
     return () => {
       isMounted = false
     }
-  }, [search])
+  }, [search, retryKey])
 
   const handleSubmit = async (values: StudentFormValues) => {
     if (editingStudent?.id) {
@@ -60,12 +62,18 @@ function StudentList() {
     setEditingStudent(null)
   }
 
+  const retryStudents = () => {
+    setLoading(true)
+    setError(null)
+    setRetryKey((key) => key + 1)
+  }
+
   const handleCancel = () => {
     setEditingStudent(null)
   }
 
   if (loading) {
-    return <p>Loading students...</p>
+    return <LoadingState message="Loading students..." />
   }
 
   return (
@@ -78,7 +86,11 @@ function StudentList() {
             type="search"
             value={search}
             placeholder="Search by name or number"
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setLoading(true)
+              setError(null)
+              setSearch(event.target.value)
+            }}
           />
         </div>
 
@@ -96,11 +108,7 @@ function StudentList() {
         </button>
       </div>
 
-      {error ? (
-        <div className="error-box" role="alert">
-          {error}
-        </div>
-      ) : null}
+      {error ? <ErrorState error={error} onRetry={retryStudents} /> : null}
 
       {editingStudent ? (
         <div className="student-form-panel">
@@ -125,9 +133,8 @@ function StudentList() {
         </div>
       ) : null}
 
-      {students.length === 0 ? (
-        <p>No students yet.</p>
-      ) : (
+      {!error && students.length === 0 ? <EmptyState message="No students yet." /> : null}
+      {!error && students.length > 0 ? (
         <div className="table-wrap">
           <table>
             <thead>
@@ -168,7 +175,7 @@ function StudentList() {
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
 
       {historyStudent ? (
         <div className="student-history-panel">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { GroupingContext, GroupingContextDraft, GroupingEligibleStudent } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import GroupingContextForm from './GroupingContextForm'
 import GroupingConstraints from './GroupingConstraints'
 import GroupingStudentPicker from './GroupingStudentPicker'
@@ -22,6 +23,9 @@ function GroupingContexts() {
   const [isCreating, setIsCreating] = useState(false)
   const [savingParticipants, setSavingParticipants] = useState(false)
   const [participantsError, setParticipantsError] = useState<string | null>(null)
+  const [contextsRetryKey, setContextsRetryKey] = useState(0)
+  const [studentsRetryKey, setStudentsRetryKey] = useState(0)
+  const [detailRetryKey, setDetailRetryKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -43,7 +47,7 @@ function GroupingContexts() {
     return () => {
       active = false
     }
-  }, [])
+  }, [contextsRetryKey])
 
   useEffect(() => {
     let active = true
@@ -64,10 +68,10 @@ function GroupingContexts() {
     return () => {
       active = false
     }
-  }, [])
+  }, [studentsRetryKey])
 
   useEffect(() => {
-    if (selectedContextId === null) return
+    if (selectedContextId === null || loadedContextId === selectedContextId) return
     let active = true
     api.groupingContext(selectedContextId)
       .then((context) => {
@@ -92,7 +96,7 @@ function GroupingContexts() {
     return () => {
       active = false
     }
-  }, [selectedContextId])
+  }, [selectedContextId, loadedContextId, detailRetryKey])
 
   const createContext = async (draft: GroupingContextDraft) => {
     const created = await api.createGroupingContext(draft)
@@ -162,10 +166,16 @@ function GroupingContexts() {
             <h3 id="context-list-title">Contexts</h3>
             <span>{contexts.length}</span>
           </div>
-          {contextLoading ? <p role="status">Loading contexts...</p> : null}
-          {contextError ? <p className="error-box" role="alert">{contextError}</p> : null}
+          {contextLoading ? <LoadingState message="Loading contexts..." /> : null}
+          {contextError ? (
+            <ErrorState error={contextError} onRetry={() => {
+              setContextsLoaded(false)
+              setContextError(null)
+              setContextsRetryKey((key) => key + 1)
+            }} />
+          ) : null}
           {!contextLoading && !contextError && contexts.length === 0 ? (
-            <p className="context-list-empty">No contexts yet.</p>
+            <EmptyState className="context-list-empty" message="No contexts yet." />
           ) : null}
           <ul>
             {contexts.map((context) => (
@@ -176,6 +186,7 @@ function GroupingContexts() {
                   aria-pressed={selectedContextId === context.id}
                   onClick={() => {
                     setSelectedContextId(context.id)
+                    setDetailError(null)
                     setParticipantsError(null)
                   }}
                 >
@@ -188,10 +199,15 @@ function GroupingContexts() {
         </aside>
 
         <div className="grouping-context-detail">
-          {detailLoading ? <p role="status">Loading context...</p> : null}
-          {currentDetailError ? <p className="error-box" role="alert">{currentDetailError}</p> : null}
+          {detailLoading ? <LoadingState message="Loading context..." /> : null}
+          {currentDetailError ? (
+            <ErrorState error={currentDetailError} onRetry={() => {
+              setDetailError(null)
+              setDetailRetryKey((key) => key + 1)
+            }} />
+          ) : null}
           {!contextLoading && !contextError && !contexts.length && !isCreating ? (
-            <p className="context-detail-empty">Create a context to choose its participants.</p>
+            <EmptyState className="context-detail-empty" message="Create a context to choose its participants." />
           ) : null}
           {currentContext ? (
             <>
@@ -206,8 +222,14 @@ function GroupingContexts() {
                 </span>
               </header>
 
-              {studentsLoading ? <p role="status">Loading student profiles...</p> : null}
-              {studentsError ? <p className="error-box" role="alert">{studentsError}</p> : null}
+              {studentsLoading ? <LoadingState message="Loading student profiles..." /> : null}
+              {studentsError ? (
+                <ErrorState error={studentsError} onRetry={() => {
+                  setStudentsLoaded(false)
+                  setStudentsError(null)
+                  setStudentsRetryKey((key) => key + 1)
+                }} />
+              ) : null}
               {studentsLoaded && !studentsError ? (
                 <>
                   <GroupingStudentPicker
@@ -215,7 +237,9 @@ function GroupingContexts() {
                     selectedStudentIds={selectedStudentIds}
                     onChange={setSelectedStudentIds}
                   />
-                  {participantsError ? <p className="error-box" role="alert">{participantsError}</p> : null}
+                  {participantsError ? (
+                    <ErrorState error={participantsError} onRetry={() => void saveParticipants()} />
+                  ) : null}
                   <div className="participant-save-row">
                     <p>{selectedStudentIds.length} participants selected</p>
                     <button
@@ -237,7 +261,7 @@ function GroupingContexts() {
                 />
               ) : null}
 
-              <GroupsPage contextId={currentContext.id} />
+              <GroupsPage key={currentContext.id} contextId={currentContext.id} />
             </>
           ) : null}
         </div>

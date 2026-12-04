@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { GroupingEligibleStudent } from '../../api/types'
+import { EmptyState } from '../../components/AsyncState'
 
 type GroupingStudentPickerProps = {
   students: GroupingEligibleStudent[]
@@ -42,7 +43,10 @@ function GroupingStudentPicker({ students, selectedStudentIds, onChange }: Group
       </label>
 
       {visibleStudents.length === 0 ? (
-        <p className="student-picker-empty">{students.length ? 'No students match this search.' : 'No students available.'}</p>
+        <EmptyState
+          className="student-picker-empty"
+          message={students.length ? 'No students match this search.' : 'No students available.'}
+        />
       ) : (
         <ul className="grouping-student-list">
           {visibleStudents.map((student) => (
