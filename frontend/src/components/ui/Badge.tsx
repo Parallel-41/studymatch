@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
+import type { AreaCode } from '../../api/types'
 import { cx } from './cx'
 
 export type BadgeTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'bad'
-
-/** The six competency areas of the catalogue (ADR-0003), each with a fixed colour. */
-export type AreaCode = 'PROG' | 'DB' | 'WEB' | 'QUAL' | 'MATH' | 'SOFT'
 
 const TONES: Record<BadgeTone, string> = {
   neutral: 'border-line-strong bg-ink-800 text-muted',

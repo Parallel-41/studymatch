@@ -8,7 +8,10 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   error?: string
 }
 
-/** A labelled input. The hint and the error are linked to the input with aria-describedby. */
+/**
+ * A labelled input. The hint and the error are linked to the input with aria-describedby.
+ * `className` styles the wrapper (label, input and messages); the other props go to the input.
+ */
 export function TextField({ label, hint, error, className, ...rest }: TextFieldProps) {
   const id = useId()
   const hintId = `${id}-hint`

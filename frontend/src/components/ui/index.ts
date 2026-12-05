@@ -1,4 +1,4 @@
-export { Badge, type AreaCode, type BadgeTone } from './Badge'
+export { Badge, type BadgeTone } from './Badge'
 export { Button, type ButtonVariant } from './Button'
 export { Card } from './Card'
 export { Logo } from './Logo'

@@ -23,7 +23,10 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: LucideIcon
 }
 
-/** A button of the v1.1 interface. It is `type="button"` unless another type is given. */
+/**
+ * A button of the v1.1 interface. It is `type="button"` unless another type is given.
+ * A button with only an icon has no text, so give it an `aria-label`.
+ */
 export function Button({ variant = 'primary', size = 'md', icon: Icon, className, children, type, ...rest }: ButtonProps) {
   return (
     <button

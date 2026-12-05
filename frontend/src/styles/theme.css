@@ -3,6 +3,9 @@
  * per competency area. Tailwind is loaded without its reset (preflight), so the pages written before
  * v1.1 keep their own styles until they move to the components in src/components/ui.
  */
+/* Layer order: base rules of the v1.0 CSS (legacy, in index.css) lose to the utilities. Unlayered CSS still wins. */
+@layer theme, legacy, utilities;
+
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import '@fontsource-variable/manrope';
