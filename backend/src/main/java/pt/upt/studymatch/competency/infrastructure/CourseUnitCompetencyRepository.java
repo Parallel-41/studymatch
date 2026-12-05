@@ -8,4 +8,6 @@ import pt.upt.studymatch.competency.domain.CourseUnitCompetency;
 public interface CourseUnitCompetencyRepository extends JpaRepository<CourseUnitCompetency, Long> {
 
     List<CourseUnitCompetency> findByCourseUnitCodeIn(Collection<String> courseUnitCodes);
+
+    void deleteByCourseUnitCode(String courseUnitCode);
 }
