@@ -2,9 +2,6 @@
 
 All notable changes to StudyMatch are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Each sprint is one release. Numbers refer to issues and pull requests of [Parallel-41/studymatch](https://github.com/Parallel-41/studymatch).
 
-<!-- Before tagging v1.0.0 (#134): move what is merged from "Not merged yet" into the sections above it
-     and remove that list. -->
-
 ## [1.0.0] — 2026-12-06 · Sprint 3: automatic group formation
 
 ### Added
@@ -24,12 +21,14 @@ All notable changes to StudyMatch are listed here, newest first. The format foll
 - **Demo dataset** for group formation: 26 students with strong, balanced and cold-start profiles and a ready-made context (#112).
 
 ### Quality
-- Postman collection with integration tests 1–5 of brief §7.1 (#118) and how to run it with Newman: 25 requests, 56 assertions (#119).
+- Postman collection with integration tests 1–5 of brief §7.1 (#118) and how to run it with Newman (#119); with the security tests: 28 requests, 64 assertions.
 - JMeter baseline and load test plan (#121) and the analysis of its results (#122).
 - SonarQube and JaCoCo setup for local metrics (#124).
 - Improvement 1: `ConstraintSet.of` split with Extract Method (cyclomatic complexity 17 → 2) and the two `java:S2789` reliability issues fixed (#126).
 - Improvement 2: unit tests for `AcademicHistoryApiService` (#127).
-- Quality summary: SonarQube and JaCoCo baseline against the final analysis of `1aa5be5`, and the team-selected metric (#125).
+- Quality summary: SonarQube and JaCoCo baseline against the final analysis of `1aa5be5`, and the team-selected metric, % of reviewed pull requests, recalculated for the release with `scripts/pr-review-metric.py`: 75 of 75 merged PRs reviewed (#125).
+- OWASP ZAP baseline scan with the analysis of its 3 alerts, and three manual security-oriented API tests in Postman: unknown identifier, malicious text, oversized input (#128, #129, PR #168).
+- Every text file ends with a newline, checked in CI (#166).
 - Improvements 1 and 2 documented as problem, evidence, modification and verification, with the values before and after (#126).
 
 ### Fixed
@@ -42,10 +41,6 @@ All notable changes to StudyMatch are listed here, newest first. The format foll
 - Final demo script for Sprint 3, with a rehearsal log (#135).
 - README steps and commands verified on a clean clone, with JMeter, SonarQube and ZAP sections and Windows troubleshooting (#133).
 - README for Sprint 3: team roles, links to the sprint reviews and the quality reports, and `./mvnw clean verify` as the build command so the JaCoCo report is written (#134).
-
-### Not merged yet (remove before tagging)
-- OWASP ZAP scan and security-oriented API tests (#128, #129, PR #168).
-- Final newline in all files and `.editorconfig` check in CI (#166).
 
 ## [0.2.0] — 2026-10-20 · Sprint 2: student profile and cold start
 
