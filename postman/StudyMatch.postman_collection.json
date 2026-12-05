@@ -889,11 +889,159 @@
               }
             }
           ]
+        },
+        {
+          "name": "Competency catalogue has ids → 200",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/competencies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const areas = pm.response.json();",
+                  "pm.test('areas and competencies have ids', () => {",
+                  "  pm.expect(areas[0].id).to.be.a('number');",
+                  "  pm.expect(areas[0].competencies[0].id).to.be.a('number');",
+                  "});",
+                  "const soft = areas.find(a => a.code === 'SOFT');",
+                  "pm.collectionVariables.set('softAreaId', soft.id);",
+                  "pm.collectionVariables.set('dbSqlId', areas.find(a => a.code === 'DB').competencies.find(c => c.code === 'DB_SQL').id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename an area → 200, code unchanged",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/competency-areas/{{softAreaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Soft Skills & Teamwork\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code stays SOFT', () => pm.expect(pm.response.json().code).to.eql('SOFT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create competency → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{competencyCode}}\",\n  \"name\": \"Postman competency\",\n  \"areaCode\": \"SOFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new code on every run, so the collection can run again on the same database.",
+                  "pm.collectionVariables.set('competencyCode', 'SOFT_PM' + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/competencies\\/\\d+$/));",
+                  "pm.collectionVariables.set('competencyId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the new competency → 204",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/competencies/{{competencyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a competency course units weigh → 409",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/competencies/{{dbSqlId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.have.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "variable": [
+    {
+      "key": "softAreaId",
+      "value": ""
+    },
+    {
+      "key": "dbSqlId",
+      "value": ""
+    },
+    {
+      "key": "competencyCode",
+      "value": ""
+    },
+    {
+      "key": "competencyId",
+      "value": ""
+    },
     {
       "key": "teacherId",
       "value": ""
