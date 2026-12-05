@@ -4,9 +4,9 @@ Part of #135 · Sprint 3 · Team Parallel 41
 
 The final demo follows the 11 points of brief §17, in about 25 minutes. Each point has a presenter, the data it uses, the exact steps and the expected result, so anyone can repeat it on a clean clone. Every member presents what they built (brief §13).
 
-> **Draft.** Updated on 3 Dec with the state of `main` after the code freeze of 1 Dec, including #165 (constraints wired into generation), merged as an agreed exception to the freeze. The JUnit, Newman, SonarQube and point 4 results below were checked on `main` at `1aa5be5`. Everything is checked again in the rehearsal on a clean clone.
+> **Final.** `main` after the code freeze of 1 Dec, including #165 (constraints wired into generation, agreed exception to the freeze) and the documentation and security PRs merged until 5 Dec. Rehearsed on a clean clone of `main` at `7738a05` on 5 Dec: points 1–10 as written (see the [rehearsal log](#rehearsal-log)).
 
-## What is in `main` (state on 2026-12-03)
+## What is in `main` (state on 2026-12-05)
 
 | Feature | Issue / PR | In `main`? | Used in |
 |---|---|---|---|
@@ -31,14 +31,15 @@ The final demo follows the 11 points of brief §17, in about 25 minutes. Each po
 | JMeter plan | #121 / #155 | yes | 7 |
 | JMeter analysis | #122 / #169 | yes | 7 |
 | SonarQube and JaCoCo setup | #124 / #158 | yes | 8 |
-| Quality summary | #125 / #163 | **open** | 8 |
+| Quality summary | #125 / #163 | yes | 8 |
 | Improvement 1: `ConstraintSet` refactoring | #126 / #161 | yes | 9 |
 | Improvement 2: test coverage of `AcademicHistoryApiService` | #127 / #170 | yes | 9 |
-| Improvements before/after document | #126 / #171 | **open** | 9 |
-| OWASP ZAP scan, manual security test | #128, #129 / #168 | **open** (changes requested) | 10 |
-| CHANGELOG and v1.0.0 release | #134 | **pending** | 11 |
+| Improvements before/after document | #126 / #171 | yes | 9 |
+| OWASP ZAP scan, manual security tests (also in Postman) | #128, #129 / #168 | yes | 6, 10 |
+| Final newline in every file, checked in CI | #166 / #202 | yes | — |
+| CHANGELOG and v1.0.0 release | #134 / #195, tag `v1.0.0` | on 6 Dec, before the demo | 11 |
 
-Rows marked **open** or **pending** must be merged before the rehearsal on Sat 5 Dec: #163, #171, #168 and #134 (CHANGELOG in PR #195, then the `v1.0.0` tag and release). On the day, mark them **yes** here, run the whole script again on a clean clone and add the result to the [rehearsal log](#rehearsal-log).
+Everything the demo uses is in `main`. Only the CHANGELOG (#195) and the `v1.0.0` tag and release (point 11) are made on 6 Dec, after the last rehearsal.
 
 ## Before the demo (rehearsal)
 
@@ -200,8 +201,8 @@ Discuss:
    ```bash
    npx -y newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
    ```
-   Expected (`main` at `1aa5be5`, 3 Dec; also after points 3–4, the database does not need to be clean): 28 requests, 64 assertions, 0 failures.
-3. The collection creates its own context (`Postman run PM-…`), and the contexts page then selects it. Before going back to the browser, select **Software Quality Final Project (LEI)** again.
+   Expected (`main` after #168, 5 Dec; also after points 3–4, the database does not need to be clean): 28 requests, 64 assertions, 0 failures (25 requests and 56 assertions before the security tests of #168).
+3. The collection creates its own contexts, and the contexts page then selects the last one: the one of the security test, named `Test ' OR 1=1 -- <script>alert(1)</script>`. Its name is shown as plain text and the script does not run, which point 10 can use. Before going back to the browser, select **Software Quality Final Project (LEI)** again.
 
 Newman run and how to read its report: [`postman/README.md`](../../postman/README.md) (#119).
 
@@ -229,14 +230,14 @@ Newman run and how to read its report: [`postman/README.md`](../../postman/READM
 |---|---|---|---|
 | `ConstraintSet.of`: one 53-line method, CCN 17; 2 `java:S2789` issues | Hard to review the method that guarantees the teacher's constraints; an `Optional` that may itself be `null` | Extract Method into small private methods, no change in behaviour; `Objects.requireNonNull` on `warning` (#126, PR #161) | Merged in PR #161. `ConstraintSet.of` CCN 17 → 2 (largest extracted method 6); cognitive complexity of `ConstraintSet` 52 → 44; 0 `java:S2789`, reliability C → A. The same tests pass, plus 2 new ones |
 
-Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` *(PR #171)*. Improvement 2: test coverage of `AcademicHistoryApiService`, 9.8 % before, 100 % after (#127, PR #170).
+Show the diff of PR #161 and the before/after in `docs/quality/improvements.md`. Improvement 2: test coverage of `AcademicHistoryApiService`, 9.8 % before, 100 % after (#127, PR #170).
 
 ## 10. Security (Diego, 2 min)
 
 **Goal:** present the ZAP analysis and the manual security test (brief §12).
 
-- OWASP ZAP scan of the running API: relevant alert, affected component, real problem or false positive, action: `docs/quality/security.md` and `docs/quality/zap-report.html` (#128, PR #168, changes requested).
-- Manual security-oriented test (Test → Expected → Observed → Conclusion): same document and Postman security tests (#129, PR #168).
+- OWASP ZAP scan of the running API: relevant alert, affected component, real problem or false positive, action: `docs/quality/security.md` and `docs/quality/zap-report.html` (#128, PR #168).
+- Manual security-oriented tests (Test → Expected → Observed → Conclusion): same document, and the folder "Security — manual API tests" of the Postman collection, already run in point 6 (#129, PR #168). The context with the `<script>` name left by that run shows on the contexts page as plain text.
 
 ## 11. Final release (Daniel, 2 min)
 
@@ -260,3 +261,4 @@ Show the diff of PR #161 and the before/after in `docs/quality/improvements.md` 
 |---|---|---|---|---|
 | 3 Dec | Clean clone of `main` at `1aa5be5`, empty database (ports 3308/8082/5175 because 3306/8080/5173 were in use) | — | Points 1–6 as written (JUnit filter: 243 tests, 0 failures; Newman 25/56/0). Radar of `V10-S01` not shown (only 2 areas with data); the setup does not create the JaCoCo report nor start SonarQube; quality summary, improvements, security docs, `CHANGELOG.md` and `v1.0.0` not in `main` yet | Guide: `480f876` (radar, `clean verify`, SonarQube screenshot). README: PR #196. Missing documents: #163, #171, #168; CHANGELOG: PR #195 |
 | 3 Dec | Second run, literal: new clone of `main` at `1aa5be5`, ports 3306/8080/5173 | — | Same results as the first run for points 1–6 (build 2 min 16 s, Newman 25/56/0 on the default environment). Radar of `V10-S01` still not shown. After point 6 the contexts page selects the context created by Newman (`Postman run PM-…`), so select the demo context again; the generation history shows "1 groups" for that context | Guide: `480f876` (select the demo context again after Newman). "1 groups": left for v1.1 (`messages.ts`) |
+| 5 Dec | Clean clone of `main` at `7738a05`, empty database, ports 3306/8080/5173, commands as written | ~6 min (build 1 min 52 s, JUnit filter 1 min 39 s) | Points 1–10 OK: build 362 tests, JUnit filter 243 tests, Newman 28/64/0, radar of `V10-S19` shown, same groups and scores (49.0, 49.2) as on 3 Dec, quality, improvements and security documents in `main`. After Newman the contexts page selects the security test context (`Test ' OR 1=1 -- <script>…`, rendered as text), not `Postman run PM-…`. Point 11: `CHANGELOG.md` (PR #195) and `v1.0.0` not created yet | Guide (points 6.2, 6.3, 9 and 10, "What is in `main`"): PR #195. Release on 6 Dec |
