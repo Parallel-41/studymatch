@@ -26,7 +26,7 @@ All notable changes to StudyMatch are listed here, newest first. The format foll
 - SonarQube and JaCoCo setup for local metrics (#124).
 - Improvement 1: `ConstraintSet.of` split with Extract Method (cyclomatic complexity 17 → 2) and the two `java:S2789` reliability issues fixed (#126).
 - Improvement 2: unit tests for `AcademicHistoryApiService` (#127).
-- Quality summary: SonarQube and JaCoCo baseline against the final analysis of `1aa5be5`, and the team-selected metric, % of reviewed pull requests, recalculated for the release with `scripts/pr-review-metric.py`: 75 of 75 merged PRs reviewed (#125).
+- Quality summary: SonarQube and JaCoCo baseline against the final analysis of `1aa5be5`, and the team-selected metric, % of reviewed pull requests, recalculated for the release with `scripts/pr-review-metric.py`: 76 of 76 merged PRs reviewed (#125).
 - OWASP ZAP baseline scan with the analysis of its 3 alerts, and three manual security-oriented API tests in Postman: unknown identifier, malicious text, oversized input (#128, #129, PR #168).
 - Every text file ends with a newline, checked in CI (#166).
 - Improvements 1 and 2 documented as problem, evidence, modification and verification, with the values before and after (#126).

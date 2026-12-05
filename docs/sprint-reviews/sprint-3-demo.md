@@ -200,7 +200,7 @@ Discuss:
    ```bash
    npx -y newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
    ```
-   Expected (`main` at `1aa5be5`, 3 Dec; also after points 3–4, the database does not need to be clean): 28 requests, 64 assertions, 0 failures.
+   Expected (`main` after #168, 5 Dec; also after points 3–4, the database does not need to be clean): 28 requests, 64 assertions, 0 failures (25 requests and 56 assertions before the security tests of #168).
 3. The collection creates its own context (`Postman run PM-…`), and the contexts page then selects it. Before going back to the browser, select **Software Quality Final Project (LEI)** again.
 
 Newman run and how to read its report: [`postman/README.md`](../../postman/README.md) (#119).
