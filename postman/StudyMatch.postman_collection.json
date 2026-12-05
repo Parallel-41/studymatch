@@ -1,871 +1,702 @@
 {
-    "info":  {
-                 "name":  "StudyMatch — integration tests (brief §7.1)",
-                 "description":  "Tests 1 to 5 of brief §7.1. Run the folders in order (Runner or Newman): later requests use collection variables set by earlier ones. Every run creates its own student and context, so it can be repeated on the same database.",
-                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-             },
-    "event":  [
-                  {
-                      "listen":  "test",
-                      "script":  {
-                                     "type":  "text/javascript",
-                                     "exec":  [
-                                                  "// Every error must follow the ApiError contract (timestamp, status, error, message, path).",
-                                                  "if (pm.response.code \u003e= 400) {",
-                                                  "    pm.test(\u0027error body follows ApiError\u0027, () =\u003e {",
-                                                  "        const body = pm.response.json();",
-                                                  "        pm.expect(body).to.include.keys(\u0027timestamp\u0027, \u0027status\u0027, \u0027error\u0027, \u0027message\u0027, \u0027path\u0027);",
-                                                  "        pm.expect(body.status).to.eql(pm.response.code);",
-                                                  "    });",
-                                                  "}"
-                                              ]
-                                 }
-                  }
-              ],
-    "item":  [
-                 {
-                     "name":  "Test 1 — successful operation",
-                     "item":  [
-                                  {
-                                      "name":  "Health check",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/health"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "pm.test(\u0027backend and database are up\u0027, () =\u003e pm.expect(pm.response.json().status).to.eql(\u0027UP\u0027));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "List students",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const students = pm.response.json();",
-                                                                                    "pm.test(\u0027returns the seeded students\u0027, () =\u003e pm.expect(students.length).to.be.at.least(4));",
-                                                                                    "pm.test(\u0027each student has the contract fields\u0027, () =\u003e {",
-                                                                                    "    students.forEach(s =\u003e pm.expect(s).to.include.keys(\u0027id\u0027, \u0027number\u0027, \u0027name\u0027, \u0027email\u0027, \u0027registrationYear\u0027, \u0027currentYear\u0027, \u0027degreeProgram\u0027));",
-                                                                                    "});",
-                                                                                    "// Three seeded students join the generated groups in tests 4 and 5.",
-                                                                                    "pm.collectionVariables.set(\u0027seededStudentIds\u0027, JSON.stringify(students.slice(0, 3).map(s =\u003e s.id)));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 },
-                 {
-                     "name":  "Test 2 — invalid operation",
-                     "item":  [
-                                  {
-                                      "name":  "Create student without name → 400",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"number\": \"PM-INVALID\",\n  \"email\": \"invalid@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));",
-                                                                                    "pm.test(\u0027message names the missing field\u0027, () =\u003e pm.expect(pm.response.json().message).to.include(\u0027name\u0027));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Malformed JSON → 400",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"number\": \"PM-BROKEN\", "
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));",
-                                                                                    "pm.test(\u0027generic message, no parser details\u0027, () =\u003e pm.expect(pm.response.json().message).to.eql(\u0027Invalid request data.\u0027));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Unknown student → 404",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students/999999999"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 404\u0027, () =\u003e pm.response.to.have.status(404));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Grade above 20 → 400",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students/{{firstSeededStudentId}}/attempts",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"courseUnitCode\": \"WEB1\",\n  \"academicYear\": \"2025/26\",\n  \"season\": \"NORMAL\",\n  \"grade\": 25\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "prerequest",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.collectionVariables.set(\u0027firstSeededStudentId\u0027, JSON.parse(pm.collectionVariables.get(\u0027seededStudentIds\u0027))[0]);"
-                                                                                ]
-                                                                   }
-                                                    },
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Generation for unknown context → 404",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/999999999/generations",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"seed\": 1 }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 404\u0027, () =\u003e pm.response.to.have.status(404));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 },
-                 {
-                     "name":  "Test 3 — persistence",
-                     "item":  [
-                                  {
-                                      "name":  "Create student",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"number\": \"{{studentNumber}}\",\n  \"name\": \"Postman Student\",\n  \"email\": \"{{studentNumber}}@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "prerequest",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "// Unique per run, so the collection can be repeated on the same database.",
-                                                                                    "pm.collectionVariables.set(\u0027studentNumber\u0027, \u0027PM-\u0027 + Date.now());"
-                                                                                ]
-                                                                   }
-                                                    },
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "const body = pm.response.json();",
-                                                                                    "pm.test(\u0027Location points to the new student\u0027, () =\u003e pm.expect(pm.response.headers.get(\u0027Location\u0027)).to.match(new RegExp(\u0027/api/students/\u0027 + body.id + \u0027$\u0027)));",
-                                                                                    "pm.collectionVariables.set(\u0027studentId\u0027, body.id);"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Read the student back",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students/{{studentId}}"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const s = pm.response.json();",
-                                                                                    "pm.test(\u0027stored data equals what was sent\u0027, () =\u003e {",
-                                                                                    "    pm.expect(s.id).to.eql(Number(pm.collectionVariables.get(\u0027studentId\u0027)));",
-                                                                                    "    pm.expect(s.number).to.eql(pm.collectionVariables.get(\u0027studentNumber\u0027));",
-                                                                                    "    pm.expect(s.name).to.eql(\u0027Postman Student\u0027);",
-                                                                                    "    pm.expect(s.email).to.eql(pm.collectionVariables.get(\u0027studentNumber\u0027) + \u0027@example.com\u0027);",
-                                                                                    "    pm.expect(s.registrationYear).to.eql(2024);",
-                                                                                    "    pm.expect(s.degreeProgram.code).to.eql(\u0027LEI\u0027);",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Same number again → 409",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"number\": \"{{studentNumber}}\",\n  \"name\": \"Duplicate\",\n  \"email\": \"dup-{{studentNumber}}@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 409, the first one was persisted\u0027, () =\u003e pm.response.to.have.status(409));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 },
-                 {
-                     "name":  "Test 4 — complete workflow",
-                     "item":  [
-                                  {
-                                      "name":  "Add a grade to the student",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/students/{{studentId}}/attempts",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"courseUnitCode\": \"WEB1\",\n  \"academicYear\": \"2025/26\",\n  \"season\": \"NORMAL\",\n  \"grade\": 16\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 2xx\u0027, () =\u003e pm.expect(pm.response.code).to.be.within(200, 204));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "History shows the grade",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students/{{studentId}}/history"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const units = pm.response.json().years.flatMap(y =\u003e y.semesters).flatMap(s =\u003e s.units);",
-                                                                                    "const web = units.find(u =\u003e u.code === \u0027WEB1\u0027);",
-                                                                                    "pm.test(\u0027WEB1 with best grade 16\u0027, () =\u003e {",
-                                                                                    "    pm.expect(web).to.be.an(\u0027object\u0027);",
-                                                                                    "    pm.expect(web.bestGrade).to.eql(16);",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Profile is computed from the grade",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students/{{studentId}}/profile"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const areas = pm.response.json().areas;",
-                                                                                    "pm.test(\u0027one entry per competency area\u0027, () =\u003e pm.expect(areas.length).to.be.at.least(1));",
-                                                                                    "pm.test(\u0027at least one area has a level from the grade\u0027, () =\u003e pm.expect(areas.some(a =\u003e a.level !== null)).to.be.true);",
-                                                                                    "pm.test(\u0027levels are null or 0-100, never invented (R9)\u0027, () =\u003e {",
-                                                                                    "    areas.forEach(a =\u003e { if (a.level !== null) pm.expect(a.level).to.be.within(0, 100); });",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Create grouping context",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\n  \"name\": \"Postman run {{studentNumber}}\",\n  \"description\": \"Created by the Postman collection\"\n}"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "const body = pm.response.json();",
-                                                                                    "pm.test(\u0027starts without participants\u0027, () =\u003e pm.expect(body.studentIds).to.eql([]));",
-                                                                                    "pm.collectionVariables.set(\u0027contextId\u0027, body.id);"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Set participants",
-                                      "request":  {
-                                                      "method":  "PUT",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"studentIds\": {{participantIds}} }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "prerequest",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "const ids = [Number(pm.collectionVariables.get(\u0027studentId\u0027))].concat(JSON.parse(pm.collectionVariables.get(\u0027seededStudentIds\u0027)));",
-                                                                                    "pm.collectionVariables.set(\u0027participantIds\u0027, JSON.stringify(ids));"
-                                                                                ]
-                                                                   }
-                                                    },
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const expected = JSON.parse(pm.collectionVariables.get(\u0027participantIds\u0027)).sort((a, b) =\u003e a - b);",
-                                                                                    "pm.test(\u0027the 4 participants are stored\u0027, () =\u003e pm.expect(pm.response.json().studentIds).to.eql(expected));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Generate groups",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"seed\": 42 }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "const g = pm.response.json();",
-                                                                                    "pm.test(\u0027one group with the 4 participants\u0027, () =\u003e {",
-                                                                                    "    pm.expect(g.groups.length).to.eql(1);",
-                                                                                    "    const placed = g.groups[0].members.map(m =\u003e m.studentId).sort((a, b) =\u003e a - b);",
-                                                                                    "    pm.expect(placed).to.eql(JSON.parse(pm.collectionVariables.get(\u0027participantIds\u0027)).sort((a, b) =\u003e a - b));",
-                                                                                    "});",
-                                                                                    "pm.collectionVariables.set(\u0027workflowGenerationId\u0027, g.id);"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Read the groups",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{workflowGenerationId}}"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const member = pm.response.json().groups[0].members.find(m =\u003e m.studentId === Number(pm.collectionVariables.get(\u0027studentId\u0027)));",
-                                                                                    "pm.test(\u0027the new student is in the group with name and explanation\u0027, () =\u003e {",
-                                                                                    "    pm.expect(member.name).to.eql(\u0027Postman Student\u0027);",
-                                                                                    "    pm.expect(member.explanation).to.be.a(\u0027string\u0027).and.not.empty;",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 },
-                 {
-                     "name":  "Test 5 — group generation",
-                     "item":  [
-                                  {
-                                      "name":  "Use 10 participants",
-                                      "request":  {
-                                                      "method":  "PUT",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"studentIds\": {{participantIds}} }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "prerequest",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "// 10 students → two groups of 5 (ADR-0004, D2).",
-                                                                                    "pm.sendRequest(pm.variables.get(\u0027baseUrl\u0027) + \u0027/api/students\u0027, (err, res) =\u003e {",
-                                                                                    "    const ids = res.json().map(s =\u003e s.id).slice(0, 10);",
-                                                                                    "    pm.collectionVariables.set(\u0027participantIds\u0027, JSON.stringify(ids));",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    },
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "pm.test(\u002710 participants\u0027, () =\u003e pm.expect(pm.response.json().studentIds.length).to.eql(10));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Generate groups succeeds",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"seed\": 2026 }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "const g = pm.response.json();",
-                                                                                    "pm.test(\u0027Location points to the generation\u0027, () =\u003e pm.expect(pm.response.headers.get(\u0027Location\u0027)).to.match(new RegExp(\u0027/generations/\u0027 + g.id + \u0027$\u0027)));",
-                                                                                    "pm.test(\u0027seed is kept\u0027, () =\u003e pm.expect(g.seed).to.eql(2026));",
-                                                                                    "pm.test(\u0027two groups of 5, no warning\u0027, () =\u003e {",
-                                                                                    "    pm.expect(g.groups.map(x =\u003e x.members.length)).to.eql([5, 5]);",
-                                                                                    "    pm.expect(g.warning).to.be.null;",
-                                                                                    "});",
-                                                                                    "pm.test(\u0027every participant placed exactly once\u0027, () =\u003e {",
-                                                                                    "    const placed = g.groups.flatMap(x =\u003e x.members.map(m =\u003e m.studentId)).sort((a, b) =\u003e a - b);",
-                                                                                    "    pm.expect(placed).to.eql(JSON.parse(pm.collectionVariables.get(\u0027participantIds\u0027)).sort((a, b) =\u003e a - b));",
-                                                                                    "});",
-                                                                                    "pm.test(\u0027groups have score, areas and explanation\u0027, () =\u003e {",
-                                                                                    "    g.groups.forEach(x =\u003e {",
-                                                                                    "        pm.expect(x.score).to.be.within(0, 100);",
-                                                                                    "        pm.expect(x.areas.length).to.be.at.least(1);",
-                                                                                    "        pm.expect(x.explanation).to.be.a(\u0027string\u0027).and.not.empty;",
-                                                                                    "    });",
-                                                                                    "});",
-                                                                                    "pm.collectionVariables.set(\u0027generationId\u0027, g.id);",
-                                                                                    "pm.collectionVariables.set(\u0027generationBody\u0027, JSON.stringify(g));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Read the generation later",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{generationId}}"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "pm.test(\u0027same groups as when it was generated\u0027, () =\u003e pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get(\u0027generationBody\u0027))));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "History lists the generation",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "const history = pm.response.json();",
-                                                                                    "pm.test(\u0027newest first, with 2 groups\u0027, () =\u003e {",
-                                                                                    "    pm.expect(history[0].id).to.eql(Number(pm.collectionVariables.get(\u0027generationId\u0027)));",
-                                                                                    "    pm.expect(history[0].groupCount).to.eql(2);",
-                                                                                    "});",
-                                                                                    "pm.test(\u0027the workflow generation is kept too\u0027, () =\u003e pm.expect(history.length).to.eql(2));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Same seed → same groups",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"seed\": 2026 }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "const members = g =\u003e g.groups.map(x =\u003e x.members.map(m =\u003e m.studentId));",
-                                                                                    "pm.test(\u0027reproducible with the seed\u0027, () =\u003e pm.expect(members(pm.response.json())).to.eql(members(JSON.parse(pm.collectionVariables.get(\u0027generationBody\u0027)))));"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "Fewer than 4 students → 422",
-                                      "request":  {
-                                                      "method":  "PUT",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{ \"studentIds\": {{seededStudentIds}} }"
-                                                               }
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u00273 participants stored\u0027, () =\u003e pm.response.to.have.status(200));",
-                                                                                    "pm.sendRequest({",
-                                                                                    "    url: pm.variables.get(\u0027baseUrl\u0027) + \u0027/api/grouping-contexts/\u0027 + pm.collectionVariables.get(\u0027contextId\u0027) + \u0027/generations\u0027,",
-                                                                                    "    method: \u0027POST\u0027,",
-                                                                                    "    header: { \u0027Content-Type\u0027: \u0027application/json\u0027 },",
-                                                                                    "    body: { mode: \u0027raw\u0027, raw: \u0027{}\u0027 }",
-                                                                                    "}, (err, res) =\u003e {",
-                                                                                    "    pm.test(\u0027generation with 3 students → 422\u0027, () =\u003e pm.expect(res.code).to.eql(422));",
-                                                                                    "    pm.test(\u0027message explains the minimum\u0027, () =\u003e pm.expect(res.json().message).to.include(\u0027At least 4\u0027));",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 },
-                 {
-                     "name":  "security",
-                     "item":  [
-                                  {
-                                      "name":  "1 - Changed identifier (non-existent student -\u003e 404)",
-                                      "request":  {
-                                                      "method":  "GET",
-                                                      "url":  "{{baseUrl}}/api/students/999999"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 404\u0027, () =\u003e pm.response.to.have.status(404));",
-                                                                                    "pm.test(\u0027clean error message without stack trace\u0027, () =\u003e {",
-                                                                                    "    const body = pm.response.json();",
-                                                                                    "    pm.expect(body.message).to.eql(\u0027Student with id 999999 not found\u0027);",
-                                                                                    "    pm.expect(pm.response.text()).to.not.include(\u0027Exception\u0027);",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "2 - Potentially malicious text (SQLi \u0026 XSS payload -\u003e stored safely)",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\"name\":\"Test \u0027 OR 1=1 -- \u003cscript\u003ealert(1)\u003c/script\u003e\",\"description\":\"SQL and XSS probe\"}"
-                                                               },
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
-                                                                                    "pm.test(\u0027payload treated as literal text without SQL error\u0027, () =\u003e {",
-                                                                                    "    const body = pm.response.json();",
-                                                                                    "    pm.expect(body.name).to.eql(\"Test \u0027 OR 1=1 -- \u003cscript\u003ealert(1)\u003c/script\u003e\");",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  },
-                                  {
-                                      "name":  "3 - Oversized input (name \u003e 120 chars -\u003e 400)",
-                                      "request":  {
-                                                      "method":  "POST",
-                                                      "header":  [
-                                                                     {
-                                                                         "key":  "Content-Type",
-                                                                         "value":  "application/json"
-                                                                     }
-                                                                 ],
-                                                      "body":  {
-                                                                   "mode":  "raw",
-                                                                   "raw":  "{\"name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"description\":\"Oversized name\"}"
-                                                               },
-                                                      "url":  "{{baseUrl}}/api/grouping-contexts"
-                                                  },
-                                      "event":  [
-                                                    {
-                                                        "listen":  "test",
-                                                        "script":  {
-                                                                       "type":  "text/javascript",
-                                                                       "exec":  [
-                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));",
-                                                                                    "pm.test(\u0027validation rejects name over 120 characters\u0027, () =\u003e {",
-                                                                                    "    pm.expect(pm.response.json().message).to.include(\u0027name must not exceed 120 characters\u0027);",
-                                                                                    "});"
-                                                                                ]
-                                                                   }
-                                                    }
-                                                ]
-                                  }
-                              ]
-                 }
-             ],
-    "variable":  [
-                     {
-                         "key":  "baseUrl",
-                         "value":  "http://localhost:8080"
-                     },
-                     {
-                         "key":  "seededStudentIds",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "firstSeededStudentId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "studentNumber",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "studentId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "contextId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "participantIds",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "workflowGenerationId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "generationId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "generationBody",
-                         "value":  ""
-                     }
-                 ]
+  "info": {
+    "name": "StudyMatch — integration tests (brief §7.1)",
+    "description": "Tests 1 to 5 of brief §7.1. Run the folders in order (Runner or Newman): later requests use collection variables set by earlier ones. Every run creates its own student and context, so it can be repeated on the same database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Every error must follow the ApiError contract (timestamp, status, error, message, path).",
+          "if (pm.response.code >= 400) {",
+          "    pm.test('error body follows ApiError', () => {",
+          "        const body = pm.response.json();",
+          "        pm.expect(body).to.include.keys('timestamp', 'status', 'error', 'message', 'path');",
+          "        pm.expect(body.status).to.eql(pm.response.code);",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Test 1 — successful operation",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('backend and database are up', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List students",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const students = pm.response.json();",
+                  "pm.test('returns the seeded students', () => pm.expect(students.length).to.be.at.least(4));",
+                  "pm.test('each student has the contract fields', () => {",
+                  "    students.forEach(s => pm.expect(s).to.include.keys('id', 'number', 'name', 'email', 'registrationYear', 'currentYear', 'degreeProgram'));",
+                  "});",
+                  "// Three seeded students join the generated groups in tests 4 and 5.",
+                  "pm.collectionVariables.set('seededStudentIds', JSON.stringify(students.slice(0, 3).map(s => s.id)));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Test 2 — invalid operation",
+      "item": [
+        {
+          "name": "Create student without name → 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"PM-INVALID\",\n  \"email\": \"invalid@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message names the missing field', () => pm.expect(pm.response.json().message).to.include('name'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students",
+            "body": { "mode": "raw", "raw": "{ \"number\": \"PM-BROKEN\", " }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('generic message, no parser details', () => pm.expect(pm.response.json().message).to.eql('Invalid request data.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown student → 404",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/999999999" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grade above 20 → 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/{{firstSeededStudentId}}/attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitCode\": \"WEB1\",\n  \"academicYear\": \"2025/26\",\n  \"season\": \"NORMAL\",\n  \"grade\": 25\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.collectionVariables.set('firstSeededStudentId', JSON.parse(pm.collectionVariables.get('seededStudentIds'))[0]);"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generation for unknown context → 404",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/999999999/generations",
+            "body": { "mode": "raw", "raw": "{ \"seed\": 1 }" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Test 3 — persistence",
+      "item": [
+        {
+          "name": "Create student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"{{studentNumber}}\",\n  \"name\": \"Postman Student\",\n  \"email\": \"{{studentNumber}}@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["// Unique per run, so the collection can be repeated on the same database.", "pm.collectionVariables.set('studentNumber', 'PM-' + Date.now());"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Location points to the new student', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/api/students/' + body.id + '$')));",
+                  "pm.collectionVariables.set('studentId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the student back",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test('stored data equals what was sent', () => {",
+                  "    pm.expect(s.id).to.eql(Number(pm.collectionVariables.get('studentId')));",
+                  "    pm.expect(s.number).to.eql(pm.collectionVariables.get('studentNumber'));",
+                  "    pm.expect(s.name).to.eql('Postman Student');",
+                  "    pm.expect(s.email).to.eql(pm.collectionVariables.get('studentNumber') + '@example.com');",
+                  "    pm.expect(s.registrationYear).to.eql(2024);",
+                  "    pm.expect(s.degreeProgram.code).to.eql('LEI');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same number again → 409",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"{{studentNumber}}\",\n  \"name\": \"Duplicate\",\n  \"email\": \"dup-{{studentNumber}}@example.com\",\n  \"registrationYear\": 2024,\n  \"degreeProgramCode\": \"LEI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 409, the first one was persisted', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Test 4 — complete workflow",
+      "item": [
+        {
+          "name": "Add a grade to the student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/{{studentId}}/attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitCode\": \"WEB1\",\n  \"academicYear\": \"2025/26\",\n  \"season\": \"NORMAL\",\n  \"grade\": 16\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History shows the grade",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/history" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const units = pm.response.json().years.flatMap(y => y.semesters).flatMap(s => s.units);",
+                  "const web = units.find(u => u.code === 'WEB1');",
+                  "pm.test('WEB1 with best grade 16', () => {",
+                  "    pm.expect(web).to.be.an('object');",
+                  "    pm.expect(web.bestGrade).to.eql(16);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile is computed from the grade",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/profile" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const areas = pm.response.json().areas;",
+                  "pm.test('one entry per competency area', () => pm.expect(areas.length).to.be.at.least(1));",
+                  "pm.test('at least one area has a level from the grade', () => pm.expect(areas.some(a => a.level !== null)).to.be.true);",
+                  "pm.test('levels are null or 0-100, never invented (R9)', () => {",
+                  "    areas.forEach(a => { if (a.level !== null) pm.expect(a.level).to.be.within(0, 100); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create grouping context",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman run {{studentNumber}}\",\n  \"description\": \"Created by the Postman collection\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('starts without participants', () => pm.expect(body.studentIds).to.eql([]));",
+                  "pm.collectionVariables.set('contextId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set participants",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
+            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{participantIds}} }" }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = [Number(pm.collectionVariables.get('studentId'))].concat(JSON.parse(pm.collectionVariables.get('seededStudentIds')));",
+                  "pm.collectionVariables.set('participantIds', JSON.stringify(ids));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const expected = JSON.parse(pm.collectionVariables.get('participantIds')).sort((a, b) => a - b);",
+                  "pm.test('the 4 participants are stored', () => pm.expect(pm.response.json().studentIds).to.eql(expected));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate groups",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
+            "body": { "mode": "raw", "raw": "{ \"seed\": 42 }" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json();",
+                  "pm.test('one group with the 4 participants', () => {",
+                  "    pm.expect(g.groups.length).to.eql(1);",
+                  "    const placed = g.groups[0].members.map(m => m.studentId).sort((a, b) => a - b);",
+                  "    pm.expect(placed).to.eql(JSON.parse(pm.collectionVariables.get('participantIds')).sort((a, b) => a - b));",
+                  "});",
+                  "pm.collectionVariables.set('workflowGenerationId', g.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the groups",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{workflowGenerationId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const member = pm.response.json().groups[0].members.find(m => m.studentId === Number(pm.collectionVariables.get('studentId')));",
+                  "pm.test('the new student is in the group with name and explanation', () => {",
+                  "    pm.expect(member.name).to.eql('Postman Student');",
+                  "    pm.expect(member.explanation).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Test 5 — group generation",
+      "item": [
+        {
+          "name": "Use 10 participants",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
+            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{participantIds}} }" }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 10 students → two groups of 5 (ADR-0004, D2).",
+                  "pm.sendRequest(pm.variables.get('baseUrl') + '/api/students', (err, res) => {",
+                  "    const ids = res.json().map(s => s.id).slice(0, 10);",
+                  "    pm.collectionVariables.set('participantIds', JSON.stringify(ids));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('10 participants', () => pm.expect(pm.response.json().studentIds.length).to.eql(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate groups succeeds",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
+            "body": { "mode": "raw", "raw": "{ \"seed\": 2026 }" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json();",
+                  "pm.test('Location points to the generation', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/generations/' + g.id + '$')));",
+                  "pm.test('seed is kept', () => pm.expect(g.seed).to.eql(2026));",
+                  "pm.test('two groups of 5, no warning', () => {",
+                  "    pm.expect(g.groups.map(x => x.members.length)).to.eql([5, 5]);",
+                  "    pm.expect(g.warning).to.be.null;",
+                  "});",
+                  "pm.test('every participant placed exactly once', () => {",
+                  "    const placed = g.groups.flatMap(x => x.members.map(m => m.studentId)).sort((a, b) => a - b);",
+                  "    pm.expect(placed).to.eql(JSON.parse(pm.collectionVariables.get('participantIds')).sort((a, b) => a - b));",
+                  "});",
+                  "pm.test('groups have score, areas and explanation', () => {",
+                  "    g.groups.forEach(x => {",
+                  "        pm.expect(x.score).to.be.within(0, 100);",
+                  "        pm.expect(x.areas.length).to.be.at.least(1);",
+                  "        pm.expect(x.explanation).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});",
+                  "pm.collectionVariables.set('generationId', g.id);",
+                  "pm.collectionVariables.set('generationBody', JSON.stringify(g));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the generation later",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{generationId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('same groups as when it was generated', () => pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('generationBody'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History lists the generation",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const history = pm.response.json();",
+                  "pm.test('newest first, with 2 groups', () => {",
+                  "    pm.expect(history[0].id).to.eql(Number(pm.collectionVariables.get('generationId')));",
+                  "    pm.expect(history[0].groupCount).to.eql(2);",
+                  "});",
+                  "pm.test('the workflow generation is kept too', () => pm.expect(history.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same seed → same groups",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
+            "body": { "mode": "raw", "raw": "{ \"seed\": 2026 }" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const members = g => g.groups.map(x => x.members.map(m => m.studentId));",
+                  "pm.test('reproducible with the seed', () => pm.expect(members(pm.response.json())).to.eql(members(JSON.parse(pm.collectionVariables.get('generationBody')))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fewer than 4 students → 422",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
+            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{seededStudentIds}} }" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('3 participants stored', () => pm.response.to.have.status(200));",
+                  "pm.sendRequest({",
+                  "    url: pm.variables.get('baseUrl') + '/api/grouping-contexts/' + pm.collectionVariables.get('contextId') + '/generations',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: '{}' }",
+                  "}, (err, res) => {",
+                  "    pm.test('generation with 3 students → 422', () => pm.expect(res.code).to.eql(422));",
+                  "    pm.test('message explains the minimum', () => pm.expect(res.json().message).to.include('At least 4'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Security — manual API tests (brief §12.2)",
+      "item": [
+        {
+          "name": "1 - Changed identifier (non-existent student -> 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('clean error message without stack trace', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.eql('Student with id 999999 not found');",
+                  "    pm.expect(pm.response.text()).to.not.include('Exception');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 - Potentially malicious text (SQLi & XSS payload -> stored safely)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Test ' OR 1=1 -- <script>alert(1)</script>\",\"description\":\"SQL and XSS probe\"}"
+            },
+            "url": "{{baseUrl}}/api/grouping-contexts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('payload treated as literal text without SQL error', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.name).to.eql(\"Test ' OR 1=1 -- <script>alert(1)</script>\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 - Oversized input (name > 120 chars -> 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"description\":\"Oversized name\"}"
+            },
+            "url": "{{baseUrl}}/api/grouping-contexts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('validation rejects name over 120 characters', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('name must not exceed 120 characters');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "seededStudentIds", "value": "" },
+    { "key": "firstSeededStudentId", "value": "" },
+    { "key": "studentNumber", "value": "" },
+    { "key": "studentId", "value": "" },
+    { "key": "contextId", "value": "" },
+    { "key": "participantIds", "value": "" },
+    { "key": "workflowGenerationId", "value": "" },
+    { "key": "generationId", "value": "" },
+    { "key": "generationBody", "value": "" }
+  ]
 }

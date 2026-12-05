@@ -11,7 +11,7 @@ Security verification performed on **2026-12-02** against commit `6a2c013` (`mai
 2. Executed the official OWASP ZAP baseline passive scan via Docker against the running REST API and exported the HTML report to [`docs/quality/zap-report.html`](./zap-report.html):
    ```bash
    docker run --rm -v "${PWD}/docs/quality:/zap/wrk/:rw" -t ghcr.io/zaproxy/zaproxy:stable \
-     zap-baseline.py -t http://host.docker.internal:8080/api/students -r zap-report.html
+     zap-baseline.py -t [http://host.docker.internal:8080/api/students](http://host.docker.internal:8080/api/students) -r zap-report.html
    ```
 
 ### Summary of Results
@@ -26,25 +26,25 @@ Security verification performed on **2026-12-02** against commit `6a2c013` (`mai
 - **Meaning:** The HTTP response does not include `X-Content-Type-Options: nosniff`, which instructs browsers not to MIME-sniff a response away from the declared `Content-Type`.
 - **Affected component:** REST API endpoints (`GET http://localhost:8080/api/students`, `200 OK`).
 - **Real problem or false positive:** **Low-risk real configuration gap (mostly informational for a JSON API).** Because the backend serves `application/json` payloads rather than user-uploaded HTML/scripts, MIME-sniffing exploitation is negligible here, though hardened production APIs still include `nosniff`.
-- **Corrective action needed or not:** **Not needed for the current local prototype** (Spring Security is intentionally omitted in this version; see Section 3). When Spring Security is added in a future release, default security headers will automatically set `X-Content-Type-Options: nosniff`.
+- **Corrective action needed or not:** **Deferred to v1.1 (#185).** Security headers are intentionally omitted in this prototype; explicit HTTP hardening headers (`X-Content-Type-Options: nosniff`, `Cache-Control: no-store`) will be added in v1.1 (#185) alongside authentication (ADR-0005, without Spring Security).
 
 #### Alert 2 — `Cross-Origin-Resource-Policy Header Missing or Invalid` (Rule `90004`, Low)
 - **Meaning:** The response lacks a `Cross-Origin-Resource-Policy` (CORP) header restricting other origins from embedding or reading the resource via cross-origin subresource requests.
 - **Affected component:** REST API endpoints (`GET http://localhost:8080/api/students`, `200 OK`).
-- **Real problem or false positive:** **Expected behaviour in local development (false positive for our architecture).** The React frontend (`http://localhost:5173`) and Spring Boot backend (`http://localhost:8080`) run on different local ports and communicate via explicit CORS configuration.
-- **Corrective action needed or not:** **No action needed for local development.** In a single-origin production deployment behind a reverse proxy, `Cross-Origin-Resource-Policy: same-origin` can be added at the gateway/proxy layer.
+- **Real problem or false positive:** **Expected behaviour in our local architecture (false positive).** StudyMatch has no CORS configuration: the React frontend (`http://localhost:5173`) calls the backend through the **Vite dev proxy**, making all API requests same-origin.
+- **Corrective action needed or not:** **No action needed for v1.0.0.** Setting explicit cross-origin and hardening headers is left for v1.1 (#185).
 
 #### Alert 3 — `Storable and Cacheable Content` (Rule `10049`, Informational)
 - **Meaning:** Responses do not contain explicit `Cache-Control: no-store` directives, meaning intermediate proxies or browsers could cache API responses.
 - **Affected component:** `GET /api/students` (`200 OK`) and `404 Not Found` responses (`/`, `/api`, `/robots.txt`, `/sitemap.xml`).
 - **Real problem or false positive:** **Informational finding.** `GET /api/students` returns non-sensitive demo data in a single-user local environment, and the `404` paths are standard spider probes.
-- **Corrective action needed or not:** **No immediate action needed**, though endpoints returning student profiles or generated groups should set `Cache-Control: no-store` once user authentication is introduced.
+- **Corrective action needed or not:** **Deferred to v1.1 (#185).** Endpoints returning student profiles or generated groups will set `Cache-Control: no-store` once user authentication is introduced in v1.1 (#185).
 
 ---
 
 ## 2. Manual API Security Tests (#129 — Brief §12.2)
 
-Executed against `http://localhost:8080` and saved under the **`security`** folder in [`postman/StudyMatch.postman_collection.json`](../../postman/StudyMatch.postman_collection.json).
+Executed against `http://localhost:8080` and saved under the **`Security — manual API tests (brief §12.2)`** folder in [`postman/StudyMatch.postman_collection.json`](../../postman/StudyMatch.postman_collection.json).
 
 ### Summary Table
 
@@ -111,4 +111,4 @@ Executed against `http://localhost:8080` and saved under the **`security`** fold
 
 ## 3. Known Limitations
 
-- **No authentication or authorization in this version:** As scoped for the current prototype, StudyMatch does not implement user sign-in, session tokens, or role-based access control (RBAC) between teachers and students (UC-03 is deferred). All `/api/**` endpoints are openly accessible on the local network/host without credentials, and CORS is permissive for local frontend development. Adding Spring Security with JWT/session authentication and role checks is required before any multi-user or public deployment.
+- **No authentication or authorization in this version:** As scoped for the v1.0.0 prototype, StudyMatch does not implement user sign-in, session tokens, or role-based access control (RBAC) between teachers and students (UC-03 is deferred). The frontend accesses the backend through the Vite dev proxy (same-origin, with no CORS configuration), and all `/api/**` endpoints are openly accessible on the local host without credentials. User authentication, role checks, and HTTP security headers are planned for **v1.1 (#185)** following **ADR-0005** (custom session authentication without Spring Security).
