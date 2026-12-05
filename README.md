@@ -139,7 +139,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1 (25 requests, 56 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1 and the v1.1 folders (32 requests, 72 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -174,7 +174,11 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | PUT | `/api/students/{id}` | Update a student |
 | GET | `/api/students/{id}/history` | Academic history grouped by academic year and semester |
 | POST | `/api/students/{id}/attempts` | Register an assessment attempt |
-| GET | `/api/course-units` | Course units |
+| GET | `/api/course-units` | Course units, with their programme and teachers |
+| POST / PUT | `/api/course-units` · `/api/course-units/{id}` | Create / edit a course unit (code, year, semester, ECTS, `programmeId`, `teacherIds`) |
+| GET / POST | `/api/programmes` | List / create degree programmes |
+| PUT | `/api/programmes/{id}` | Edit a programme |
+| GET | `/api/teachers` | Teachers |
 | GET | `/api/competencies` | Competency catalogue grouped by area |
 | GET | `/api/students/{id}/profile` | Competency profile, computed on every request ([ADR-0003](docs/decisions/ADR-0003-profile-and-cold-start.md)) |
 | GET | `/api/students/{id}/profile/competencies/{code}/explanation` | How one competency level was computed |

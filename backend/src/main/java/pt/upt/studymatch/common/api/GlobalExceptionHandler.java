@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
+import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
@@ -90,7 +92,9 @@ public class GlobalExceptionHandler {
         CompetencyNotFoundException.class,
         GroupingContextNotFoundException.class,
         GroupingConstraintNotFoundException.class,
-        GroupGenerationNotFoundException.class
+        GroupGenerationNotFoundException.class,
+        ProgrammeNotFoundException.class,
+        CourseUnitNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
