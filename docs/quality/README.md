@@ -1,0 +1,136 @@
+# Quality summary (#125)
+
+Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), with the interpretation of each value and links to the other quality evidence (Postman, JMeter, improvements and security).
+
+> **Baseline and final values.** The baseline is the analysis of **29 Nov 2026** (before the code freeze). The final values are the analysis of the frozen `main` at **`1aa5be5`** (3 Dec 2026), which includes everything merged until the freeze plus #165 (constraints wired into generation), the agreed exception to the freeze. The team-selected metric (§7) still uses the data of 1 Dec and is recalculated at the release (#134).
+
+## 1. Summary (brief §10)
+
+| Metric | Baseline (29 Nov) | Final | Interpretation |
+|---|---|---|---|
+| Line coverage | 86.9 % (186 of 1418 lines uncovered) | **92.6 %** (120 of 1613 lines uncovered) | Good. The business logic is well covered (`grouping.domain` 98.4 %, `profile.domain` 91.9 %, `profile.application` 98.0 %). `AcademicHistoryApiService` went from 12.8 % of its lines (41 of 47 uncovered) to 100 % (improvement 2, #127). The remaining gaps are `Student` validation and the competency catalogue. See §3. |
+| Branch coverage | 77.5 % (129 of 573 conditions uncovered) | **81.0 %** (114 of 599 conditions uncovered) | About 12 points below line coverage: many validation and error branches are never taken by the tests. Above 96 % in the matching logic (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), weak in `Student` (43.8 %). See §3. |
+| Cyclomatic complexity (lizard) | 527 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` with 12, **no method above 15** | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; after the refactoring in PR #161 (#126) it has 2. The total grew with the Sprint 3 code (constraints API, generation with constraints). All complexity values in this row come from lizard. See §4. |
+| Duplicated lines | 0.0 % (0 duplicated blocks) | **0.0 %** (0 duplicated blocks) | No duplicated business logic was found. Nothing to refactor. See §5. |
+| Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | **0 issues**; maintainability, reliability and security rated **A**; 0 security hotspots; quality gate passed | No maintainability issues. The two reliability issues were real (a null check on an `Optional`); they were fixed in PR #161 (#126) and reliability went from C to A. See §6. |
+| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge; median time to first review 27.5 h → 2.6 h from Sprint 1 to Sprint 3; reviews that found a problem 0 % → 18 % (data of 1 Dec) | recalculated at the release (#134) | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they became faster and started catching real defects. PRs also grew, and 19 of 57 are larger than 400 lines. See §7. |
+
+## 2. How the values were measured
+
+| | |
+|---|---|
+| Tools | JaCoCo (coverage, imported by SonarQube), SonarQube Community Build 26.11 with the "Sonar way core" profile, lizard (cyclomatic complexity per method), GitHub REST API (team-selected metric) |
+| Baseline analysis | 29 Nov 2026, 18:29, `main` at `28257e8` with the SonarQube setup of #158; 298 tests, 0 failures |
+| Final analysis | 3 Dec 2026, `main` at `1aa5be5` (frozen `main` plus #165); 362 tests, 0 failures; same SonarQube version and profile |
+| How to repeat it | [SonarQube and JaCoCo guide](sonarqube.md) (#124, PR #158) |
+
+## 3. Test coverage (brief §9.1)
+
+Coverage per package and per file below is the SonarQube **Coverage** measure, which counts lines and conditions together. It is therefore lower than the line coverage of §1 wherever there are uncovered conditions.
+
+| Package | Baseline | Final |
+|---|---|---|
+| `grouping.domain` | 95.5 % | 97.2 % |
+| `grouping.application` | 100 % | 96.7 % |
+| `grouping.api` | 100 % | 100 % |
+| `profile.domain` | 90.4 % | 90.4 % |
+| `profile.application` | 97.3 % | 97.4 % |
+| `student.domain` | 55.4 % | 55.4 % |
+| `academic.domain` | 70.3 % | 84.7 % |
+| `academic.application` | 48.2 % | 87.2 % |
+| `competency.domain` | 64.3 % | 64.3 % |
+| `competency.application` | 36.4 % | 36.4 % |
+
+**Important code with weak coverage:**
+
+| File (SonarQube Coverage) | Baseline | Final | Why it matters | Decision |
+|---|---|---|---|---|
+| `AcademicHistoryApiService` | 9.8 % (lines 12.8 %: 41 of 47 uncovered; 0 of 14 conditions covered) | 100 % (all 47 lines and 14 conditions) | It feeds the academic history used by the profile and therefore by the matching | Improvement 2: unit tests in PR #170 (#127) |
+| `Student` | 55.4 % (lines 65.3 %: 26 of 75 uncovered; conditions 43.8 %: 36 of 64 uncovered) | 55.4 % (unchanged) | Field validation of every student (`Student::validateFields`, CCN 12) | Not changed in Sprint 3; candidate for the next quality iteration |
+| `CompetencyCatalogueService` | 36.4 % (14 of 22 lines uncovered; no conditions) | 36.4 % (unchanged) | Catalogue of the six competency areas | Low risk: read-only data loaded by migration |
+
+The core of Sprint 3 (group sizes, matcher, constraints, explanation, generations, including the generation with constraints of #165) is above 95 %, so no extra tests are needed there.
+
+## 4. Cyclomatic complexity (brief §9.2)
+
+**Methods with the highest cyclomatic complexity (lizard, baseline):**
+
+| CCN | Lines | Method |
+|---|---|---|
+| 17 | 53 | `ConstraintSet::of` |
+| 12 | 32 | `Student::validateFields` |
+| 11 | 54 | `GroupMatcher::improve` |
+| 10 | 40 | `GroupExplainer::groupText` |
+| 10 | 39 | `AcademicHistoryService::evidenceGradesFor` |
+
+**Methods with the highest cyclomatic complexity (lizard, final):** `Student::validateFields` 12, `GroupMatcher::improve` 11, `AcademicHistoryService::evidenceGradesFor` 10, `GroupExplainer::groupText` 10, `GroupMatcher::place` 8, `ConstraintSet::isSatisfiedBy` 8. `ConstraintSet::of` now has 2.
+
+**Files with the highest cognitive complexity (SonarQube):**
+
+| File | Baseline | Final |
+|---|---|---|
+| `GroupMatcher` | 58 | 58 |
+| `ConstraintSet` | 52 | 44 |
+| `GroupExplainer` | 30 | 31 |
+| `Student` | 26 | 26 |
+| `AcademicHistoryService` | 17 | 17 |
+| `ProfileCalculator` | 15 | 15 |
+
+**Most complex method: `ConstraintSet.of`.** It turned the teacher's rules into a constraint set in a single method: it checked that every student in a rule is a participant, joined the "together" rules into blocks, rejected blocks larger than five students, added the "apart" pairs and rejected an "apart" rule between students of the same block. Each check added its own branches.
+
+- **Decision:** reduce it. Every rule must stay correct (ADR-0004 D3: constraints are never broken), and one long method with many branches is hard to review and change.
+- **Action:** Extract Method into small private methods, with no change in behaviour, in PR #161 (merged, #126). CCN after: **2** (largest extracted method: 6), and the cognitive complexity of `ConstraintSet` went from 52 to 44. Before and after: [improvements](improvements.md) *(PR #171)*.
+
+`GroupMatcher::improve` (CCN 11) is kept as it is: the swap local search is the heart of the algorithm, it is covered by tests and splitting it further would hide the loop that it implements.
+
+## 5. Code duplication (brief §9.3)
+
+Duplicated lines: **0.0 %**, with no duplicated blocks. The Sprint 3 code reuses the profile of Sprint 2 (`MatchingCandidate.fromProfile`) instead of recalculating it, so no business logic is repeated. No action is needed.
+
+## 6. Maintainability findings (brief §9.4)
+
+SonarQube reported no maintainability issues in the baseline, and **no issues at all** in the final analysis. The relevant findings are the two reliability issues and the complexity of §4:
+
+| Finding | Why it matters | Decision | Action |
+|---|---|---|---|
+| `java:S2789` in `GroupAssignment.java:17` and `GroupPlan.java:17`: null check on an `Optional` (`warning`) | An `Optional` that is itself `null` hides a bug: the "no warning" case must be `Optional.empty()` | Real problem: fix | `Objects.requireNonNull` on `warning` and tests for the null case: fixed in PR #161 (#126); reliability rating C → **A** |
+| Cognitive complexity of `ConstraintSet` (52) and `ConstraintSet.of` (CCN 17) | Hard to review the method that guarantees the teacher's constraints | Reduce | Extract Method: PR #161 (#126); after: 44 and CCN 2 |
+| Cognitive complexity of `GroupMatcher` (58) | Highest in the project | Accept | It is the matching algorithm (ADR-0004 D1), split into scoring, seeding and local search, and its package `grouping.domain` has 98.4 % of its lines covered (Coverage 97.2 %) |
+
+## 7. Team-selected metric: reviewed pull requests (brief §9.5)
+
+**What it measures:** the percentage of merged pull requests approved by another team member before the merge, completed with three indicators of the quality of the review: time to the first review, reviews that found a problem and size of the pull request.
+
+**Why it is useful:** every change of StudyMatch reaches `main` through a reviewed pull request (brief §13). This metric checks that the process is really followed and whether the review is useful, not only present. It is a process compliance metric, and it also shows the participation of every member.
+
+| Sprint | Merged PRs | Approved by another member before merge | Median time to first review | Reviews that found a problem | Median size (lines +/-) | PRs > 400 lines |
+|---|---|---|---|---|---|---|
+| Sprint 1 | 16 | 16 (100 %) | 27.5 h | 0 (0 %) | 110 | 3 |
+| Sprint 2 | 24 | 24 (100 %) | 5.5 h | 1 (4 %) | 272 | 8 |
+| Sprint 3 | 17 | 17 (100 %) | 2.6 h | 3 (18 %) | 351 | 8 |
+| **Total** | **57** | **57 (100 %)** | **11.7 h** | **4 (7 %)** | **263** | **19** |
+
+*Data of 1 Dec 2026, 17:25 (merged PRs up to #160). Sprint by merge date.*
+
+**Interpretation:**
+
+- **Approved PRs: 100 %.** This is guaranteed by the protection rule of `main` (one approval required), so on its own it says little.
+- **Faster reviews:** the median time to the first review went from 27.5 h in Sprint 1 to 2.6 h in Sprint 3. Reviews no longer block the work for a day.
+- **More useful reviews:** in Sprint 1 no review found a problem; in Sprint 3, the reviews of 18 % of the PRs did (changes requested, inline comments or a written comment). For example, the review of #152 found that the demo dataset did not include the cold-start students required by #112, and they were added before the merge.
+- **Larger PRs:** the median size went from 110 to 351 lines, and 19 of 57 PRs are larger than the 400 lines of the team working rules. Larger PRs are harder to review well. This is the point to improve in a next iteration.
+
+**Method:** GitHub REST API. For each merged PR, `pulls/{n}/reviews`. "Reviewed" means an `APPROVED` review by someone other than the author, submitted before `merged_at`. Time to first review = first review by another member − `created_at`. "Found a problem" = at least one review by another member with state `CHANGES_REQUESTED`, with inline comments, or with a written comment (non-empty review body).
+
+## 8. Other quality evidence
+
+| Evidence | Brief | Document | Issue |
+|---|---|---|---|
+| Postman collection and integration tests | §7 | [`postman/`](../../postman/README.md) | #118 (PR #162) |
+| Newman run | §7 | [`postman/README.md`](../../postman/README.md) | #119 (PR #167) |
+| JMeter test plan | §8 | [`performance/`](../../performance/README.md) | #121 |
+| JMeter baseline vs. load analysis | §8 | [`performance/README.md`](../../performance/README.md) | #122 (PR #169) |
+| Improvement 1: maintainability (`ConstraintSet`) | §11 | [improvements](improvements.md) *(PR #171)* | #126 (PR #161) |
+| Improvement 2: test coverage of `AcademicHistoryApiService` | §11 | [improvements](improvements.md) *(PR #171)* | #127 (PR #170) |
+| OWASP ZAP scan | §12.1 | `security.md`, `zap-report.html` *(PR #168, changes requested)* | #128 |
+| Manual security-oriented API test | §12.2 | `security.md` and Postman security tests *(PR #168, changes requested)* | #129 |
+| SonarQube and JaCoCo guide | §9 | [sonarqube.md](sonarqube.md) | #124 (PR #158) |

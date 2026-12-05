@@ -13,6 +13,21 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      # .editorconfig asks for a final newline in every file (#166). Text files only (git grep -I skips
+      # binaries); Flyway migrations are excluded because changing them breaks their checksum.
+      - name: Every text file ends with a newline
+        working-directory: .
+        run: |
+          missing=$(git grep -I --name-only -e '' -- . ':(exclude,glob)backend/src/main/resources/db/migration/V*.sql' \
+            | while IFS= read -r f; do
+                if [ -n "$(tail -c1 "$f")" ]; then echo "$f"; fi
+              done)
+          if [ -n "$missing" ]; then
+            echo "Files without a final newline:"
+            echo "$missing" | while IFS= read -r f; do echo "::error file=$f::No final newline (.editorconfig, #166)"; echo "  $f"; done
+            exit 1
+          fi
+          echo "Every text file ends with a newline."
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
