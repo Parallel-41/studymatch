@@ -1,6 +1,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { StudentProfileData } from '../../api/types'
+import { ErrorState, LoadingState } from '../../components/AsyncState'
 
 type Props = {
   studentId: number
@@ -21,15 +22,13 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
   const [savedMessage, setSavedMessage] = useState<string | null>(null)
 
   useEffect(() => {
     let isCurrent = true
-    setLoading(true)
-    setError(null)
-    setSavedMessage(null)
-    setTouched({})
 
     void api.getSelfAssessment(studentId)
       .then((data) => {
@@ -39,7 +38,7 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
       })
       .catch((loadError: unknown) => {
         if (isCurrent) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load self-assessment.')
+          setLoadError(loadError)
         }
       })
       .finally(() => {
@@ -51,12 +50,12 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
     return () => {
       isCurrent = false
     }
-  }, [studentId])
+  }, [studentId, retryKey])
 
   const handleSliderChange = (code: string, value: number) => {
     setLevels((prev) => ({ ...prev, [code]: value }))
     setTouched((prev) => ({ ...prev, [code]: true }))
-    setError(null)
+    setFormError(null)
     setSavedMessage(null)
   }
 
@@ -71,12 +70,12 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
     }
 
     if (Object.keys(updatedLevels).length === 0) {
-      setError('Adjust at least one area before saving.')
+      setFormError('Adjust at least one area before saving.')
       return
     }
 
     setSaving(true)
-    setError(null)
+    setFormError(null)
     setSavedMessage(null)
 
     try {
@@ -88,14 +87,29 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
         onSaved(updatedProfile)
       }
     } catch (saveError: unknown) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to save self-assessment.')
+      setFormError(saveError instanceof Error ? saveError.message : 'Unable to save self-assessment.')
     } finally {
       setSaving(false)
     }
   }
 
   if (loading) {
-    return <p role="status">Loading self-assessment...</p>
+    return <LoadingState message="Loading self-assessment..." />
+  }
+
+  if (loadError) {
+    return (
+      <section className="student-form-panel" aria-label="Self-assessment">
+        <h3>Self-assessment</h3>
+        <ErrorState error={loadError} onRetry={() => {
+          setLoading(true)
+          setLoadError(null)
+          setTouched({})
+          setSavedMessage(null)
+          setRetryKey((key) => key + 1)
+        }} />
+      </section>
+    )
   }
 
   return (
@@ -136,9 +150,9 @@ export function SelfAssessmentForm({ studentId, onSaved }: Props) {
           })}
         </div>
 
-        {error ? (
+        {formError ? (
           <div className="error-box" role="alert" style={{ marginTop: '14px' }}>
-            {error}
+            {formError}
           </div>
         ) : null}
 
