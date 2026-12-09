@@ -1,6 +1,6 @@
 # Postman integration tests
 
-The five minimum tests of brief §7.1, against the running backend.
+The five minimum tests of brief §7.1 and the manual security tests of brief §12.2, against the running backend.
 
 | Folder | What it checks |
 |---|---|
@@ -9,6 +9,7 @@ The five minimum tests of brief §7.1, against the running backend.
 | Test 3 — persistence | create a student → read it back → same data; same number again → 409 |
 | Test 4 — complete workflow | student → grade → history → profile → context → participants → generation → read groups |
 | Test 5 — group generation | 10 students → 2 groups of 5, every student once, read later unchanged, in the history, same seed → same groups, 3 students → 422 |
+| Security — manual API tests (brief §12.2) | unknown student → 404 without stack trace; SQLi/XSS string stored literally → 201; oversized context name (> 120 chars) → 400 |
 | Academic structure (v1.1, #175) | demo teachers listed; create a programme (201), same code again (409); create a course unit with a teacher (201), edit it (200), semester 3 (400), unknown unit (404); set and read its competency weights (200), weight 1.5 (400); rename an area (code unchanged), create and delete a competency (201, 204), delete a weighted competency (409). Codes are new on every run |
 
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
@@ -38,10 +39,10 @@ Expected end of the output (timings vary):
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
-│                requests │                40 │                0 │
-│            test-scripts │                76 │                0 │
+│                requests │                43 │                0 │
+│            test-scripts │                82 │                0 │
 │      prerequest-scripts │                 6 │                0 │
-│              assertions │                89 │                0 │
+│              assertions │                97 │                0 │
 └─────────────────────────┴───────────────────┴──────────────────┘
 ```
 
