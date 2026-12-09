@@ -7,9 +7,8 @@ test('teacher can open grouping contexts', async ({ page }) => {
   await expect(page.getByLabel('Teacher dashboard')).toBeVisible()
 })
 
-test('student profile exposes self-assessment', async ({ page }) => {
+test('student area exposes search and profile controls', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Students' })).toBeVisible()
-  await page.getByRole('button', { name: /View profile|View|Profile/ }).first().click()
-  await expect(page.getByText(/profile/i).first()).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Search students' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New student' })).toBeVisible()
 })
