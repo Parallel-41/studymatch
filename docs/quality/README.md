@@ -2,7 +2,7 @@
 
 Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), with the interpretation of each value and links to the other quality evidence (Postman, JMeter, improvements and security).
 
-> **Baseline and final values.** The baseline is the analysis of **29 Nov 2026** (before the code freeze). The final values are the analysis of the frozen `main` at **`1aa5be5`** (3 Dec 2026), which includes everything merged until the freeze plus #165 (constraints wired into generation), the agreed exception to the freeze. The team-selected metric (§7) still uses the data of 1 Dec and is recalculated at the release (#134).
+> **Baseline and final values.** The baseline is the analysis of **29 Nov 2026** (before the code freeze). The final values are the analysis of the frozen `main` at **`1aa5be5`** (3 Dec 2026), which includes everything merged until the freeze plus #165 (constraints wired into generation), the agreed exception to the freeze. The team-selected metric (§7) was recalculated for the release (#134) on 5 Dec, with every merged pull request.
 
 ## 1. Summary (brief §10)
 
@@ -13,7 +13,7 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 | Cyclomatic complexity (lizard) | 527 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` with 12, **no method above 15** | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; after the refactoring in PR #161 (#126) it has 2. The total grew with the Sprint 3 code (constraints API, generation with constraints). All complexity values in this row come from lizard. See §4. |
 | Duplicated lines | 0.0 % (0 duplicated blocks) | **0.0 %** (0 duplicated blocks) | No duplicated business logic was found. Nothing to refactor. See §5. |
 | Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | **0 issues**; maintainability, reliability and security rated **A**; 0 security hotspots; quality gate passed | No maintainability issues. The two reliability issues were real (a null check on an `Optional`); they were fixed in PR #161 (#126) and reliability went from C to A. See §6. |
-| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge; median time to first review 27.5 h → 2.6 h from Sprint 1 to Sprint 3; reviews that found a problem 0 % → 18 % (data of 1 Dec) | recalculated at the release (#134) | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they became faster and started catching real defects. PRs also grew, and 19 of 57 are larger than 400 lines. See §7. |
+| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge (data of 1 Dec) | **76 of 76** (100 %), every PR merged by 5 Dec; median time to first review 27.5 h → 5.5 h → 17.6 h (Sprints 1–3); reviews that found a problem 0 % → 4 % → 22 % | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they started catching real defects, but in the last week of Sprint 3 the first review got slower because many PRs waited for the same reviewer. 23 of 76 PRs are larger than 400 lines. See §7. |
 
 ## 2. How the values were measured
 
@@ -107,19 +107,19 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 |---|---|---|---|---|---|---|
 | Sprint 1 | 16 | 16 (100 %) | 27.5 h | 0 (0 %) | 110 | 3 |
 | Sprint 2 | 24 | 24 (100 %) | 5.5 h | 1 (4 %) | 272 | 8 |
-| Sprint 3 | 17 | 17 (100 %) | 2.6 h | 3 (18 %) | 351 | 8 |
-| **Total** | **57** | **57 (100 %)** | **11.7 h** | **4 (7 %)** | **263** | **19** |
+| Sprint 3 | 36 | 36 (100 %) | 17.6 h | 8 (22 %) | 264 | 12 |
+| **Total** | **76** | **76 (100 %)** | **20.7 h** | **9 (12 %)** | **196** | **23** |
 
-*Data of 1 Dec 2026, 17:25 (merged PRs up to #160). Sprint by merge date.*
+*Data of 5 Dec 2026, recalculated for the release (#134): every pull request merged into `main` by 5 Dec, 18:01 (the last ones #202 and #168). Sprint by merge date. Produced by [`scripts/pr-review-metric.py`](../../scripts/pr-review-metric.py), so anyone can repeat it. The first calculation (1 Dec, 57 PRs up to #160) gave the same values for Sprints 1 and 2.*
 
 **Interpretation:**
 
-- **Approved PRs: 100 %.** This is guaranteed by the protection rule of `main` (one approval required), so on its own it says little.
-- **Faster reviews:** the median time to the first review went from 27.5 h in Sprint 1 to 2.6 h in Sprint 3. Reviews no longer block the work for a day.
-- **More useful reviews:** in Sprint 1 no review found a problem; in Sprint 3, the reviews of 18 % of the PRs did (changes requested, inline comments or a written comment). For example, the review of #152 found that the demo dataset did not include the cold-start students required by #112, and they were added before the merge.
-- **Larger PRs:** the median size went from 110 to 351 lines, and 19 of 57 PRs are larger than the 400 lines of the team working rules. Larger PRs are harder to review well. This is the point to improve in a next iteration.
+- **Approved PRs: 100 %.** All 76 pull requests were approved by another member before the merge. The protection rule of `main` (one approval) guarantees it, so on its own it says little; the other columns say how the reviews were done.
+- **More useful reviews:** in Sprint 1 no review found a problem; in Sprint 3 the reviews of 8 of 36 PRs (22 %) did (changes requested, inline comments or a written comment). For example, the review of #152 found that the demo dataset did not include the cold-start students required by #112, and the review of #168 found that `security.md` was cut off and that the Postman collection had been reformatted; both were fixed before the merge.
+- **Slower first review in Sprint 3:** the median went from 27.5 h (Sprint 1) to 5.5 h (Sprint 2) and back up to 17.6 h. On 1 Dec, with only the first part of the sprint, it was 2.6 h. Two causes: some PRs were opened long before they could be reviewed (#85 waited for the Sprint 2 form, about 14 days), and in the last week many documentation PRs (#163, #164, #167, #171) waited for the same reviewer. Spreading the reviews of the last week over more members is the first point to improve.
+- **Larger PRs:** the median size stayed between 110 and 272 lines, but 23 of 76 PRs are larger than the 400 lines of the team working rules. For v1.1 the team splits large changes into stacked PRs (for example #197–#199 and #200–#201) so that each one stays reviewable.
 
-**Method:** GitHub REST API. For each merged PR, `pulls/{n}/reviews`. "Reviewed" means an `APPROVED` review by someone other than the author, submitted before `merged_at`. Time to first review = first review by another member − `created_at`. "Found a problem" = at least one review by another member with state `CHANGES_REQUESTED`, with inline comments, or with a written comment (non-empty review body).
+**Method:** GitHub REST API, in [`scripts/pr-review-metric.py`](../../scripts/pr-review-metric.py). For each merged PR, `pulls/{n}/reviews`. "Reviewed" means an `APPROVED` review by someone other than the author, submitted before `merged_at`. Time to first review = first review by another member − the moment the PR was opened for review (`created_at`, or the last "ready for review" before that review when it started as a draft). "Found a problem" = at least one review by another member with state `CHANGES_REQUESTED`, with inline comments, or a comment review with a written body (an approval with a note does not count).
 
 ## 8. Other quality evidence
 

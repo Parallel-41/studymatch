@@ -214,4 +214,22 @@ class GroupExplainerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("student 5");
     }
+
+    // PIT (#209): with a tie, the first area in the scorer's order is named; the boundary mutants survived.
+    @ParameterizedTest(name = "PROG {0}, DB {1}, WEB {2}")
+    @CsvSource(delimiter = '|', value = {
+            "80 | 80 | 40 | Best area: Programming 80; weakest: Web 40.",
+            "80 | 40 | 40 | Best area: Programming 80; weakest: Databases 40."
+    })
+    void aTieNamesTheFirstAreaInTheScorerOrder(double prog, double db, double web, String expected) {
+        GroupExplainer threeAreas = new GroupExplainer(new GroupScorer(List.of("PROG", "DB", "WEB")),
+                Map.of("PROG", "Programming", "DB", "Databases", "WEB", "Web"));
+        GroupAssignment single = new GroupAssignment(
+                List.of(new MatchedGroup(1, List.of(1L), 0)), 0, 7, Optional.empty());
+
+        GroupExplanation group = threeAreas.explain(single,
+                List.of(new MatchingCandidate(1, Map.of("PROG", prog, "DB", db, "WEB", web)))).get(0);
+
+        assertThat(group.text()).contains(expected);
+    }
 }
