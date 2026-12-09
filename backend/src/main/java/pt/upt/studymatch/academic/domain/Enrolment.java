@@ -16,11 +16,16 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.dao.DataIntegrityViolationException;
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
 import pt.upt.studymatch.common.domain.Grade;
 import pt.upt.studymatch.student.domain.Student;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Entity
@@ -31,7 +36,6 @@ import java.util.Optional;
         columnNames = {"student_id", "course_unit_id", "academic_year"}
     )
 )
-// Representa uma inscrição numa unidade curricular.
 public class Enrolment {
 
     @Id
@@ -56,6 +60,9 @@ public class Enrolment {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EnrolmentStatus status;
+
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
 
     @OneToMany(
         mappedBy = "enrolment",
@@ -100,21 +107,92 @@ public class Enrolment {
         return status;
     }
 
+    public Instant getWithdrawnAt() {
+        return withdrawnAt;
+    }
+
     public List<Attempt> getAttempts() {
         return attempts;
     }
 
     public void addAttempt(Attempt attempt) {
         if (attempt == null) {
-            throw new IllegalArgumentException("A tentativa não pode ser null.");
+            throw new IllegalArgumentException("Attempt must not be null.");
         }
-
+        ensureActive();
+        if (attempt.getSeason() == AssessmentSeason.MELHORIA && status != EnrolmentStatus.PASSED) {
+            throw new IllegalArgumentException("Improvement attempt (MELHORIA) is only allowed on a passed enrolment.");
+        }
         attempts.add(attempt);
         attempt.setEnrolment(this);
+        recalculateStatus();
     }
 
-    /** Returns the highest passing grade across all attempts, if one exists. */
+    public Attempt updateAttempt(Long attemptId, AssessmentSeason season, Grade grade, LocalDate date) {
+        ensureActive();
+        Attempt target = findAttempt(attemptId);
+        boolean duplicateSeason = attempts.stream()
+            .anyMatch(a -> !Objects.equals(a.getId(), attemptId) && a.getSeason() == season);
+        if (duplicateSeason) {
+            throw new DataIntegrityViolationException("An attempt for this season already exists.");
+        }
+        if (season == AssessmentSeason.MELHORIA) {
+            boolean passedElsewhere = attempts.stream()
+                .filter(a -> !Objects.equals(a.getId(), attemptId))
+                .anyMatch(a -> a.getGrade() != null && a.getGrade().isPassing());
+            if (!passedElsewhere) {
+                throw new IllegalArgumentException("Improvement attempt (MELHORIA) is only allowed on a passed enrolment.");
+            }
+        }
+        target.update(season, grade, date);
+        recalculateStatus();
+        return target;
+    }
+
+    public void removeAttempt(Long attemptId) {
+        ensureActive();
+        Attempt target = findAttempt(attemptId);
+        attempts.remove(target);
+        recalculateStatus();
+    }
+
+    public void withdraw(Instant when) {
+        if (status == EnrolmentStatus.WITHDRAWN) {
+            throw new IllegalArgumentException("Enrolment is already withdrawn.");
+        }
+        this.status = EnrolmentStatus.WITHDRAWN;
+        this.withdrawnAt = Objects.requireNonNull(when, "when");
+    }
+
+    public void recalculateStatus() {
+        if (status == EnrolmentStatus.WITHDRAWN) {
+            return;
+        }
+        boolean hasPassing = false;
+        boolean hasGraded = false;
+        for (Attempt attempt : attempts) {
+            if (attempt != null && attempt.getGrade() != null) {
+                hasGraded = true;
+                if (attempt.getGrade().isPassing()) {
+                    hasPassing = true;
+                    break;
+                }
+            }
+        }
+        if (hasPassing) {
+            this.status = EnrolmentStatus.PASSED;
+        } else if (hasGraded) {
+            this.status = EnrolmentStatus.FAILED;
+        } else {
+            this.status = EnrolmentStatus.ENROLLED;
+        }
+    }
+
+    /** Returns the highest passing grade across all attempts, if one exists and the enrolment is active. */
     public Optional<Grade> bestPassingGrade() {
+        if (status == EnrolmentStatus.WITHDRAWN) {
+            return Optional.empty();
+        }
         Grade bestGrade = null;
 
         for (Attempt attempt : attempts) {
@@ -130,5 +208,18 @@ public class Enrolment {
         }
 
         return Optional.ofNullable(bestGrade);
+    }
+
+    private Attempt findAttempt(Long attemptId) {
+        return attempts.stream()
+            .filter(a -> Objects.equals(a.getId(), attemptId))
+            .findFirst()
+            .orElseThrow(() -> new AttemptNotFoundException(attemptId));
+    }
+
+    private void ensureActive() {
+        if (status == EnrolmentStatus.WITHDRAWN) {
+            throw new IllegalArgumentException("Cannot modify attempts on a withdrawn enrolment.");
+        }
     }
 }

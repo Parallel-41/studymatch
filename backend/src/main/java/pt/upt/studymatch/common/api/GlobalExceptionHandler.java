@@ -1,6 +1,8 @@
 
 package pt.upt.studymatch.common.api;
 
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
+import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
+import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
@@ -86,12 +90,16 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-        StudentNotFoundException.class,
-        CompetencyNotFoundException.class,
-        GroupingContextNotFoundException.class,
-        GroupingConstraintNotFoundException.class,
-        GroupGenerationNotFoundException.class
-    })
+    StudentNotFoundException.class,
+        EnrolmentNotFoundException.class,
+        AttemptNotFoundException.class,
+    EnrolmentNotFoundException.class,
+    AttemptNotFoundException.class,
+    CompetencyNotFoundException.class,
+    GroupingContextNotFoundException.class,
+    GroupingConstraintNotFoundException.class,
+    GroupGenerationNotFoundException.class
+})
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
         WebRequest request
