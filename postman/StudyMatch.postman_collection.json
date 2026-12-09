@@ -685,6 +685,81 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Quizzes — self-assessment",
+      "item": [
+        {
+          "name": "List quizzes",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const quizzes = pm.response.json();",
+                "pm.test('seeded quizzes are returned', () => pm.expect(quizzes.length).to.be.at.least(1));",
+                "pm.test('quiz contract includes questions and options', () => quizzes.forEach(q => pm.expect(q).to.include.keys('id', 'title', 'areaCode', 'questions')));",
+                "pm.collectionVariables.set('quizId', quizzes[0].id);",
+                "pm.collectionVariables.set('quizAnswers', JSON.stringify(Object.fromEntries(quizzes[0].questions.map(q => [q.id, q.options[0].id]))));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Read quiz",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes/{{quizId}}" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const quiz = pm.response.json();",
+                "pm.test('requested quiz is returned', () => pm.expect(quiz.id).to.eql(Number(pm.collectionVariables.get('quizId'))));",
+                "pm.test('every question has options', () => quiz.questions.forEach(q => pm.expect(q.options.length).to.be.at.least(1)));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Submit quiz attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/{{studentId}}/quiz-attempts",
+            "body": { "mode": "raw", "raw": "{ \"answers\": {{quizAnswers}} }" }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const result = pm.response.json();",
+                "pm.test('attempt returns a valid score', () => { pm.expect(result.score).to.be.within(0, 100); pm.expect(result.correctAnswers).to.be.at.most(result.totalQuestions); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Read quiz scores",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/quiz-scores" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const scores = pm.response.json();",
+                "pm.test('latest attempt is included', () => pm.expect(scores.length).to.be.at.least(1));",
+                "pm.test('scores expose quiz and area', () => scores.forEach(s => pm.expect(s).to.include.keys('quizId', 'quizTitle', 'areaCode', 'score', 'attemptedAt')));"
+              ]
+            }
+          }]
+        }
+      ]
     }
   ],
   "variable": [
