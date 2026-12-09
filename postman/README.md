@@ -40,10 +40,10 @@ Expected end of the output (timings vary):
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
-│                requests │                               43 │
-│            test-scripts │                               82 │
-│      prerequest-scripts │                                 5 │
-│              assertions │                               99 │
+│                requests │                43 │                0 │
+│            test-scripts │                82 │                0 │
+│      prerequest-scripts │                 5 │                0 │
+│              assertions │                99 │                0 │
 └─────────────────────────┴───────────────────┴──────────────────┘
 ```
 
