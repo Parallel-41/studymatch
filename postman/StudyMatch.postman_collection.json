@@ -594,6 +594,97 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Security — manual API tests (brief §12.2)",
+      "item": [
+        {
+          "name": "1 - Changed identifier (non-existent student -> 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('clean error message without stack trace', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.eql('Student with id 999999 not found');",
+                  "    pm.expect(pm.response.text()).to.not.include('Exception');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 - Potentially malicious text (SQLi & XSS payload -> stored safely)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Test ' OR 1=1 -- <script>alert(1)</script>\",\"description\":\"SQL and XSS probe\"}"
+            },
+            "url": "{{baseUrl}}/api/grouping-contexts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('payload treated as literal text without SQL error', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.name).to.eql(\"Test ' OR 1=1 -- <script>alert(1)</script>\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 - Oversized input (name > 120 chars -> 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"description\":\"Oversized name\"}"
+            },
+            "url": "{{baseUrl}}/api/grouping-contexts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('validation rejects name over 120 characters', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('name must not exceed 120 characters');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
