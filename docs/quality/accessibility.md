@@ -20,9 +20,9 @@ ISO/IEC 25010 lists accessibility as part of usability: the product can be used 
 
 | Violation | Where | State |
 |---|---|---|
-| `region`: the top bar shown on small screens (logo and menu button) is outside every landmark | App shell, #180 (PR #201) | #225. The tests exclude only that bar until it is fixed; remove the exclusion then |
+| `region`: the top bar shown on small screens (logo and menu button) was outside every landmark | App shell, #180 (PR #201) | #225, fixed in #201 (5c0180d: the bar is a `<header>`); the axe tests check the whole shell |
 
-No other violation was found in the shell, the landing page or the base components.
+With that fix there are no violations in the shell, the landing page or the base components.
 
 ## Limits
 

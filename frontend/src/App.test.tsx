@@ -101,15 +101,6 @@ describe('App shell and navigation', () => {
   })
 })
 
-/**
- * The whole page except the mobile top bar, a known violation of `region` (#225). Remove the exclusion when
- * #225 is fixed, so the bar is checked too.
- */
-function shellWithoutTopBar() {
-  const topBar = screen.getByRole('button', { name: /menu/ }).parentElement as HTMLElement
-  return { include: [document.body], exclude: [topBar] }
-}
-
 describe('App shell accessibility (axe, #211)', () => {
   beforeEach(() => {
     vi.spyOn(api, 'health').mockResolvedValue({ status: 'UP', service: 'studymatch-backend', timestamp: '' })
@@ -132,7 +123,7 @@ describe('App shell accessibility (axe, #211)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: new RegExp(title) })).toBeInTheDocument()
     await screen.findByText('API up')
 
-    await expectNoA11yViolations(shellWithoutTopBar())
+    await expectNoA11yViolations(document.body)
   })
 
   it('has no axe violations with the menu open on small screens', async () => {
@@ -142,6 +133,6 @@ describe('App shell accessibility (axe, #211)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Abrir o menu' }))
 
-    await expectNoA11yViolations(shellWithoutTopBar())
+    await expectNoA11yViolations(document.body)
   })
 })
