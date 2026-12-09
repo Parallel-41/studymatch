@@ -28,7 +28,10 @@
       "item": [
         {
           "name": "Health check",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
           "event": [
             {
               "listen": "test",
@@ -44,7 +47,10 @@
         },
         {
           "name": "List students",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/students" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students"
+          },
           "event": [
             {
               "listen": "test",
@@ -73,7 +79,12 @@
           "name": "Create student without name → 400",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students",
             "body": {
               "mode": "raw",
@@ -97,9 +108,17 @@
           "name": "Malformed JSON → 400",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students",
-            "body": { "mode": "raw", "raw": "{ \"number\": \"PM-BROKEN\", " }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"number\": \"PM-BROKEN\", "
+            }
           },
           "event": [
             {
@@ -116,13 +135,18 @@
         },
         {
           "name": "Unknown student → 404",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/999999999" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/999999999"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
               }
             }
           ]
@@ -131,7 +155,12 @@
           "name": "Grade above 20 → 400",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students/{{firstSeededStudentId}}/attempts",
             "body": {
               "mode": "raw",
@@ -143,14 +172,18 @@
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.collectionVariables.set('firstSeededStudentId', JSON.parse(pm.collectionVariables.get('seededStudentIds'))[0]);"]
+                "exec": [
+                  "pm.collectionVariables.set('firstSeededStudentId', JSON.parse(pm.collectionVariables.get('seededStudentIds'))[0]);"
+                ]
               }
             },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
               }
             }
           ]
@@ -159,16 +192,26 @@
           "name": "Generation for unknown context → 404",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/999999999/generations",
-            "body": { "mode": "raw", "raw": "{ \"seed\": 1 }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"seed\": 1 }"
+            }
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
               }
             }
           ]
@@ -182,7 +225,12 @@
           "name": "Create student",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students",
             "body": {
               "mode": "raw",
@@ -194,7 +242,10 @@
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
-                "exec": ["// Unique per run, so the collection can be repeated on the same database.", "pm.collectionVariables.set('studentNumber', 'PM-' + Date.now());"]
+                "exec": [
+                  "// Unique per run, so the collection can be repeated on the same database.",
+                  "pm.collectionVariables.set('studentNumber', 'PM-' + Date.now());"
+                ]
               }
             },
             {
@@ -213,7 +264,10 @@
         },
         {
           "name": "Read the student back",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{studentId}}"
+          },
           "event": [
             {
               "listen": "test",
@@ -239,7 +293,12 @@
           "name": "Same number again → 409",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students",
             "body": {
               "mode": "raw",
@@ -251,7 +310,9 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 409, the first one was persisted', () => pm.response.to.have.status(409));"]
+                "exec": [
+                  "pm.test('status 409, the first one was persisted', () => pm.response.to.have.status(409));"
+                ]
               }
             }
           ]
@@ -265,7 +326,12 @@
           "name": "Add a grade to the student",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/students/{{studentId}}/attempts",
             "body": {
               "mode": "raw",
@@ -277,14 +343,19 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 204));"]
+                "exec": [
+                  "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 204));"
+                ]
               }
             }
           ]
         },
         {
           "name": "History shows the grade",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/history" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/history"
+          },
           "event": [
             {
               "listen": "test",
@@ -305,7 +376,10 @@
         },
         {
           "name": "Profile is computed from the grade",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/profile" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/profile"
+          },
           "event": [
             {
               "listen": "test",
@@ -328,9 +402,17 @@
           "name": "Create grouping context",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts",
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman run {{studentNumber}}\",\n  \"description\": \"Created by the Postman collection\"\n}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman run {{studentNumber}}\",\n  \"description\": \"Created by the Postman collection\"\n}"
+            }
           },
           "event": [
             {
@@ -351,9 +433,17 @@
           "name": "Set participants",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{participantIds}} }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentIds\": {{participantIds}} }"
+            }
           },
           "event": [
             {
@@ -383,9 +473,17 @@
           "name": "Generate groups",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-            "body": { "mode": "raw", "raw": "{ \"seed\": 42 }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"seed\": 42 }"
+            }
           },
           "event": [
             {
@@ -408,7 +506,10 @@
         },
         {
           "name": "Read the groups",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{workflowGenerationId}}" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{workflowGenerationId}}"
+          },
           "event": [
             {
               "listen": "test",
@@ -435,9 +536,17 @@
           "name": "Use 10 participants",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{participantIds}} }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentIds\": {{participantIds}} }"
+            }
           },
           "event": [
             {
@@ -469,9 +578,17 @@
           "name": "Generate groups succeeds",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-            "body": { "mode": "raw", "raw": "{ \"seed\": 2026 }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"seed\": 2026 }"
+            }
           },
           "event": [
             {
@@ -507,7 +624,10 @@
         },
         {
           "name": "Read the generation later",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{generationId}}" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations/{{generationId}}"
+          },
           "event": [
             {
               "listen": "test",
@@ -523,7 +643,10 @@
         },
         {
           "name": "History lists the generation",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations"
+          },
           "event": [
             {
               "listen": "test",
@@ -546,9 +669,17 @@
           "name": "Same seed → same groups",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
-            "body": { "mode": "raw", "raw": "{ \"seed\": 2026 }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"seed\": 2026 }"
+            }
           },
           "event": [
             {
@@ -568,9 +699,17 @@
           "name": "Fewer than 4 students → 422",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
-            "body": { "mode": "raw", "raw": "{ \"studentIds\": {{seededStudentIds}} }" }
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentIds\": {{seededStudentIds}} }"
+            }
           },
           "event": [
             {
@@ -1122,9 +1261,17 @@
           "name": "Sign in as a demo teacher",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/login",
-            "body": { "mode": "raw", "raw": "{\"email\": \"teacher1@upt.pt\", \"password\": \"studymatch\"}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"teacher1@upt.pt\", \"password\": \"studymatch\"}"
+            }
           },
           "event": [
             {
@@ -1152,7 +1299,12 @@
           "name": "Who am I",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/me"
           },
           "event": [
@@ -1172,9 +1324,17 @@
           "name": "Unknown e-mail → 401",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/login",
-            "body": { "mode": "raw", "raw": "{\"email\": \"nobody@upt.pt\", \"password\": \"studymatch\"}" }
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"nobody@upt.pt\", \"password\": \"studymatch\"}"
+            }
           },
           "event": [
             {
@@ -1193,7 +1353,12 @@
           "name": "Sign out",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/logout"
           },
           "event": [
@@ -1201,7 +1366,9 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"]
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
               }
             }
           ]
@@ -1210,7 +1377,12 @@
           "name": "Token after sign-out → 401",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/me"
           },
           "event": [
@@ -1220,6 +1392,120 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.include.all.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Grouping Lifecycle & Eligible Students (#174)",
+      "item": [
+        {
+          "name": "List eligible students for context",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/eligible-students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns array of eligible students', () => {",
+                  "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body[0]).to.include.all.keys('id', 'number', 'name', 'email', 'coldStart', 'selected');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark context READY",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/ready"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status is READY', () => pm.expect(pm.response.json().status).to.eql('READY'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit participants while READY -> 409",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"studentIds\": {{participantIds}}}"
+            },
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.include.all.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen READY context to DRAFT",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/reopen"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status is DRAFT', () => pm.expect(pm.response.json().status).to.eql('DRAFT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close DRAFT context -> 409",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/close"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
                   "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.include.all.keys('timestamp', 'status', 'error', 'message', 'path'));"
                 ]
               }
@@ -1266,16 +1552,49 @@
       "key": "courseUnitId",
       "value": ""
     },
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "seededStudentIds", "value": "" },
-    { "key": "firstSeededStudentId", "value": "" },
-    { "key": "studentNumber", "value": "" },
-    { "key": "studentId", "value": "" },
-    { "key": "contextId", "value": "" },
-    { "key": "participantIds", "value": "" },
-    { "key": "workflowGenerationId", "value": "" },
-    { "key": "generationId", "value": "" },
-    { "key": "generationBody", "value": "" },
-    { "key": "authToken", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "seededStudentIds",
+      "value": ""
+    },
+    {
+      "key": "firstSeededStudentId",
+      "value": ""
+    },
+    {
+      "key": "studentNumber",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "contextId",
+      "value": ""
+    },
+    {
+      "key": "participantIds",
+      "value": ""
+    },
+    {
+      "key": "workflowGenerationId",
+      "value": ""
+    },
+    {
+      "key": "generationId",
+      "value": ""
+    },
+    {
+      "key": "generationBody",
+      "value": ""
+    },
+    {
+      "key": "authToken",
+      "value": ""
+    }
   ]
 }
