@@ -59,6 +59,19 @@ flowchart LR
 3. Features talk to each other only through application services, never through another feature's repositories. For example, *grouping* asks *profile* for competency levels.
 4. Entities never leave the backend: the API returns DTO records, so the database schema can change without breaking the frontend.
 
+### Checked rules (ArchUnit, #208)
+
+`backend/src/test/java/pt/upt/studymatch/ArchitectureTest.java` checks the rules above on the production classes in every `./mvnw verify`. A dependency in the wrong direction fails the build instead of waiting for a review.
+
+| Rule (test name) | Why | State on `main` |
+|---|---|---|
+| `domain_does_not_depend_on_outer_layers`: `..domain..` does not depend on `..api..`, `..application..` or `..infrastructure..` | Rule 1. The domain stays pure Java and can be tested without Spring or the database. | Frozen, 1 known violation: #212 |
+| `api_does_not_use_repositories`: `..api..` does not use a Spring Data `Repository` or anything in `..infrastructure..` | Rule 2. Use-case logic and transactions stay in the application services. | Passes |
+| `controllers_only_in_api`: classes annotated with `@Controller`/`@RestController` or `@ControllerAdvice` live in `..api..` | The api layer is the only entry point over HTTP, so security and error handling have one place to look. | Passes |
+| `no_cycles_between_features`: no package cycles between `student`, `academic`, `competency`, `profile`, `grouping` and `auth` | Rule 3. A feature can change without changing the features that use it. `common` is shared by every feature and is left out. | Frozen, 1 known cycle (`academic` ↔ `student`): #213 |
+
+**Frozen rules.** A rule that fails today is not deleted. `FreezingArchRule` keeps its known violations in `backend/src/test/resources/archunit_store`, so the build fails only on new violations. When #212 or #213 is fixed, ArchUnit removes the violation from the store on the next run; commit that change. `archunit.properties` forbids creating a new store, so a missing or renamed store fails the build instead of silently accepting everything.
+
 ## Frontend ↔ backend communication
 
 - REST over HTTP with JSON, under the `/api` prefix (e.g. `GET /api/health`, `GET /api/students`, `GET /api/students/{id}`).
