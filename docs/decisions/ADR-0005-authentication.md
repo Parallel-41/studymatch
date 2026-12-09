@@ -33,6 +33,14 @@ Forces:
 - **Brute force:** after **5 wrong passwords in a row** the account is locked for **5 minutes**; while locked even the right password is refused, and a successful sign-in resets the counter. When the e-mail does not exist the service still checks the password against a fixed BCrypt hash, so the response time does not reveal which e-mails exist.
 - **The switch:** `AuthFilter` (a `OncePerRequestFilter` on `/api/*`) answers `401` for every request without a valid token except `GET /api/health`, `POST /api/auth/login` and `OPTIONS`. It is registered only when `studymatch.security.enabled=true`. In #172 the switch is **off** in `application.yml`, so nothing that exists today changes. #173 turns it on in the same pull request that adds the role rules and the token to the Postman collection, the JMeter plan and the integration tests.
 - **Current user:** with the switch on, the filter keeps the user in the request; `CurrentUser.from(request)` gives it to the controllers (#173).
+- **Access per role (#173):** after the token, the same filter checks `AccessRules` and answers `403` (`ApiError`) when the role may not do the request. One table in one class, so it is read and tested in one place (`AccessRulesTest`); anything not in it is refused for TEACHER and STUDENT, so a new endpoint needs its rule before those roles can use it.
+
+  | Role | May |
+  |---|---|
+  | ADMIN | everything |
+  | TEACHER | read students, their trajectories and profiles; read the catalogue (course units, competencies, programmes, teachers); work on grouping contexts (owning a context is checked by #174) |
+  | STUDENT | read their own student record, trajectory, profile, explanations and self-assessment; answer their own self-assessment; read the catalogue |
+  | every role | `/api/auth/me`, `/api/auth/logout` |
 - **Demo accounts** (V13, password `studymatch`): `admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt` and one student account per student that exists at that migration, with the student's e-mail. They are for development and the demo only.
 
 ## Justification
