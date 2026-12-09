@@ -686,6 +686,47 @@
         }
       ]
     }
+    ,
+    {
+      "name": "Trajectory & enrolments (v1.1, #176)",
+      "item": [
+        {
+          "name": "Create enrolment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/{{studentId}}/enrolments",
+            "body": { "mode": "raw", "raw": "{\"courseUnitCode\": \"BD\", \"academicYear\": \"2025/26\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 201', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('trajectoryEnrolmentId', String(pm.response.json().id));"] } }]
+        },
+        {
+          "name": "Add passing attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/enrolments/{{trajectoryEnrolmentId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\"season\": \"NORMAL\", \"grade\": 16, \"date\": \"2026-01-25\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 201', () => pm.response.to.have.status(201));"] } }]
+        },
+        {
+          "name": "Read trajectory",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/trajectory" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('completedEcts > 0', () => pm.expect(pm.response.json().summary.completedEcts).to.be.above(0));"] } }]
+        },
+        {
+          "name": "Withdraw enrolment",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/enrolments/{{trajectoryEnrolmentId}}/withdraw" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('WITHDRAWN', () => pm.expect(pm.response.json().status).to.eql('WITHDRAWN'));"] } }]
+        },
+        {
+          "name": "Delete enrolment",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/enrolments/{{trajectoryEnrolmentId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"] } }]
+        }
+      ]
+    }
   ],
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
@@ -697,6 +738,7 @@
     { "key": "participantIds", "value": "" },
     { "key": "workflowGenerationId", "value": "" },
     { "key": "generationId", "value": "" },
-    { "key": "generationBody", "value": "" }
+    { "key": "generationBody", "value": "" },
+    { "key": "trajectoryEnrolmentId", "value": "" }
   ]
 }
