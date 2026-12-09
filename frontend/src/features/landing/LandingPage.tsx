@@ -1,7 +1,10 @@
 import { Link } from 'react-router'
-import { GraduationCap, MessageSquareText, Network, Users, Waypoints } from 'lucide-react'
+import { GraduationCap, LogIn, MessageSquareText, Network, Users, Waypoints } from 'lucide-react'
+import type { Role } from '../../api/session'
+import { PAGE_ROLES } from '../../app/navigation'
 import { PageHeader } from '../../components/ui'
 import { messages } from '../../i18n/messages'
+import { useAuth } from '../auth/useAuth'
 
 const STEP_ICONS = [GraduationCap, Waypoints, MessageSquareText]
 
@@ -9,23 +12,38 @@ const LINK_BASE =
   'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold no-underline transition-colors ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
-/** First page: what StudyMatch does and where to start. */
+const PRIMARY = `${LINK_BASE} bg-accent text-accent-ink hover:bg-accent-strong`
+
+/** First page: what StudyMatch does and where to start (sign in, or the pages of the signed-in role). */
 export function LandingPage() {
   const { landing } = messages
+  const auth = useAuth()
+  const role = auth.status === 'signedIn' ? auth.user.role : undefined
+  const canOpen = (roles: readonly Role[]) => role !== undefined && roles.includes(role)
 
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader kicker={landing.kicker} title={landing.title} subtitle={landing.subtitle} />
 
       <div className="mb-10 flex flex-wrap gap-3">
-        <Link to="/contextos" className={`${LINK_BASE} bg-accent text-accent-ink hover:bg-accent-strong`}>
-          <Network size={16} aria-hidden="true" />
-          {landing.openContexts}
-        </Link>
-        <Link to="/alunos" className={`${LINK_BASE} border border-line-strong bg-ink-800 text-fg hover:bg-ink-700`}>
-          <Users size={16} aria-hidden="true" />
-          {landing.openStudents}
-        </Link>
+        {auth.status === 'signedOut' && (
+          <Link to="/entrar" className={PRIMARY}>
+            <LogIn size={16} aria-hidden="true" />
+            {messages.auth.signIn}
+          </Link>
+        )}
+        {canOpen(PAGE_ROLES.contexts) && (
+          <Link to="/contextos" className={PRIMARY}>
+            <Network size={16} aria-hidden="true" />
+            {landing.openContexts}
+          </Link>
+        )}
+        {canOpen(PAGE_ROLES.students) && (
+          <Link to="/alunos" className={PRIMARY}>
+            <Users size={16} aria-hidden="true" />
+            {landing.openStudents}
+          </Link>
+        )}
       </div>
 
       <section aria-label={landing.stepsLabel}>
