@@ -57,6 +57,9 @@ export type ProfileArea = {
   confidence?: number
 }
 
+/** The six competency areas of the catalogue (ADR-0003). The API sends them as plain strings. */
+export type AreaCode = 'PROG' | 'DB' | 'WEB' | 'QUAL' | 'MATH' | 'SOFT'
+
 export type ProfileCompetency = {
   code: string
   name: string

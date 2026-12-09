@@ -1,6 +1,6 @@
 # Postman integration tests
 
-The five minimum tests of brief §7.1 and the manual security tests of brief §12.2, against the running backend.
+The five minimum tests of brief §7.1, the manual security tests of brief §12.2 and the sign-in checks of v1.1, against the running backend.
 
 | Folder | What it checks |
 |---|---|
@@ -11,6 +11,7 @@ The five minimum tests of brief §7.1 and the manual security tests of brief §1
 | Test 5 — group generation | 10 students → 2 groups of 5, every student once, read later unchanged, in the history, same seed → same groups, 3 students → 422 |
 | Security — manual API tests (brief §12.2) | unknown student → 404 without stack trace; SQLi/XSS string stored literally → 201; oversized context name (> 120 chars) → 400 |
 | Academic structure (v1.1, #175) | demo teachers listed; create a programme (201), same code again (409); create a course unit with a teacher (201), edit it (200), semester 3 (400), unknown unit (404); set and read its competency weights (200), weight 1.5 (400). Codes are new on every run |
+| Accounts — sign-in and sessions (v1.1, #172) | demo teacher signs in → token; `me` returns the teacher; unknown e-mail → 401 with the same message as a wrong password; sign-out → 204; the old token → 401 |
 
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
 
@@ -39,10 +40,10 @@ Expected end of the output (timings vary):
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
-│                requests │                38 │                0 │
-│            test-scripts │                72 │                0 │
-│      prerequest-scripts │                 5 │                0 │
-│              assertions │                87 │                0 │
+│                requests │                               43 │
+│            test-scripts │                               82 │
+│      prerequest-scripts │                                 5 │
+│              assertions │                               99 │
 └─────────────────────────┴───────────────────┴──────────────────┘
 ```
 
