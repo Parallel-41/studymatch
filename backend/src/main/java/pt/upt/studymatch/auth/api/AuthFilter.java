@@ -11,6 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import pt.upt.studymatch.auth.application.AuthService;
 import pt.upt.studymatch.auth.application.AuthenticatedUser;
 import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
+import pt.upt.studymatch.auth.domain.AccessRules;
 import pt.upt.studymatch.common.api.ApiError;
 
 import java.io.IOException;
@@ -20,11 +21,14 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Answers 401 ({@link ApiError}) for an {@code /api} request without a valid session token, and otherwise keeps
- * the user for {@link CurrentUser}. Health and sign-in stay public. Registered only when
+ * Answers 401 ({@link ApiError}) for an {@code /api} request without a valid session token, 403 when the role of
+ * the user may not do it ({@link AccessRules}, #173), and otherwise keeps the user for {@link CurrentUser}.
+ * Health and sign-in stay public. Registered only when
  * {@code studymatch.security.enabled} is true ({@link SecurityFilterConfig}).
  */
 public class AuthFilter extends OncePerRequestFilter {
+
+    static final String FORBIDDEN_MESSAGE = "Your account cannot do this.";
 
     private final AuthService authService;
     private final ObjectMapper objectMapper;
@@ -54,24 +58,29 @@ public class AuthFilter extends OncePerRequestFilter {
         throws ServletException, IOException {
         Optional<AuthenticatedUser> user = BearerToken.from(request).flatMap(authService::authenticate);
         if (user.isEmpty()) {
-            writeUnauthorized(request, response);
+            response.setHeader("WWW-Authenticate", "Bearer");
+            writeError(request, response, HttpStatus.UNAUTHORIZED, AuthenticationRequiredException.MESSAGE);
             return;
         }
-        request.setAttribute(CurrentUser.ATTRIBUTE, user.get());
+        AuthenticatedUser signedIn = user.get();
+        if (!AccessRules.allows(signedIn.role(), signedIn.studentId(), request.getMethod(), pathOf(request))) {
+            writeError(request, response, HttpStatus.FORBIDDEN, FORBIDDEN_MESSAGE);
+            return;
+        }
+        request.setAttribute(CurrentUser.ATTRIBUTE, signedIn);
         chain.doFilter(request, response);
     }
 
-    private void writeUnauthorized(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        HttpStatus status = HttpStatus.UNAUTHORIZED;
+    private void writeError(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
+                            String message) throws IOException {
         ApiError error = new ApiError(
             Instant.now(clock),
             status.value(),
             status.getReasonPhrase(),
-            AuthenticationRequiredException.MESSAGE,
+            message,
             pathOf(request)
         );
         response.setStatus(status.value());
-        response.setHeader("WWW-Authenticate", "Bearer");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(response.getOutputStream(), error);
