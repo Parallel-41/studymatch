@@ -1,0 +1,4 @@
+# Test profile that turns the sign-in filter on (ADR-0005, #172). Used by AuthApiIntegrationTest.
+studymatch:
+  security:
+    enabled: true

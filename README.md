@@ -109,6 +109,25 @@ npm run dev
 
 Open **http://localhost:5173**. Vite forwards every `/api` request to the backend on port 8080, so there is no CORS setup. If the backend is not running, the pages fall back to the mock data in `src/api/examples/`.
 
+### 5. Demo accounts
+
+Every demo account uses the password **`studymatch`** (development and demo only, created by migration V13):
+
+| Role | E-mail |
+|---|---|
+| Admin | `admin@upt.pt` |
+| Teacher | `teacher1@upt.pt`, `teacher2@upt.pt` |
+| Student | the student's own e-mail, e.g. `v10.s01@upt.pt` (Beatriz Almeida) — one account per demo student |
+
+```bash
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "teacher1@upt.pt", "password": "studymatch"}'
+# then send the token: -H "Authorization: Bearer <token>"
+```
+
+Sign-in is in place but **not required yet**: `studymatch.security.enabled` is `false` in `application.yml` until #173 adds the access rules per role ([ADR-0005](docs/decisions/ADR-0005-authentication.md)). Set it to `true` to try the API with authentication on.
+
 ## Testing
 
 ### Backend
@@ -139,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (43 requests, 97 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (48 requests, 109 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -168,6 +187,9 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/health` | Service status |
+| POST | `/api/auth/login` | Sign in with `{ "email", "password" }`; returns a session token ([ADR-0005](docs/decisions/ADR-0005-authentication.md)) |
+| GET | `/api/auth/me` | The signed-in user (`Authorization: Bearer <token>`) |
+| POST | `/api/auth/logout` | End the session (204) |
 | GET | `/api/students` | List students |
 | GET | `/api/students/{id}` | One student |
 | POST | `/api/students` | Create a student (body: `frontend/src/api/examples/student-request.json`) |
@@ -195,7 +217,7 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | GET | `/api/grouping-contexts/{id}/generations` | Generation history, newest first |
 | GET | `/api/grouping-contexts/{id}/generations/{generationId}` | One stored generation with groups and explanations |
 
-Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints). Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
+Errors use one format (`ApiError`): `400` invalid data, `401` not signed in or wrong e-mail/password, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints), `429` account locked for 5 minutes after 5 wrong passwords in a row. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 
 ## Troubleshooting
 
@@ -222,7 +244,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 - [Contributing / workflow](CONTRIBUTING.md)
 - [Definition of Done](docs/DEFINITION_OF_DONE.md)
 - [Coding conventions](docs/CODING_CONVENTIONS.md)
-- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start, ADR-0004 matching strategy
+- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start, ADR-0004 matching strategy, ADR-0005 authentication
 - [Integration tests (Postman / Newman)](postman/README.md)
 - [Performance tests (JMeter)](performance/README.md)
 - [Code quality (SonarQube)](docs/quality/sonarqube.md)

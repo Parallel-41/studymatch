@@ -17,6 +17,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
 import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
+import pt.upt.studymatch.auth.application.AccountLockedException;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
+import pt.upt.studymatch.auth.application.InvalidCredentialsException;
 import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
@@ -117,6 +120,32 @@ public class GlobalExceptionHandler {
     ) {
         return response(
             HttpStatus.UNPROCESSABLE_ENTITY,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Wrong e-mail or password, or a missing, unknown or expired session token (ADR-0005). */
+    @ExceptionHandler({InvalidCredentialsException.class, AuthenticationRequiredException.class})
+    public ResponseEntity<ApiError> handleUnauthenticated(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.UNAUTHORIZED,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Too many wrong passwords in a row: the account is locked for a few minutes (ADR-0005). */
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ApiError> handleAccountLocked(
+        AccountLockedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.TOO_MANY_REQUESTS,
             exception.getMessage(),
             request
         );
