@@ -4,6 +4,8 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -26,6 +28,7 @@ public class GroupingContext {
 
     public static final int NAME_MAX_LENGTH = 120;
     public static final int DESCRIPTION_MAX_LENGTH = 500;
+    public static final long DEFAULT_OWNER_ACCOUNT_ID = 2L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,6 +44,13 @@ public class GroupingContext {
     @JoinColumn(name = "course_unit_id")
     private CourseUnit courseUnit;
 
+    @Column(name = "owner_account_id", nullable = false)
+    private Long ownerAccountId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private GroupingContextStatus status = GroupingContextStatus.DRAFT;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -54,16 +64,96 @@ public class GroupingContext {
     }
 
     public GroupingContext(String name, String description, CourseUnit courseUnit, Clock clock) {
+        this(name, description, courseUnit, null, clock);
+    }
+
+    public GroupingContext(
+        String name,
+        String description,
+        CourseUnit courseUnit,
+        Long ownerAccountId,
+        Clock clock
+    ) {
         validateName(name);
         validateDescription(description);
         this.name = name;
         this.description = description;
         this.courseUnit = courseUnit;
+        this.ownerAccountId = ownerAccountId != null ? ownerAccountId : DEFAULT_OWNER_ACCOUNT_ID;
+        this.status = GroupingContextStatus.DRAFT;
         this.createdAt = Instant.now(clock);
+    }
+
+    /** Participants and constraints can only be changed while the context is in DRAFT. */
+    public void ensureEditable() {
+        if (status != GroupingContextStatus.DRAFT) {
+            throw new InvalidContextStateException(
+                "Context cannot be modified while in " + status + " state; reopen it to DRAFT first."
+            );
+        }
+    }
+
+    /** Group generation is allowed in DRAFT and READY, but never once PUBLISHED or CLOSED. */
+    public void ensureCanGenerate() {
+        if (status != GroupingContextStatus.DRAFT && status != GroupingContextStatus.READY) {
+            throw new InvalidContextStateException(
+                "Groups cannot be generated while context is in " + status + " state."
+            );
+        }
+    }
+
+    public void markReady() {
+        if (status != GroupingContextStatus.DRAFT) {
+            throw new InvalidContextStateException(
+                "Only a DRAFT context can be marked READY (current: " + status + ")."
+            );
+        }
+        this.status = GroupingContextStatus.READY;
+    }
+
+    public void reopen() {
+        if (status != GroupingContextStatus.READY) {
+            throw new InvalidContextStateException(
+                "Only a READY context can be reopened to DRAFT (current: " + status + ")."
+            );
+        }
+        this.status = GroupingContextStatus.DRAFT;
+    }
+
+    public void publish() {
+        if (status != GroupingContextStatus.READY) {
+            throw new InvalidContextStateException(
+                "Only a READY context can be published (current: " + status + ")."
+            );
+        }
+        this.status = GroupingContextStatus.PUBLISHED;
+    }
+
+    public void unpublish() {
+        if (status != GroupingContextStatus.PUBLISHED) {
+            throw new InvalidContextStateException(
+                "Only a PUBLISHED context can be unpublished to READY (current: " + status + ")."
+            );
+        }
+        this.status = GroupingContextStatus.READY;
+    }
+
+    public void close() {
+        if (status != GroupingContextStatus.PUBLISHED) {
+            throw new InvalidContextStateException(
+                "Only a PUBLISHED context can be closed (current: " + status + ")."
+            );
+        }
+        this.status = GroupingContextStatus.CLOSED;
+    }
+
+    public boolean isOwnedBy(Long accountId) {
+        return ownerAccountId != null && ownerAccountId.equals(accountId);
     }
 
     /** Replaces the eligible students; the same student cannot appear twice (brief §3.1). */
     public void replaceParticipants(List<Long> newStudentIds) {
+        ensureEditable();
         if (newStudentIds == null) {
             throw new IllegalArgumentException("studentIds is required.");
         }
@@ -111,6 +201,14 @@ public class GroupingContext {
 
     public CourseUnit getCourseUnit() {
         return courseUnit;
+    }
+
+    public Long getOwnerAccountId() {
+        return ownerAccountId;
+    }
+
+    public GroupingContextStatus getStatus() {
+        return status;
     }
 
     public Instant getCreatedAt() {
