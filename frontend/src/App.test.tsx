@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
 import { createQueryClient } from './app/queryClient'
 import { routes } from './app/routes'
+import { expectNoA11yViolations } from './test/a11y'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -97,5 +98,50 @@ describe('App shell and navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Saltar para o conteúdo' })).toHaveAttribute('href', '#conteudo')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo')
+  })
+})
+
+/**
+ * The whole page except the mobile top bar, a known violation of `region` (#225). Remove the exclusion when
+ * #225 is fixed, so the bar is checked too.
+ */
+function shellWithoutTopBar() {
+  const topBar = screen.getByRole('button', { name: /menu/ }).parentElement as HTMLElement
+  return { include: [document.body], exclude: [topBar] }
+}
+
+describe('App shell accessibility (axe, #211)', () => {
+  beforeEach(() => {
+    vi.spyOn(api, 'health').mockResolvedValue({ status: 'UP', service: 'studymatch-backend', timestamp: '' })
+    vi.spyOn(api, 'students').mockResolvedValue([])
+    vi.spyOn(api, 'groupingContexts').mockResolvedValue([])
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['/', 'Grupos de estudo que se completam'],
+    ['/alunos', 'Alunos'],
+    ['/contextos', 'Contextos de agrupamento'],
+    ['/nao-existe', 'Página não encontrada'],
+  ])('%s has no axe violations', async (path, title) => {
+    renderAt(path)
+    expect(await screen.findByRole('heading', { level: 1, name: new RegExp(title) })).toBeInTheDocument()
+    await screen.findByText('API up')
+
+    await expectNoA11yViolations(shellWithoutTopBar())
+  })
+
+  it('has no axe violations with the menu open on small screens', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+    await screen.findByText('API up')
+
+    await user.click(screen.getByRole('button', { name: 'Abrir o menu' }))
+
+    await expectNoA11yViolations(shellWithoutTopBar())
   })
 })
