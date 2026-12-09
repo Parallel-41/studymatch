@@ -29,7 +29,7 @@ export function AppLayout() {
         {messages.app.skipToContent}
       </a>
 
-      <div className="flex items-center justify-between border-b border-line bg-ink-900 px-4 py-3 lg:hidden">
+      <header className="flex items-center justify-between border-b border-line bg-ink-900 px-4 py-3 lg:hidden">
         <Logo />
         <button
           type="button"
@@ -41,7 +41,7 @@ export function AppLayout() {
         >
           {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </button>
-      </div>
+      </header>
 
       <aside
         id="menu-principal"

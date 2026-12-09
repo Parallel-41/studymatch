@@ -84,6 +84,14 @@ describe('App shell and navigation', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
+  it('keeps the mobile top bar inside a landmark (banner), so the product name is reachable by landmarks (#225)', () => {
+    renderAt('/')
+
+    // jsdom also counts the page header inside <main> as a banner; browsers do not.
+    const banners = screen.getAllByRole('banner')
+    expect(banners.some((banner) => within(banner).queryByText('StudyMatch'))).toBe(true)
+  })
+
   it('lets keyboard users skip to the content', () => {
     renderAt('/alunos')
 
