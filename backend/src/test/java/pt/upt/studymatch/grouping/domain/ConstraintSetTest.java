@@ -155,4 +155,19 @@ class ConstraintSetTest {
         assertThat(ConstraintSet.of(List.of(), TWENTY).isEmpty()).isTrue();
         assertThat(ConstraintSet.NONE.isSatisfiedBy(List.of(List.of(1L, 2L)))).isTrue();
     }
+
+    // PIT (#209): blocks() promises the order of the smallest student id, whatever order the constraints come in.
+    @Test
+    void blocksAreOrderedByTheirSmallestStudentId() {
+        ConstraintSet set = ConstraintSet.of(List.of(together(17L, 18L), together(5L, 6L)), TWENTY);
+
+        assertThat(set.blocks()).containsExactly(Set.of(5L, 6L), Set.of(17L, 18L));
+    }
+
+    @Test
+    void apartPartnersCannotBeChangedFromOutside() {
+        ConstraintSet set = ConstraintSet.of(List.of(apart(1L, 2L)), TWENTY);
+
+        assertThatThrownBy(() -> set.apartFrom(1).add(3L)).isInstanceOf(UnsupportedOperationException.class);
+    }
 }
