@@ -8,7 +8,7 @@
     </parent>
     <groupId>pt.upt</groupId>
     <artifactId>studymatch</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.1.0</version>
     <properties>
         <java.version>21</java.version>
         <!-- SonarQube (#124): local analysis only, see docs/quality/sonarqube.md -->
@@ -28,6 +28,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- BCrypt only, for the account passwords (ADR-0005) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
         </dependency>
         <!--  Persistence  -->
         <dependency>

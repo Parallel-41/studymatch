@@ -7,6 +7,7 @@ import { api } from './api/client'
 import { createQueryClient } from './app/queryClient'
 import { routes } from './app/routes'
 import { expectNoA11yViolations } from './test/a11y'
+import { signInAs } from './test/auth'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -41,10 +42,11 @@ describe('App shell and navigation', () => {
 
   it('opens the grouping contexts page from the main navigation', async () => {
     const user = userEvent.setup()
+    signInAs('TEACHER')
     const router = renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
 
-    await user.click(within(nav).getByRole('link', { name: 'Contextos' }))
+    await user.click(await within(nav).findByRole('link', { name: 'Contextos' }))
 
     expect(router.state.location.pathname).toBe('/contextos')
     expect(screen.getByRole('heading', { level: 1, name: 'Contextos de agrupamento' })).toBeInTheDocument()
@@ -54,9 +56,10 @@ describe('App shell and navigation', () => {
 
   it('opens the students page from the landing page call to action', async () => {
     const user = userEvent.setup()
+    signInAs('ADMIN')
     const router = renderAt('/')
 
-    await user.click(screen.getByRole('link', { name: 'Ver alunos' }))
+    await user.click(await screen.findByRole('link', { name: 'Ver alunos' }))
 
     expect(router.state.location.pathname).toBe('/alunos')
     expect(screen.getByRole('heading', { level: 1, name: 'Alunos' })).toBeInTheDocument()
@@ -64,6 +67,7 @@ describe('App shell and navigation', () => {
 
   it('opens and closes the menu on small screens', async () => {
     const user = userEvent.setup()
+    signInAs('ADMIN')
     renderAt('/')
 
     const button = screen.getByRole('button', { name: 'Abrir o menu' })
@@ -93,8 +97,11 @@ describe('App shell and navigation', () => {
     expect(banners.some((banner) => within(banner).queryByText('StudyMatch'))).toBe(true)
   })
 
-  it('lets keyboard users skip to the content', () => {
+  it('lets keyboard users skip to the content', async () => {
+    signInAs('ADMIN')
     renderAt('/alunos')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alunos' })).toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Saltar para o conteúdo' })).toHaveAttribute('href', '#conteudo')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo')

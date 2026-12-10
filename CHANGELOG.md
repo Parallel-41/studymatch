@@ -2,6 +2,34 @@
 
 All notable changes to StudyMatch are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Each sprint is one release. Numbers refer to issues and pull requests of [Parallel-41/studymatch](https://github.com/Parallel-41/studymatch).
 
+## [Unreleased] · v1.1: accounts, roles and the new web client
+
+Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sat 12 Dec, 23:59 goes into v1.1.0; this section is completed as the pull requests of milestone v1.1 are merged.
+
+### Added
+- **Accounts and sign-in** (ADR-0005, #172, PRs #197–#199):
+  - accounts for admins, teachers and students, with BCrypt passwords and demo accounts for every role (V13);
+  - `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout` with opaque session tokens of 8 h, of which the database keeps only the SHA-256;
+  - after 5 wrong passwords in a row the account is locked for 5 minutes (`429`);
+  - a sign-in filter that answers `401` without a valid token, behind the switch `studymatch.security.enabled` (off until the access rules per role, #173).
+- **New web client base** (#180, PRs #200, #201, #229):
+  - design tokens with Tailwind, the Manrope font, Lucide icons and base components (button, card, badge, page header, form fields);
+  - React Router and React Query, a sidebar with a menu for small screens, and a landing page;
+  - every text of the interface in Portuguese (Portugal) in one file, `messages.ts`;
+  - sign-in page, session from `/api/auth/me`, protected pages and a sidebar per role.
+- **Programmes, course units and teachers** (#175, PR #203): teachers linked to the course units they teach (V14), with the demo teachers of the demo accounts; create and edit programmes and course units, and list the teachers.
+
+### Quality
+- Mutation testing with PIT on the matching domain (#209, PR #215).
+- Architecture rules with ArchUnit: layers and no cycles between features, with the two known violations frozen (#212, #213) (#208, PR #214).
+- Coverage of new code (≥ 80 % of the lines and branches new since `v1.0.0`) as a required check of `main` (#207, PR #218).
+
+### Fixed
+- The top bar on small screens is a landmark (banner), so screen readers can reach the product name (#225, found by the axe checks of #211).
+
+### Documentation
+- ADR-0005: authentication with opaque session tokens (#172).
+
 ## [1.0.0] — 2026-12-06 · Sprint 3: automatic group formation
 
 ### Added
