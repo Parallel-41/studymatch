@@ -13,7 +13,7 @@ Quality metrics of the StudyMatch backend for Sprint 3 (brief §9 and §10), wit
 | Cyclomatic complexity (lizard) | 527 in total; average 1.8 per method (293 methods); highest `ConstraintSet.of` with 17 | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` with 12, **no method above 15** | Most methods are small. The complexity is concentrated in the grouping domain (`GroupMatcher`, `ConstraintSet`, `GroupExplainer`), which is expected for the matching algorithm. `ConstraintSet.of` was the only method above 15; after the refactoring in PR #161 (#126) it has 2. The total grew with the Sprint 3 code (constraints API, generation with constraints). All complexity values in this row come from lizard. See §4. |
 | Duplicated lines | 0.0 % (0 duplicated blocks) | **0.0 %** (0 duplicated blocks) | No duplicated business logic was found. Nothing to refactor. See §5. |
 | Maintainability issues | 0 issues (rating A); reliability: 2 major issues `java:S2789` (rating C) | **0 issues**; maintainability, reliability and security rated **A**; 0 security hotspots; quality gate passed | No maintainability issues. The two reliability issues were real (a null check on an `Optional`); they were fixed in PR #161 (#126) and reliability went from C to A. See §6. |
-| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge (data of 1 Dec) | **76 of 76** (100 %), every PR merged by 5 Dec; median time to first review 27.5 h → 5.5 h → 17.6 h (Sprints 1–3); reviews that found a problem 0 % → 4 % → 22 % | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they started catching real defects, but in the last week of Sprint 3 the first review got slower because many PRs waited for the same reviewer. 23 of 76 PRs are larger than 400 lines. See §7. |
+| Team-selected metric: reviewed pull requests | 57 of 57 merged PRs (100 %) approved by another member before merge (data of 1 Dec) | **76 of 76** (100 %), every PR merged before #195; median time to first review 27.5 h → 5.5 h → 17.6 h (Sprints 1–3); reviews that found a problem 0 % → 4 % → 22 % | 100 % is guaranteed by the branch rule, so the useful part is how the reviews evolved: they started catching real defects, but in the last week of Sprint 3 the first review got slower because many PRs waited for the same reviewer. 23 of 76 PRs are larger than 400 lines. See §7. |
 
 ## 2. How the values were measured
 
@@ -110,7 +110,7 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 | Sprint 3 | 36 | 36 (100 %) | 17.6 h | 8 (22 %) | 264 | 12 |
 | **Total** | **76** | **76 (100 %)** | **20.7 h** | **9 (12 %)** | **196** | **23** |
 
-*Data of 5 Dec 2026, recalculated for the release (#134): every pull request merged into `main` by 5 Dec, 18:01 (the last ones #202 and #168). Sprint by merge date. Produced by [`scripts/pr-review-metric.py`](../../scripts/pr-review-metric.py), so anyone can repeat it. The first calculation (1 Dec, 57 PRs up to #160) gave the same values for Sprints 1 and 2.*
+*Data of 5 Dec 2026, recalculated for the release (#134): every pull request merged into `main` before #195, the release PR of v1.0.0 (the last ones #202 and #168, on 5 Dec at 18:01). Sprint by merge date. Produced by [`scripts/pr-review-metric.py`](../../scripts/pr-review-metric.py), so anyone can repeat it. The first calculation (1 Dec, 57 PRs up to #160) gave the same values for Sprints 1 and 2.*
 
 **Interpretation:**
 
@@ -134,3 +134,48 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 | OWASP ZAP scan | §12.1 | `security.md`, `zap-report.html` *(PR #168, changes requested)* | #128 |
 | Manual security-oriented API test | §12.2 | `security.md` and Postman security tests *(PR #168, changes requested)* | #129 |
 | SonarQube and JaCoCo guide | §9 | [sonarqube.md](sonarqube.md) | #124 (PR #158) |
+
+## 9. Addendum: v1.0 → v1.1 (#187)
+
+How quality changed from the `v1.0.0` release to `v1.1.0`, for every metric of §1 (brief §10) and for the checks added in v1.1 (#206–#211).
+
+> **Provisional values.** The v1.1 column was measured on `main` at **`9526955`** (10 Dec 2026), before the last merges of the milestone. It is replaced with the analysis of the final `main` after the last merge (Sat 12 Dec), following §9.3. The **v1.0.0** column is final.
+>
+> v1.0.0 = tag `v1.0.0` (6 Dec) on `75f491a` (#195, merged 5 Dec). The commits between the final analysis of §2 (`1aa5be5`) and the tag changed only documentation (#168 also the Postman collection; #194 and #195 also `.gitignore` and the metric script), and #202 added the final newline to files, with its check in CI. No backend or frontend code changed, so the SonarQube and lizard values of §1 are also the values of the tag (lizard 1.26.1 on the tag gives the same 341 methods and average 1.7).
+
+### 9.1 Metrics of §1 (brief §10)
+
+| Metric | v1.0.0 | v1.1, provisional (`main` at `9526955`, 10 Dec) | Source |
+|---|---|---|---|
+| Tests | backend 362 (JUnit, 0 failures); frontend 63 (Vitest) | backend **427**, 0 failures, 0 skipped; frontend **100** | `./mvnw clean verify` (Docker running), `npm test` |
+| Line coverage | SonarQube **92.6 %** (120 of 1613 lines uncovered); JaCoCo 92.5 % (1494 of 1616) | JaCoCo **92.9 %** (1674 of 1802); SonarQube: pending | JaCoCo report of `./mvnw clean verify`; SonarQube |
+| Branch coverage | **81.0 %** (485 of 599; same in SonarQube and JaCoCo) | JaCoCo **81.9 %** (548 of 669); SonarQube: pending | idem |
+| Cyclomatic complexity (lizard) | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` 12; no method above 15 | **669** in total; average **1.7** per method (395 methods); highest `Student::validateFields` 12; no method above 15 | `lizard backend/src/main/java` (lizard 1.26.1) |
+| Duplicated lines | **0.0 %** (0 blocks) | pending | SonarQube |
+| Issues and ratings | **0 issues**; maintainability, reliability and security **A**; 0 security hotspots; quality gate passed | pending | SonarQube |
+| Team-selected metric: reviewed PRs | **76 of 76** (100 %), every PR merged before #195; median first review 20.7 h; reviews that found a problem 9 (12 %); 23 PRs > 400 lines | **9 of 9** (100 %) merged in v1.1 up to #229; median first review **2.2 h**; reviews that found a problem 1 (11 %); median size 487 lines; 5 PRs > 400 lines | `scripts/pr-review-metric.py` (period "v1.1"), §7 |
+
+*SonarQube "pending": the analysis of v1.1 needs a SonarQube token, which is generated for the final analysis.*
+
+### 9.2 Checks added in v1.1
+
+| Metric | v1.0.0 | v1.1, provisional (`main` at `9526955`, 10 Dec) | Where |
+|---|---|---|---|
+| Mutation score (PIT, `grouping.domain`) | **82 %** (283 of 345 mutants killed; test strength 90 %) | **86 %** (296 of 345; test strength 94 %) | `./mvnw -P mutation verify`; [mutation-testing.md](mutation-testing.md) (#209, PR #215) |
+| Architecture rules (ArchUnit) | none | **4 rules**, all pass; 2 of them frozen with 1 known violation each (#212, #213) | `ArchitectureTest`; [architecture README](../architecture/README.md) (#208, PR #214) |
+| Parameterized test cases (backend) | **128** invocations in 26 `@ParameterizedTest` methods | **150** invocations in 32 methods | surefire reports (#206: PRs #216 and #223 add the group size and sign-in lock tables) |
+| Coverage of new code (CI gate, ≥ 80 %) | none | **94.1 %** (241 of 256 lines and branches new since `v1.0.0`); required check of `main` | `scripts/new-code-gate.py`; [sonarqube.md §7](sonarqube.md) (#207, PR #218) |
+| Accessibility (axe) | none | not on `main` yet | [accessibility.md](accessibility.md) (#211, PR #226) |
+| `npm audit` (high) | **2** (`vite`, `undici`; development only) | **2** (`vite`, `undici`; development only; 0 with `--omit=dev`) | `npm audit` (#210, PR #217 fixes them) |
+
+### 9.3 Steps to replace the provisional values
+
+On the final `main` of v1.1, after the last merge:
+
+1. `cd backend && ./mvnw clean verify` with Docker running, then the SonarQube analysis ([sonarqube.md §3](sonarqube.md)): tests, coverage, duplication, issues, ratings and the Sonar way gate on new code (also 0 new bugs and 0 new vulnerabilities, which CI does not check).
+2. `lizard backend/src/main/java` for the complexity.
+3. `./mvnw -P mutation verify` for the mutation score, and the number of parameterized invocations from the surefire reports.
+4. `python3 scripts/new-code-gate.py --base v1.0.0 --minimum 80` for the coverage of new code.
+5. `cd frontend && npm test` (tests and axe checks) and `npm audit`.
+6. `python3 scripts/pr-review-metric.py` for the team metric. Its "v1.1" period counts the PRs merged from 7 Dec to 12 Dec, 23:59. When the script is run again, Sprint 3 also counts #195 (merged on 5 Dec), so the v1.0 total becomes 77; the 76 of §7 are the PRs merged before #195.
+7. Replace the provisional column with the final values and one line of interpretation per metric: what changed, and why (the new authentication and areas code, and the checks of #206–#211).
