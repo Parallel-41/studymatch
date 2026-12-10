@@ -1,24 +1,27 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
-import { Home, Menu, Network, Users, X, type LucideIcon } from 'lucide-react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { LogIn, LogOut, Menu, X } from 'lucide-react'
 import HealthBadge from '../features/health/HealthBadge'
-import { Logo, cx } from '../components/ui'
+import { useAuth } from '../features/auth/useAuth'
+import { Button, Logo, cx } from '../components/ui'
 import { messages } from '../i18n/messages'
-
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean }
-
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: messages.nav.home, icon: Home, end: true },
-  { to: '/alunos', label: messages.nav.students, icon: Users },
-  { to: '/contextos', label: messages.nav.contexts, icon: Network },
-]
+import { navItemsFor } from './navigation'
 
 /**
  * The application shell: a sidebar on large screens and a menu button on small ones.
- * The sidebar per role (admin, teacher, student) comes with the sign-in (#180 PR 2).
+ * The sidebar shows the pages of the signed-in role (#180 PR 2), the user and the way out.
  */
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const user = auth.status === 'signedIn' ? auth.user : undefined
+
+  const signOut = async () => {
+    setMenuOpen(false)
+    await auth.signOut()
+    navigate('/')
+  }
 
   return (
     <div className="min-h-dvh bg-ink-950 font-sans text-fg lg:grid lg:grid-cols-[16rem_1fr]">
@@ -55,7 +58,7 @@ export function AppLayout() {
         </div>
         <nav aria-label={messages.nav.label}>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            {navItemsFor(user?.role).map(({ to, label, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink
                   to={to}
@@ -75,7 +78,29 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
-        <div className="mt-auto pt-6">
+        <div className="mt-auto flex flex-col gap-4 pt-6">
+          {user ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+              <div className="min-w-0">
+                <p className="m-0 truncate text-sm font-semibold text-fg">{user.name}</p>
+                <p className="m-0 text-xs text-muted">{messages.auth.roles[user.role]}</p>
+              </div>
+              <Button variant="ghost" size="sm" icon={LogOut} onClick={() => void signOut()}>
+                {messages.auth.signOut}
+              </Button>
+            </div>
+          ) : (
+            auth.status === 'signedOut' && (
+              <Link
+                to="/entrar"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink no-underline hover:bg-accent-strong"
+              >
+                <LogIn size={16} aria-hidden="true" />
+                {messages.auth.signIn}
+              </Link>
+            )
+          )}
           <HealthBadge />
         </div>
       </aside>

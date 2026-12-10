@@ -1,0 +1,31 @@
+import { Home, Network, Users, type LucideIcon } from 'lucide-react'
+import type { Role } from '../api/session'
+import { messages } from '../i18n/messages'
+
+/** Who opens each page, as in #173 (the API answers 403 for the rest once the switch is on). */
+export const PAGE_ROLES = {
+  students: ['ADMIN'],
+  contexts: ['TEACHER'],
+} as const satisfies Record<string, readonly Role[]>
+
+export type NavItem = {
+  to: string
+  label: string
+  icon: LucideIcon
+  end?: boolean
+  /** Without roles the item is for everyone, signed in or not. */
+  roles?: readonly Role[]
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: messages.nav.home, icon: Home, end: true },
+  { to: '/alunos', label: messages.nav.students, icon: Users, roles: PAGE_ROLES.students },
+  { to: '/contextos', label: messages.nav.contexts, icon: Network, roles: PAGE_ROLES.contexts },
+]
+
+/** The sidebar of a role; signed out (no role) it keeps only the pages for everyone. */
+export const navItemsFor = (role: Role | undefined) =>
+  NAV_ITEMS.filter((item) => !item.roles || (role !== undefined && item.roles.includes(role)))
+
+/** Where a role lands after signing in: its first own page, or the start page. */
+export const homeFor = (role: Role) => NAV_ITEMS.find((item) => item.roles?.includes(role))?.to ?? '/'
