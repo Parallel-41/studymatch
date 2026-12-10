@@ -89,7 +89,7 @@ cd backend
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-0.0.1-SNAPSHOT.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
+To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-1.1.0.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
 
 On start-up Flyway creates the schema and the demo data. The API runs on **http://localhost:8080**. Check it with:
 
