@@ -86,9 +86,8 @@ public class GroupFormation {
                 + GroupSizePlanner.MAX_GROUP_SIZE + " students; the move leaves group " + fromGroup + " with "
                 + fromSize + " and group " + toGroup + " with " + toSize + ".");
         }
-        groups.get(fromGroup - 1).remove(Long.valueOf(studentId));
-        groups.get(toGroup - 1).add(studentId);
-        if (!rules.isSatisfiedBy(groups)) {
+        // Only the moved student's rules: a constraint added after the generation must not block other moves.
+        if (rules.isLocked(studentId) || !rules.canJoin(studentId, groups.get(toGroup - 1))) {
             throw new InvalidMoveException("The move breaks a together or apart constraint of the teacher.");
         }
         groupOf.put(studentId, toGroup);

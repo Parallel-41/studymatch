@@ -64,6 +64,15 @@ class GroupFormationTest {
     }
 
     @Test
+    void aConstraintAddedAfterTheGenerationOnlyLimitsItsOwnStudents() {
+        GroupFormation formation = formation();
+        // 1 and 2 must be apart but the generation put them together
+        ConstraintSet rules = rules(new MatchingConstraint(MatchingConstraint.Type.APART, Set.of(1L, 2L)));
+        formation.move(5, 2, rules);
+        assertEquals(List.of(List.of(1L, 2L, 3L, 4L), List.of(5L, 6L, 7L, 8L, 9L)), formation.groups());
+    }
+
+    @Test
     void refusesUnknownStudentsAndGroups() {
         GroupFormation formation = formation();
         assertThrows(InvalidMoveException.class, () -> formation.move(99, 2, rules()));
