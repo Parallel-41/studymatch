@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
+import type { Role } from './api/session'
 import { createQueryClient } from './app/queryClient'
 import { routes } from './app/routes'
 import { expectNoA11yViolations } from './test/a11y'
@@ -120,12 +121,14 @@ describe('App shell accessibility (axe, #211)', () => {
     vi.restoreAllMocks()
   })
 
-  it.each([
-    ['/', 'Grupos de estudo que se completam'],
-    ['/alunos', 'Alunos'],
-    ['/contextos', 'Contextos de agrupamento'],
-    ['/nao-existe', 'Página não encontrada'],
-  ])('%s has no axe violations', async (path, title) => {
+  // The students and contexts pages need a role (#173): signed out, they would only show the sign-in page.
+  it.each<{ path: string; title: string; role?: Role }>([
+    { path: '/', title: 'Grupos de estudo que se completam' },
+    { path: '/alunos', title: 'Alunos', role: 'ADMIN' },
+    { path: '/contextos', title: 'Contextos de agrupamento', role: 'TEACHER' },
+    { path: '/nao-existe', title: 'Página não encontrada' },
+  ])('$path has no axe violations', async ({ path, title, role }) => {
+    if (role) signInAs(role)
     renderAt(path)
     expect(await screen.findByRole('heading', { level: 1, name: new RegExp(title) })).toBeInTheDocument()
     await screen.findByText('API up')

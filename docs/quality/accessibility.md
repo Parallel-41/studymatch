@@ -10,7 +10,7 @@ ISO/IEC 25010 lists accessibility as part of usability: the product can be used 
 
   | Test | What is checked |
   |---|---|
-  | `src/App.test.tsx` | The app shell and the landing page of #180 at `/`, `/alunos`, `/contextos`, the 404 page, and with the menu open on small screens |
+  | `src/App.test.tsx` | The app shell and the landing page of #180 at `/`, `/alunos` (signed in as admin), `/contextos` (signed in as teacher), the 404 page, and with the menu open on small screens |
   | `src/components/ui/ui.test.tsx` | Every base component (#180 PR 1) together on one page |
 
   Every new page of F2–F4 (#181–#183) gets one `await expectNoA11yViolations(container)` in its test once it is merged.
