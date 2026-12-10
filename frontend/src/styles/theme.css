@@ -1,0 +1,47 @@
+/*
+ * Design tokens of the v1.1 interface (#180): dark navy surfaces, one cyan accent and one fixed colour
+ * per competency area. Tailwind is loaded without its reset (preflight), so the pages written before
+ * v1.1 keep their own styles until they move to the components in src/components/ui.
+ */
+/* Layer order: base rules of the v1.0 CSS (legacy, in index.css) lose to the utilities. Unlayered CSS still wins. */
+@layer theme, legacy, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@fontsource-variable/manrope';
+
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #060b18;
+  --color-ink-900: #0a1222;
+  --color-ink-850: #0e1729;
+  --color-ink-800: #131e35;
+  --color-ink-700: #1a2742;
+  --color-line: #1d2a44;
+  --color-line-strong: #2b3b5e;
+
+  --color-fg: #e8eef8;
+  --color-muted: #93a0b8;
+  --color-faint: #64718a;
+
+  --color-accent: #19b6f0;
+  --color-accent-strong: #0b9fd9;
+  --color-accent-soft: #0f2c42;
+  --color-accent-ink: #03121c;
+
+  --color-ok: #34d399;
+  --color-ok-soft: #0d2a20;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #2a1f0a;
+  --color-bad: #f87171;
+  --color-bad-soft: #2a1215;
+
+  /* One fixed colour per competency area, used by badges, bars and the radar. */
+  --color-area-prog: #19b6f0;
+  --color-area-db: #a78bfa;
+  --color-area-web: #34d399;
+  --color-area-qual: #fbbf24;
+  --color-area-math: #f472b6;
+  --color-area-soft: #fb923c;
+}

@@ -1,6 +1,6 @@
 # SonarQube and JaCoCo (#124)
 
-How to collect the quality metrics required by brief §9 on your own machine. SonarQube runs locally only (it is not part of CI); CI keeps uploading the JaCoCo HTML report as the `jacoco-report` artifact.
+How to collect the quality metrics required by brief §9 on your own machine. SonarQube runs locally only (it is not part of CI); CI keeps uploading the JaCoCo HTML report as the `jacoco-report` artifact and applies the coverage condition of the quality gate to new code (section 7).
 
 | Metric (brief §9) | Where it comes from |
 |---|---|
@@ -82,3 +82,34 @@ For each relevant issue:
 | Finding | Why it matters | Decision | Action |
 |---|---|---|---|
 | | | | |
+
+## 7. Quality gate on new code in CI (#207)
+
+A pull request fails when the backend code it adds or changes is not tested enough.
+
+**Why JaCoCo and not SonarQube in CI.** Our SonarQube server runs on our own machines (sections 1–3), so GitHub Actions cannot reach it. An empty SonarQube started inside the CI job would not know the `v1.0.0` analysis, so it could not tell which code is new. The rule therefore uses the JaCoCo report that `./mvnw verify` already writes. It is the fallback that #207 allows.
+
+**Rule (step "Quality gate on new code" of the `backend` job, `scripts/new-code-gate.py`):**
+
+| | |
+|---|---|
+| New code | Lines added or changed in `backend/src/main/java` since the `v1.0.0` tag (`git diff v1.0.0...HEAD`), the same "new code" period as Sonar way |
+| Value | Coverage on new code = (covered lines + covered branches) / (lines to cover + branches), counted on those lines only. This is the formula SonarQube uses for "Coverage on New Code". |
+| Condition | **≥ 80 %**, as in Sonar way. Below that the step fails, with one `::error` and a table per file in the job summary that lists the lines not or only partly covered |
+| No backend code changed | The step passes (docs, tests or frontend only) |
+
+Run it locally after `./mvnw verify`, from the repository root: `python3 scripts/new-code-gate.py` (`--base` and `--minimum` change the reference and the limit).
+
+**What CI does not check.** The other two conditions, **0 new bugs and 0 new vulnerabilities**, need SonarQube's rules. They stay in the local analysis of sections 3 and 5. Before a release, the person who prepares it runs that analysis on the release commit and checks that the Sonar way quality gate passed on new code (#187 for v1.1). A step in CI would need a SonarQube server reachable from GitHub (for example SonarQube Cloud, which is free for a public repository and needs an organisation admin to connect it and store a token as a secret). We leave that for after v1.1.
+
+**Open pull requests.** The step is part of the `backend` job. The protection of `main` requires a branch to be up to date before it is merged, so a v1.1 PR opened before this rule must be rebased on `main` (or have `main` merged in), and CI runs the gate again. The PR must pass it before it is merged: its earlier green run does not count.
+
+For a red gate to *block* the merge button, `backend` (and `frontend`) must also be marked as required status checks in *Settings → Branches → main*. On 9 Dec the protection required an up-to-date branch and 1 approval, but no status check. Until an admin adds them, the reviewer checks that the job is green.
+
+Results on the open v1.1 branches when the rule was added:
+
+| Branch (top of the stack) | Commit | Coverage on new code | Gate |
+|---|---|---|---|
+| `feat/172-auth-filter` (#197–#199, auth) | `b209913` | **94.1 %** (241 of 256 lines and branches) | passes |
+| `feat/175-catalogue-admin` (#203–#205, academic and competency) | `b3082d9` | **98.4 %** (181 of 184) | passes |
+| PRs without backend code (#193, #200, #201, #214–#217) | | no new backend line | passes |

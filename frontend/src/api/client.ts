@@ -24,6 +24,7 @@ import {
   type BackendHistory,
   type BackendProfile,
 } from './mappers'
+import { apiFetch, type Session, type SessionUser } from './session'
 
 /** Body of POST and PUT /api/students (StudentRequest in the backend). */
 export type StudentDraft = {
@@ -145,7 +146,7 @@ const buildStudentUrl = (query?: string) => {
 
 async function getJson<T>(path: string, fallback: T): Promise<T> {
   try {
-    const response = await fetch(path)
+    const response = await apiFetch(path)
     const payload = (await response.json().catch(() => null)) as
       | { code?: string; message?: string; details?: unknown }
       | null
@@ -171,7 +172,7 @@ async function getJson<T>(path: string, fallback: T): Promise<T> {
 
 async function getRequiredJson<T>(path: string): Promise<T> {
   try {
-    const response = await fetch(path)
+    const response = await apiFetch(path)
     const payload = (await response.json().catch(() => null)) as
       | (T & { code?: string; message?: string; details?: unknown })
       | null
@@ -191,9 +192,17 @@ async function getRequiredJson<T>(path: string): Promise<T> {
   }
 }
 
-async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
+type Request = (input: string, init?: RequestInit) => Promise<Response>
+
+async function sendJson<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  errorMessage: string,
+  request: Request = apiFetch,
+): Promise<T> {
   try {
-    const response = await fetch(path, {
+    const response = await request(path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -215,7 +224,7 @@ async function sendJson<T>(method: string, path: string, body: unknown, errorMes
 
 async function sendDelete(path: string, errorMessage: string): Promise<void> {
   try {
-    const response = await fetch(path, { method: 'DELETE' })
+    const response = await apiFetch(path, { method: 'DELETE' })
     if (!response.ok) throw new ApiError(errorMessage, response.status)
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -225,6 +234,19 @@ async function sendDelete(path: string, errorMessage: string): Promise<void> {
 
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
+  // Sign-in (ADR-0005). The API answers 401 for a wrong e-mail or password and 429 while the account is locked.
+  // Plain fetch: a token still stored from an earlier session is not sent, and a failed sign-in does not end it.
+  login: (email: string, password: string) =>
+    sendJson<Session>('POST', '/api/auth/login', { email, password }, 'Unable to sign in.', (input, init) =>
+      fetch(input, init)),
+  me: () => getRequiredJson<SessionUser>('/api/auth/me'),
+  logout: async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' })
+    } catch {
+      // Signing out always ends the session in the browser, even when the API cannot be reached.
+    }
+  },
   students: async (query = '') => {
     const path = buildStudentUrl(query)
     const fallback = mockStudents.filter((student) => matchQuery(student, query))
@@ -235,7 +257,7 @@ export const api = {
     const payload = draftToStudent(Date.now(), draft)
 
     try {
-      const response = await fetch('/api/students', {
+      const response = await apiFetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draft),
@@ -262,7 +284,7 @@ export const api = {
     const payload = draftToStudent(id, draft)
 
     try {
-      const response = await fetch(`/api/students/${id}`, {
+      const response = await apiFetch(`/api/students/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draft),
@@ -328,7 +350,7 @@ export const api = {
     }
 
     try {
-      const response = await fetch(`/api/students/${studentId}/attempts`, {
+      const response = await apiFetch(`/api/students/${studentId}/attempts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toBackendAttempt(attempt)),
@@ -374,7 +396,7 @@ export const api = {
     getRequiredJson<GroupGeneration>(`/api/grouping-contexts/${contextId}/generations/${generationId}`),
   generateGroups: async (contextId: number) => {
     try {
-      const response = await fetch(`/api/grouping-contexts/${contextId}/generations`, {
+      const response = await apiFetch(`/api/grouping-contexts/${contextId}/generations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),

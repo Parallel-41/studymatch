@@ -1,53 +1,59 @@
 [
   {
+    "id": 1,
     "code": "PROG",
     "name": "Programming",
     "competencies": [
-      { "code": "PROG_OO", "name": "Object-Oriented Programming" },
-      { "code": "PROG_ALG", "name": "Algorithms & Data Structures" },
-      { "code": "PROG_ARCH", "name": "Software Architecture" }
+      { "id": 1, "code": "PROG_OO", "name": "Object-Oriented Programming" },
+      { "id": 2, "code": "PROG_ALG", "name": "Algorithms & Data Structures" },
+      { "id": 3, "code": "PROG_ARCH", "name": "Software Architecture" }
     ]
   },
   {
+    "id": 2,
     "code": "DB",
     "name": "Databases",
     "competencies": [
-      { "code": "DB_SQL", "name": "Relational Databases & SQL" },
-      { "code": "DB_MODEL", "name": "Data Modelling" }
+      { "id": 4, "code": "DB_SQL", "name": "Relational Databases & SQL" },
+      { "id": 5, "code": "DB_MODEL", "name": "Data Modelling" }
     ]
   },
   {
+    "id": 3,
     "code": "WEB",
     "name": "Web Development",
     "competencies": [
-      { "code": "WEB_FE", "name": "Frontend Development" },
-      { "code": "WEB_BE", "name": "Backend & REST APIs" }
+      { "id": 6, "code": "WEB_FE", "name": "Frontend Development" },
+      { "id": 7, "code": "WEB_BE", "name": "Backend & REST APIs" }
     ]
   },
   {
+    "id": 4,
     "code": "QUAL",
     "name": "Software Quality",
     "competencies": [
-      { "code": "QUAL_TEST", "name": "Automated Testing" },
-      { "code": "QUAL_CI", "name": "CI/CD & Version Control" },
-      { "code": "QUAL_REQ", "name": "Requirements & Use Cases" }
+      { "id": 8, "code": "QUAL_TEST", "name": "Automated Testing" },
+      { "id": 9, "code": "QUAL_CI", "name": "CI/CD & Version Control" },
+      { "id": 10, "code": "QUAL_REQ", "name": "Requirements & Use Cases" }
     ]
   },
   {
+    "id": 5,
     "code": "MATH",
     "name": "Mathematics & Logic",
     "competencies": [
-      { "code": "MATH_DISC", "name": "Discrete Mathematics" },
-      { "code": "MATH_STAT", "name": "Statistics & Probability" }
+      { "id": 11, "code": "MATH_DISC", "name": "Discrete Mathematics" },
+      { "id": 12, "code": "MATH_STAT", "name": "Statistics & Probability" }
     ]
   },
   {
+    "id": 6,
     "code": "SOFT",
     "name": "Soft Skills & Teamwork",
     "competencies": [
-      { "code": "SOFT_COMM", "name": "Technical Communication" },
-      { "code": "SOFT_TEAM", "name": "Team Collaboration" },
-      { "code": "SOFT_LEAD", "name": "Project Organization" }
+      { "id": 13, "code": "SOFT_COMM", "name": "Technical Communication" },
+      { "id": 14, "code": "SOFT_TEAM", "name": "Team Collaboration" },
+      { "id": 15, "code": "SOFT_LEAD", "name": "Project Organization" }
     ]
   }
 ]
