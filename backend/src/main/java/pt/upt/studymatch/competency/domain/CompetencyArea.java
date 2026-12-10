@@ -46,4 +46,11 @@ public class CompetencyArea {
     public String getName() {
         return name;
     }
+
+    public void rename(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Competency area name cannot be blank");
+        }
+        this.name = name.trim();
+    }
 }
