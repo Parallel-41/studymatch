@@ -1,114 +1,70 @@
-# Security Scan and API Testing (#128, #129)
+﻿# Security Assessment: v1.0 vs v1.1 (#128, #129, #185)
 
-Security verification performed on **2026-12-02** against commit `6a2c013` (`main`) in accordance with brief §12.1 and §12.2.
+This document records the security verification of StudyMatch across two milestones:
+- **v1.0.0 (`6a2c013`, 2026-12-02):** Unauthenticated baseline prototype (#128, #129).
+- **v1.1.0 (`c41601b`, 2026-12-10):** Authenticated API with opaque session tokens, role-based access control (`ADMIN`, `TEACHER`, `STUDENT`), and account lockout (`ADR-0005`, #172, #173, #185).
 
 ---
 
-## 1. Automated Passive Scan with OWASP ZAP (#128 — Brief §12.1)
+## 1. v1.0 vs v1.1 Security Posture Comparison
+
+| Security Control | v1.0.0 (`6a2c013`) | v1.1.0 (`c41601b` + ADR-0005) | Delta / Verification Status |
+|---|---|---|---|
+| **Authentication** | None (open `/api/**` on localhost) | Opaque 256-bit bearer tokens stored as SHA-256 hashes (`auth_session`), BCrypt (`cost=10`) passwords | **Improved** — `401` enforced on unauthenticated requests |
+| **Authorization (RBAC)** | None | `AccessRules` deny-by-default filter for `ADMIN`, `TEACHER`, `STUDENT` | **Improved** — `403` enforced on unauthorized roles & IDOR |
+| **Brute-force protection** | None | Account locks for 5 minutes after 5 consecutive failed logins (`429 Too Many Requests`) | **Improved** — verified via repeated login attempts |
+| **Account enumeration** | N/A | Constant-time BCrypt check (`UNKNOWN_ACCOUNT_HASH`) on single attempts; `429` lockout applies only to existing accounts | **Documented trade-off (ADR-0005)** — verified |
+| **Security response headers** | Missing `X-Content-Type-Options` and `Cache-Control: no-store` | `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` emitted by `AuthFilter` | **Improved** — ZAP `10021` resolved (`WARN-NEW` reduced 3 to 2) |
+| **OWASP ZAP passive scan** | Unauthenticated (`PASS: 65`, `WARN-NEW: 3`, `FAIL-NEW: 0`) | Authenticated `Bearer` session (`PASS: 66`, `WARN-NEW: 2`, `FAIL-NEW: 0`) | **Improved** — 0 high/medium findings |
+| **CSV import abuse (`v1.1-B8`)** | N/A | Pending merge of `v1.1-B8` into `main` | **Pending** — will be executed once `v1.1-B8` lands |
+
+---
+
+## 2. v1.1 Authenticated OWASP ZAP Passive Scan (#185)
 
 ### Execution Steps
-1. Started the local MySQL 8.4 database (`docker compose up -d`) and the Spring Boot backend (`./mvnw spring-boot:run`) listening on `http://localhost:8080` with all Flyway migrations (`v1`–`v12`) applied.
-2. Executed the official OWASP ZAP baseline passive scan via Docker against the running REST API and exported the HTML report to [`docs/quality/zap-report.html`](./zap-report.html):
-   ```bash
-   docker run --rm -v "${PWD}/docs/quality:/zap/wrk/:rw" -t ghcr.io/zaproxy/zaproxy:stable \
-     zap-baseline.py -t [http://host.docker.internal:8080/api/students](http://host.docker.internal:8080/api/students) -r zap-report.html
-   ```
+1. Started MySQL 8.4 (`docker compose up -d`) and the Spring Boot backend with security enabled (`./mvnw spring-boot:run "-Dspring-boot.run.arguments=--studymatch.security.enabled=true"`).
+2. Signed in as `admin@upt.pt` (`POST /api/auth/login`) to obtain a valid session token.
+3. Ran the OWASP ZAP baseline passive scan injecting `Authorization: Bearer <token>` via ZAP's `replacer` configuration, exporting `docs/quality/zap-report-v2.html`.
 
-### Summary of Results
+### Summary of Results (v1.1 vs v1.0)
 - **URLs scanned:** 6
-- **Failures (`FAIL-NEW`):** 0
-- **Warnings (`WARN-NEW`):** 3 (all Low / Informational risk)
-- **Passed rules (`PASS`):** 65 (including SQL injection passive checks, debug error disclosure, stack trace leaks, sensitive data in URLs, and vulnerable libraries)
+- **Failures (`FAIL-NEW`):** 0 (unchanged)
+- **Warnings (`WARN-NEW`):** **2** (down from 3 in v1.0)
+- **Passed rules (`PASS`):** **66** (up from 65 in v1.0)
 
-### Alert Analysis
-
-#### Alert 1 — `X-Content-Type-Options Header Missing` (Rule `10021`, Low)
-- **Meaning:** The HTTP response does not include `X-Content-Type-Options: nosniff`, which instructs browsers not to MIME-sniff a response away from the declared `Content-Type`.
-- **Affected component:** REST API endpoints (`GET http://localhost:8080/api/students`, `200 OK`).
-- **Real problem or false positive:** **Low-risk real configuration gap (mostly informational for a JSON API).** Because the backend serves `application/json` payloads rather than user-uploaded HTML/scripts, MIME-sniffing exploitation is negligible here, though hardened production APIs still include `nosniff`.
-- **Corrective action needed or not:** **Deferred to v1.1 (#185).** Security headers are intentionally omitted in this prototype; explicit HTTP hardening headers (`X-Content-Type-Options: nosniff`, `Cache-Control: no-store`) will be added in v1.1 (#185) alongside authentication (ADR-0005, without Spring Security).
-
-#### Alert 2 — `Cross-Origin-Resource-Policy Header Missing or Invalid` (Rule `90004`, Low)
-- **Meaning:** The response lacks a `Cross-Origin-Resource-Policy` (CORP) header restricting other origins from embedding or reading the resource via cross-origin subresource requests.
-- **Affected component:** REST API endpoints (`GET http://localhost:8080/api/students`, `200 OK`).
-- **Real problem or false positive:** **Expected behaviour in our local architecture (false positive).** StudyMatch has no CORS configuration: the React frontend (`http://localhost:5173`) calls the backend through the **Vite dev proxy**, making all API requests same-origin.
-- **Corrective action needed or not:** **No action needed for v1.0.0.** Setting explicit cross-origin and hardening headers is left for v1.1 (#185).
-
-#### Alert 3 — `Storable and Cacheable Content` (Rule `10049`, Informational)
-- **Meaning:** Responses do not contain explicit `Cache-Control: no-store` directives, meaning intermediate proxies or browsers could cache API responses.
-- **Affected component:** `GET /api/students` (`200 OK`) and `404 Not Found` responses (`/`, `/api`, `/robots.txt`, `/sitemap.xml`).
-- **Real problem or false positive:** **Informational finding.** `GET /api/students` returns non-sensitive demo data in a single-user local environment, and the `404` paths are standard spider probes.
-- **Corrective action needed or not:** **Deferred to v1.1 (#185).** Endpoints returning student profiles or generated groups will set `Cache-Control: no-store` once user authentication is introduced in v1.1 (#185).
+### Alert Analysis (v1.1)
+1. **Resolved — `X-Content-Type-Options Header Missing` (`10021`):** `AuthFilter` now adds `X-Content-Type-Options: nosniff` on API responses; rule `10021` moved from `WARN-NEW` in v1.0 to `PASS` in v1.1.
+2. **Remaining — `Cross-Origin-Resource-Policy Header Missing or Invalid` (`90004`, Low):** Expected in StudyMatch's architecture where the Vite frontend proxies `/api` requests as same-origin without cross-origin resource sharing.
+3. **Remaining — `Non-Storable Content` (`10049`, Informational):** Triggered because `Cache-Control: no-store` prevents proxy/browser caching of authenticated student data — desirable security behavior rather than a vulnerability.
 
 ---
 
-## 2. Manual API Security Tests (#129 — Brief §12.2)
+## 3. v1.1 Manual & Scripted Security Tests (#185)
 
-Executed against `http://localhost:8080` and saved under the **`Security — manual API tests (brief §12.2)`** folder in [`postman/StudyMatch.postman_collection.json`](../../postman/StudyMatch.postman_collection.json).
+Executed on **2026-12-10** against `http://localhost:8080` with `studymatch.security.enabled=true` using demo accounts (`admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt`, and student #1).
 
-### Summary Table
-
-| Test | Input / Request | Expected behaviour | Observed behaviour | Conclusion |
-|---|---|---|---|---|
-| **1. Changed / non-existent identifier** | `GET /api/students/999999` | HTTP `404 Not Found` with standard `ApiError` JSON contract and no internal stack trace | Returned HTTP `404 Not Found` (`"message": "Student with id 999999 not found"`) with clean `ApiError` fields | **Pass** |
-| **2. Potentially malicious text (SQLi & XSS)** | `POST /api/grouping-contexts` with `name`: `"Test ' OR 1=1 -- <script>alert(1)</script>"` | Parameterized JPA query stores string literally without SQL execution or `500` error | Returned HTTP `201 Created` with exact literal string preserved in `name` | **Pass** |
-| **3. Invalid / oversized input** | `POST /api/grouping-contexts` with 150-char `name` (> 120 limit, rule R11) | Bean Validation rejects payload with HTTP `400 Bad Request` | Returned HTTP `400 Bad Request` (`"message": "name: name must not exceed 120 characters"`) | **Pass** |
-
-### Detailed Evidence
-
-#### Test 1 — Changed / Non-Existent Identifier
-- **Test:** Sent `GET http://localhost:8080/api/students/999999` using a non-existent student ID.
-- **Expected behaviour:** The API rejects the lookup cleanly with HTTP `404 Not Found` using the standard `ApiError` JSON contract, without exposing internal stack traces or database details.
-- **Observed behaviour:** Returned HTTP `404 Not Found` (`Content-Type: application/json`) with body:
-  ```json
-  {
-    "timestamp": "2026-12-02T17:56:35.228467700Z",
-    "status": 404,
-    "error": "Not Found",
-    "message": "Student with id 999999 not found",
-    "path": "/api/students/999999"
-  }
-  ```
-- **Conclusion:** **Pass.** `GlobalExceptionHandler` maps missing domain entities to a controlled `404` response without leaking internal implementation details.
-
-#### Test 2 — Potentially Malicious Text (SQL Injection & XSS Payload)
-- **Test:** Sent `POST http://localhost:8080/api/grouping-contexts` with SQL injection and script tags in the `name` field:
-  ```json
-  {
-    "name": "Test ' OR 1=1 -- <script>alert(1)</script>",
-    "description": "SQL and XSS probe"
-  }
-  ```
-- **Expected behaviour:** Spring Data JPA / Hibernate binds parameters safely without executing injected SQL or throwing a `500` syntax error, storing and returning the string as literal text (which React escapes on render).
-- **Observed behaviour:** Returned HTTP `201 Created` (`Location: http://localhost:8080/api/grouping-contexts/2`) with the exact literal string preserved in `name`:
-  ```json
-  {
-    "id": 2,
-    "name": "Test ' OR 1=1 -- <script>alert(1)</script>",
-    "description": "SQL and XSS probe",
-    "createdAt": "2026-12-02T17:57:46.045342400Z",
-    "studentIds": []
-  }
-  ```
-- **Conclusion:** **Pass.** Parameterized queries prevent SQL injection, and the REST API treats special characters and script tags as inert JSON string data.
-
-#### Test 3 — Invalid / Oversized Input
-- **Test:** Sent `POST http://localhost:8080/api/grouping-contexts` with a 150-character `name` exceeding the 120-character domain limit (business rule **R11**).
-- **Expected behaviour:** Jakarta Bean Validation rejects the payload before reaching the service/database layer and returns HTTP `400 Bad Request` with a clear field error message.
-- **Observed behaviour:** Returned HTTP `400 Bad Request` with body:
-  ```json
-  {
-    "timestamp": "2026-12-02T17:57:50.946892Z",
-    "status": 400,
-    "error": "Bad Request",
-    "message": "name: name must not exceed 120 characters",
-    "path": "/api/grouping-contexts"
-  }
-  ```
-- **Conclusion:** **Pass.** Input size constraints are enforced at the API boundary with a structured `400` validation error.
+| # | Test Scenario | Request / Input | Expected Behaviour | Observed Behaviour | Conclusion |
+|---|---|---|---|---|---|
+| **1** | **401 without token** | `GET /api/students` (no `Authorization` header) | HTTP `401 Unauthorized` | Returned HTTP `401 Unauthorized` | **Pass** |
+| **2a** | **403 per role (`STUDENT` write)** | `POST /api/students` with `STUDENT` token | HTTP `403 Forbidden` | Returned HTTP `403 Forbidden` | **Pass** |
+| **2b** | **403 per role (`TEACHER` admin delete)** | `DELETE /api/students/1` with `TEACHER` token | HTTP `403 Forbidden` | Returned HTTP `403 Forbidden` | **Pass** |
+| **3a** | **Tampered token** | `GET /api/auth/me` with last 4 chars replaced by `0000` | SHA-256 hash lookup misses; HTTP `401 Unauthorized` | Returned HTTP `401 Unauthorized` | **Pass** |
+| **3b** | **Expired / invalidated token** | `POST /api/auth/logout` followed by `GET /api/auth/me` with same token | Session deleted; HTTP `401 Unauthorized` | Returned HTTP `401 Unauthorized` | **Pass** |
+| **4** | **IDOR across students** | Student #1 token calling `GET /api/students/1/profile` vs `GET /api/students/2/profile` | `200 OK` on own profile; `403 Forbidden` on student #2 | `200 OK` for `/students/1/profile`, `403 Forbidden` for `/students/2/profile` | **Pass** |
+| **5** | **Login brute-force lock (ADR-0005)** | 6 consecutive failed `POST /api/auth/login` attempts on `teacher2@upt.pt` | Attempts 1-4 return `401`; attempt 5 locks account for 5 min and returns `429` | Attempts 1-4 returned `401`; attempts 5-6 returned `429 Too Many Requests` | **Pass** |
+| **6** | **Account enumeration via lock (ADR-0005)** | 6 consecutive failed logins on non-existent `nobody-exists@upt.pt` vs existing `teacher2@upt.pt` | `429` triggers only for existing emails (ADR-0005 trade-off) | All 6 attempts for `nobody-exists@upt.pt` returned `401 Unauthorized` while `teacher2@upt.pt` locked at #5 with `429` | **Confirmed (ADR-0005)** |
+| **7** | **CSV import abuse (`v1.1-B8`)** | Role check, malformed/oversized CSV, formula injection | Rejected with `403` for non-admin and `400` on invalid/oversized payload | Pending merge of `v1.1-B8` into `main` | **Pending** |
 
 ---
 
-## 3. Known Limitations
+## 4. Baseline v1.0.0 Results (#128, #129 — Historical Reference)
 
-- **No authentication or authorization in this version:** As scoped for the v1.0.0 prototype, StudyMatch does not implement user sign-in, session tokens, or role-based access control (RBAC) between teachers and students (UC-03 is deferred). The frontend accesses the backend through the Vite dev proxy (same-origin, with no CORS configuration), and all `/api/**` endpoints are openly accessible on the local host without credentials. User authentication, role checks, and HTTP security headers are planned for **v1.1 (#185)** following **ADR-0005** (custom session authentication without Spring Security).
+### 4.1 v1.0 Unauthenticated OWASP ZAP Scan (`6a2c013`)
+- Report: `docs/quality/zap-report.html`
+- Result: **6 URLs**, **`FAIL-NEW: 0`**, **`WARN-NEW: 3`** (`10021 X-Content-Type-Options Missing`, `90004 CORP Header Missing`, `10049 Storable and Cacheable Content`), **`PASS: 65`**.
+
+### 4.2 v1.0 Manual API Tests (`6a2c013`)
+1. **Non-existent identifier (`GET /api/students/999999`):** Returned HTTP `404 Not Found` (`"Student with id 999999 not found"`) via `ApiError` without stack trace disclosure (**Pass**).
+2. **SQLi & XSS payload (`POST /api/grouping-contexts` with `"Test ' OR 1=1 -- <script>alert(1)</script>"`):** Stored literally via parameterized JPA queries (`201 Created`) without SQL execution (**Pass**).
+3. **Oversized input (`POST /api/grouping-contexts` with 150-char `name` > 120 limit):** Rejected with HTTP `400 Bad Request` (`"name: name must not exceed 120 characters"`) (**Pass**).
