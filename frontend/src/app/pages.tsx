@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
 import StudentList from '../features/students/StudentList'
+import TrajectoryView from '../features/students/TrajectoryView'
 import { PageHeader } from '../components/ui'
 import { messages } from '../i18n/messages'
 
@@ -20,6 +21,15 @@ export function ContextsPage() {
     <>
       <PageHeader kicker={messages.pages.contexts.kicker} title={messages.pages.contexts.title} />
       <GroupingContexts />
+    </>
+  )
+}
+
+export function TrajectoryPage() {
+  return (
+    <>
+      <PageHeader kicker="Percurso académico" title="Trajetória académica" />
+      <TrajectoryView />
     </>
   )
 }
