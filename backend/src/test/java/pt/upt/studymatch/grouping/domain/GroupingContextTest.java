@@ -99,4 +99,22 @@ class GroupingContextTest {
         assertThrows(IllegalArgumentException.class, () -> context.replaceParticipants(null));
         assertThrows(IllegalArgumentException.class, () -> context.replaceParticipants(Arrays.asList(1L, null)));
     }
+
+    @Test
+    void settingsStartWithTheDefaultsOfAdr0004AndChangeOnlyBeforePublishing() {
+        GroupingContext context = context();
+        assertEquals(4, context.getMinGroupSize());
+        assertEquals(5, context.getMaxGroupSize());
+        assertEquals(1.0, context.getCoverageWeight());
+        assertEquals(0.5, context.getBalanceWeight());
+
+        context.changeSettings(3, 6, 0.8, 0.2);
+        assertEquals(List.of(6, 6), context.planner().plan(12).sizes());
+        assertThrows(IllegalArgumentException.class, () -> context.changeSettings(6, 3, 1, 0.5));
+        assertEquals(3, context.getMinGroupSize(), "a rejected change keeps the old values");
+
+        context.markReady();
+        context.publish();
+        assertThrows(InvalidContextStateException.class, () -> context.changeSettings(4, 5, 1, 0.5));
+    }
 }

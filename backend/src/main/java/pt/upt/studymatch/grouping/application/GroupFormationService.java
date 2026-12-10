@@ -56,7 +56,6 @@ public class GroupFormationService {
     private final GroupingContextRepository contextRepository;
     private final StudentRepository studentRepository;
     private final Clock clock;
-    private final GroupScorer scorer = new GroupScorer();
 
     public GroupFormationService(GroupingContextService contextService,
                                  GroupGenerationRepository generationRepository,
@@ -81,7 +80,7 @@ public class GroupFormationService {
         GroupGeneration generation = generationRepository.findByIdAndContextId(generationId, contextId)
             .orElseThrow(() -> new GroupGenerationNotFoundException(contextId, generationId));
         GroupFormation formation = formationRepository.save(new GroupFormation(generation, now()));
-        return view(formation, generation);
+        return view(formation, generation, context.scorer());
     }
 
     /**
@@ -102,7 +101,7 @@ public class GroupFormationService {
                 continue;
             }
             GroupFormation formation = latest.get(context.getId());
-            view(formation, generationOf(formation)).groups().stream()
+            view(formation, generationOf(formation), context.scorer()).groups().stream()
                 .filter(group -> group.members().stream().anyMatch(member -> member.studentId().equals(studentId)))
                 .findFirst()
                 .ifPresent(group -> groups.add(new StudentGroupView(context.getId(), context.getName(),
@@ -113,20 +112,22 @@ public class GroupFormationService {
     }
 
     public GroupFormationView find(Long contextId, Long formationId, AuthenticatedUser actor) {
-        contextService.findById(contextId, actor);
+        GroupingContext context = contextService.findById(contextId, actor);
         GroupFormation formation = formation(contextId, formationId);
-        return view(formation, generationOf(formation));
+        return view(formation, generationOf(formation), context.scorer());
     }
 
     /** Moves a student; 422 when a group would leave 4–5 students or a constraint would break. */
     @Transactional
     public GroupFormationView move(Long contextId, Long formationId, long studentId, int toGroup,
                                    AuthenticatedUser actor) {
-        contextService.findById(contextId, actor).ensureCanGenerate();
+        GroupingContext context = contextService.findById(contextId, actor);
+        context.ensureCanGenerate();
         GroupFormation formation = formation(contextId, formationId);
         List<Long> students = formation.groups().stream().flatMap(List::stream).toList();
-        formation.move(studentId, toGroup, ConstraintSet.of(constraintsOn(contextId, students), students));
-        return view(formation, generationOf(formation));
+        formation.move(studentId, toGroup, ConstraintSet.of(constraintsOn(contextId, students), students),
+            context.getMinGroupSize(), context.getMaxGroupSize());
+        return view(formation, generationOf(formation), context.scorer());
     }
 
     /** Accepts the formation and publishes the context (READY → PUBLISHED). */
@@ -136,7 +137,7 @@ public class GroupFormationService {
         GroupFormation formation = formation(contextId, formationId);
         context.publish();
         formation.accept(now());
-        return view(formation, generationOf(formation));
+        return view(formation, generationOf(formation), context.scorer());
     }
 
     private GroupFormation formation(Long contextId, Long formationId) {
@@ -163,7 +164,7 @@ public class GroupFormationService {
             .toList();
     }
 
-    GroupFormationView view(GroupFormation formation, GroupGeneration generation) {
+    GroupFormationView view(GroupFormation formation, GroupGeneration generation, GroupScorer scorer) {
         Map<Long, GroupMember> members = new HashMap<>();
         Map<String, String> areaNames = new LinkedHashMap<>();
         generation.getGroups().forEach(group -> {

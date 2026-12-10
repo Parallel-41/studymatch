@@ -112,4 +112,21 @@ class GroupSizePlannerTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("Optional.empty()");
     }
+
+    @Test
+    void usesTheSizesOfAContext() {
+        GroupSizePlanner threeToFour = new GroupSizePlanner(3, 4);
+
+        assertThat(threeToFour.plan(10).sizes()).containsExactly(4, 3, 3);
+        assertThat(threeToFour.plan(10).warning()).isEmpty();
+        assertThat(threeToFour.plan(5).warning()).contains(
+                "No split into groups of 3 or 4 exists for 5 students; using the closest split 3+2.");
+        assertThatThrownBy(() -> threeToFour.plan(2)).isInstanceOf(NotEnoughStudentsException.class);
+    }
+
+    @Test
+    void rejectsImpossibleSizes() {
+        assertThatThrownBy(() -> new GroupSizePlanner(1, 4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GroupSizePlanner(5, 4)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

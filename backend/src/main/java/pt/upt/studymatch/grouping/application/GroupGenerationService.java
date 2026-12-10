@@ -54,7 +54,6 @@ public class GroupGenerationService {
     private final GroupGenerationRepository generationRepository;
     private final GroupingConstraintRepository constraintRepository;
     private final Clock clock;
-    private final GroupScorer scorer = new GroupScorer();
 
     public GroupGenerationService(GroupingContextService contextService,
                                   StudentRepository studentRepository,
@@ -95,7 +94,8 @@ public class GroupGenerationService {
         // Seeds stay below 2^31 so the frontend (JavaScript numbers) can send them back unchanged.
         long seed = requestedSeed != null ? requestedSeed : ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
         List<MatchingConstraint> constraints = constraintsFor(contextId, studentIds);
-        GroupAssignment assignment = new GroupMatcher().match(candidates, constraints, seed);
+        GroupScorer scorer = context.scorer();
+        GroupAssignment assignment = new GroupMatcher(context.planner(), scorer).match(candidates, constraints, seed);
 
         Map<String, String> areaNames = areaNames();
         List<GroupExplanation> explanations =

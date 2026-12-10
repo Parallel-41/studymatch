@@ -216,6 +216,7 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/grouping-contexts/{id}/generations` | Generate groups, optional `{ "seed": n }` ([ADR-0004](docs/decisions/ADR-0004-matching-strategy.md)) |
 | GET | `/api/grouping-contexts/{id}/generations` | Generation history, newest first |
 | GET | `/api/grouping-contexts/{id}/generations/{generationId}` | One stored generation with groups and explanations |
+| GET / PUT | `/api/grouping-contexts/{id}/settings` | Group sizes and score weights of the context (`minGroupSize`, `maxGroupSize`, `coverageWeight`, `balanceWeight`; defaults 4, 5, 1, 0.5); PUT only while `DRAFT`/`READY` (#189) |
 | POST / GET | `/api/grouping-contexts/{id}/formations` · `.../formations/{formationId}` | Copy a generation into an editable formation `{ "generationId": n }` / read it, with scores and explanations recomputed (#192) |
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/moves` | Move a student `{ "studentId": n, "toGroup": g }`; 422 when a group would leave 4–5 students or a constraint would break |
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |

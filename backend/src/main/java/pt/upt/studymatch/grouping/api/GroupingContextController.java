@@ -71,6 +71,26 @@ public class GroupingContextController {
         return toResponse(contextService.replaceParticipants(id, request.studentIds(), requireActor(httpRequest)));
     }
 
+    @GetMapping("/{id}/settings")
+    public ContextSettingsRequest settings(@PathVariable Long id, HttpServletRequest httpRequest) {
+        return settingsOf(contextService.findById(id, requireActor(httpRequest)));
+    }
+
+    @PutMapping("/{id}/settings")
+    public ContextSettingsRequest changeSettings(
+        @PathVariable Long id,
+        @Valid @RequestBody ContextSettingsRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        return settingsOf(contextService.changeSettings(id, request.minGroupSize(), request.maxGroupSize(),
+            request.coverageWeight(), request.balanceWeight(), requireActor(httpRequest)));
+    }
+
+    private static ContextSettingsRequest settingsOf(GroupingContext context) {
+        return new ContextSettingsRequest(context.getMinGroupSize(), context.getMaxGroupSize(),
+            context.getCoverageWeight(), context.getBalanceWeight());
+    }
+
     @GetMapping("/{id}/eligible-students")
     public List<EligibleStudentResponse> eligibleStudents(
         @PathVariable Long id,

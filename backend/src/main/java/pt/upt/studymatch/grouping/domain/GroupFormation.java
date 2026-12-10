@@ -61,10 +61,10 @@ public class GroupFormation {
     }
 
     /**
-     * Moves one student to another group. Both groups must keep between {@link GroupSizePlanner#MIN_GROUP_SIZE}
-     * and {@link GroupSizePlanner#MAX_GROUP_SIZE} members and the teacher's constraints must still hold.
+     * Moves one student to another group. Both groups must keep the context's sizes (#189) and the teacher's
+     * constraints must still hold.
      */
-    public void move(long studentId, int toGroup, ConstraintSet rules) {
+    public void move(long studentId, int toGroup, ConstraintSet rules, int minSize, int maxSize) {
         if (isAccepted()) {
             throw new InvalidContextStateException("An accepted formation cannot be changed.");
         }
@@ -81,9 +81,9 @@ public class GroupFormation {
         }
         int fromSize = groups.get(fromGroup - 1).size() - 1;
         int toSize = groups.get(toGroup - 1).size() + 1;
-        if (fromSize < GroupSizePlanner.MIN_GROUP_SIZE || toSize > GroupSizePlanner.MAX_GROUP_SIZE) {
-            throw new InvalidMoveException("Groups must keep " + GroupSizePlanner.MIN_GROUP_SIZE + " to "
-                + GroupSizePlanner.MAX_GROUP_SIZE + " students; the move leaves group " + fromGroup + " with "
+        if (fromSize < minSize || toSize > maxSize) {
+            throw new InvalidMoveException("Groups must keep " + minSize + " to " + maxSize
+                + " students; the move leaves group " + fromGroup + " with "
                 + fromSize + " and group " + toGroup + " with " + toSize + ".");
         }
         // Only the moved student's rules: a constraint added after the generation must not block other moves.
