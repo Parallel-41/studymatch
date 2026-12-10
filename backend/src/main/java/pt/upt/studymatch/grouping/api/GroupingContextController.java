@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.upt.studymatch.auth.api.CurrentUser;
 import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.grouping.application.GroupingContextService;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
 
@@ -35,10 +36,10 @@ public class GroupingContextController {
         @Valid @RequestBody GroupingContextRequest request,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        GroupingContext saved = (actor == null && request.courseUnitId() == null)
-            ? contextService.create(request.name(), request.description())
-            : contextService.create(request.name(), request.description(), request.courseUnitId(), actor);
+        AuthenticatedUser actor = requireActor(httpRequest);
+        GroupingContext saved = contextService.create(
+            request.name(), request.description(), request.courseUnitId(), actor
+        );
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
             .buildAndExpand(saved.getId())
@@ -48,10 +49,8 @@ public class GroupingContextController {
 
     @GetMapping
     public List<GroupingContextResponse> findAll(HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        List<GroupingContext> contexts = actor == null
-            ? contextService.findAll()
-            : contextService.findAll(actor);
+        AuthenticatedUser actor = requireActor(httpRequest);
+        List<GroupingContext> contexts = contextService.findAll(actor);
         Map<Long, String> ownerNames = contextService.ownerNamesFor(contexts);
         return contexts.stream()
             .map(ctx -> GroupingContextResponse.from(ctx, ownerNames.get(ctx.getOwnerAccountId())))
@@ -60,11 +59,7 @@ public class GroupingContextController {
 
     @GetMapping("/{id}")
     public GroupingContextResponse findById(@PathVariable Long id, HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        GroupingContext context = actor == null
-            ? contextService.findById(id)
-            : contextService.findById(id, actor);
-        return toResponse(context);
+        return toResponse(contextService.findById(id, requireActor(httpRequest)));
     }
 
     @PutMapping("/{id}/participants")
@@ -73,11 +68,7 @@ public class GroupingContextController {
         @Valid @RequestBody ParticipantsRequest request,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        GroupingContext updated = actor == null
-            ? contextService.replaceParticipants(id, request.studentIds())
-            : contextService.replaceParticipants(id, request.studentIds(), actor);
-        return toResponse(updated);
+        return toResponse(contextService.replaceParticipants(id, request.studentIds(), requireActor(httpRequest)));
     }
 
     @GetMapping("/{id}/eligible-students")
@@ -85,34 +76,33 @@ public class GroupingContextController {
         @PathVariable Long id,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return contextService.findEligibleStudents(id, actor).stream()
+        return contextService.findEligibleStudents(id, requireActor(httpRequest)).stream()
             .map(EligibleStudentResponse::from)
             .toList();
     }
 
     @PostMapping("/{id}/ready")
     public GroupingContextResponse markReady(@PathVariable Long id, HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return toResponse(contextService.markReady(id, actor));
+        return toResponse(contextService.markReady(id, requireActor(httpRequest)));
     }
 
     @PostMapping("/{id}/reopen")
     public GroupingContextResponse reopen(@PathVariable Long id, HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return toResponse(contextService.reopen(id, actor));
+        return toResponse(contextService.reopen(id, requireActor(httpRequest)));
     }
 
     @PostMapping("/{id}/unpublish")
     public GroupingContextResponse unpublish(@PathVariable Long id, HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return toResponse(contextService.unpublish(id, actor));
+        return toResponse(contextService.unpublish(id, requireActor(httpRequest)));
     }
 
     @PostMapping("/{id}/close")
     public GroupingContextResponse close(@PathVariable Long id, HttpServletRequest httpRequest) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return toResponse(contextService.close(id, actor));
+        return toResponse(contextService.close(id, requireActor(httpRequest)));
+    }
+
+    private static AuthenticatedUser requireActor(HttpServletRequest httpRequest) {
+        return CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
     }
 
     private GroupingContextResponse toResponse(GroupingContext context) {

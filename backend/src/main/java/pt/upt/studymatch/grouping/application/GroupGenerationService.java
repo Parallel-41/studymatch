@@ -78,13 +78,8 @@ public class GroupGenerationService {
      * @param requestedSeed seed to reproduce a previous result, or {@code null} for a new random one
      */
     @Transactional
-    public GroupGenerationView generate(Long contextId, Long requestedSeed) {
-        return generate(contextId, requestedSeed, null);
-    }
-
-    @Transactional
     public GroupGenerationView generate(Long contextId, Long requestedSeed, AuthenticatedUser actor) {
-        GroupingContext context = actor == null ? contextService.findById(contextId) : contextService.findById(contextId, actor);
+        GroupingContext context = contextService.findById(contextId, actor);
         context.ensureCanGenerate();
         List<Long> studentIds = context.getStudentIds();
 
@@ -117,25 +112,15 @@ public class GroupGenerationService {
     }
 
     /** History of a context, newest first. */
-    public List<GroupGenerationView.Summary> history(Long contextId) {
-        return history(contextId, null);
-    }
-
     public List<GroupGenerationView.Summary> history(Long contextId, AuthenticatedUser actor) {
-        if (actor == null) { contextService.findById(contextId); } else { contextService.findById(contextId, actor); }
+        contextService.findById(contextId, actor);
         return generationRepository.findByContextIdOrderByGeneratedAtDescIdDesc(contextId).stream()
             .map(GroupGenerationView.Summary::from)
             .toList();
     }
 
-    public GroupGenerationView find(Long contextId, Long generationId) {
-        return find(contextId, generationId, null);
-    }
-
     public GroupGenerationView find(Long contextId, Long generationId, AuthenticatedUser actor) {
-        if (actor != null) {
-            if (actor == null) { contextService.findById(contextId); } else { contextService.findById(contextId, actor); }
-        }
+        contextService.findById(contextId, actor);
         return generationRepository.findByIdAndContextId(generationId, contextId)
             .map(GroupGenerationView::from)
             .orElseThrow(() -> new GroupGenerationNotFoundException(contextId, generationId));

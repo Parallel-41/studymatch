@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /** An academic activity (project, assignment...) for which groups are generated, with its eligible students. */
@@ -28,7 +29,6 @@ public class GroupingContext {
 
     public static final int NAME_MAX_LENGTH = 120;
     public static final int DESCRIPTION_MAX_LENGTH = 500;
-    public static final long DEFAULT_OWNER_ACCOUNT_ID = 2L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,10 +63,6 @@ public class GroupingContext {
         // Required by JPA.
     }
 
-    public GroupingContext(String name, String description, CourseUnit courseUnit, Clock clock) {
-        this(name, description, courseUnit, null, clock);
-    }
-
     public GroupingContext(
         String name,
         String description,
@@ -79,7 +75,7 @@ public class GroupingContext {
         this.name = name;
         this.description = description;
         this.courseUnit = courseUnit;
-        this.ownerAccountId = ownerAccountId != null ? ownerAccountId : DEFAULT_OWNER_ACCOUNT_ID;
+        this.ownerAccountId = Objects.requireNonNull(ownerAccountId, "ownerAccountId is required.");
         this.status = GroupingContextStatus.DRAFT;
         this.createdAt = Instant.now(clock);
     }

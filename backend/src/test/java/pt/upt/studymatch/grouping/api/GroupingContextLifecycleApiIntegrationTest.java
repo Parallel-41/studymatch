@@ -1,6 +1,8 @@
 package pt.upt.studymatch.grouping.api;
 
 import org.junit.jupiter.api.Test;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.domain.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -84,6 +86,11 @@ class GroupingContextLifecycleApiIntegrationTest {
     @Test
     void teachersSeeOnlyTheirOwnDemoAndCreatedContextsWhileAdminSeesAll() {
         String teacher1 = loginToken("teacher1@upt.pt");
+        Long teacher1Id = jdbcTemplate.queryForObject(
+            "SELECT id FROM user_account WHERE email = 'teacher1@upt.pt'", Long.class
+        );
+        AuthenticatedUser teacher1Actor =
+            new AuthenticatedUser(teacher1Id, "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null);
         String teacher2 = loginToken("teacher2@upt.pt");
         String admin = loginToken("admin@upt.pt");
 
@@ -206,7 +213,7 @@ class GroupingContextLifecycleApiIntegrationTest {
             GroupingContextResponse.class
         );
 
-        contextService.publish(contextId, null);
+        contextService.publish(contextId, new AuthenticatedUser(jdbcTemplate.queryForObject("SELECT id FROM user_account WHERE email = 'teacher1@upt.pt'", Long.class), "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null));
 
         assertEquals(409, restTemplate.exchange(
             "/api/grouping-contexts/" + contextId + "/generations",
@@ -224,7 +231,7 @@ class GroupingContextLifecycleApiIntegrationTest {
         assertEquals(200, unpublished.getStatusCode().value());
         assertEquals(GroupingContextStatus.READY, unpublished.getBody().status());
 
-        contextService.publish(contextId, null);
+        contextService.publish(contextId, new AuthenticatedUser(jdbcTemplate.queryForObject("SELECT id FROM user_account WHERE email = 'teacher1@upt.pt'", Long.class), "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null));
 
         ResponseEntity<GroupingContextResponse> closed = restTemplate.exchange(
             "/api/grouping-contexts/" + contextId + "/close",

@@ -3,11 +3,13 @@ package pt.upt.studymatch.grouping.application;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
 import pt.upt.studymatch.academic.domain.CourseUnit;
 import pt.upt.studymatch.academic.domain.Enrolment;
 import pt.upt.studymatch.academic.infrastructure.CourseUnitRepository;
 import pt.upt.studymatch.academic.infrastructure.EnrolmentRepository;
 import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.auth.domain.Role;
 import pt.upt.studymatch.auth.domain.UserAccount;
 import pt.upt.studymatch.auth.infrastructure.UserAccountRepository;
@@ -33,8 +35,6 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly = true)
 public class GroupingContextService {
-
-    static final String DEFAULT_DEMO_TEACHER_EMAIL = "teacher1@upt.pt";
 
     private final GroupingContextRepository contextRepository;
     private final StudentRepository studentRepository;
@@ -76,11 +76,6 @@ public class GroupingContextService {
     }
 
     @Transactional
-    public GroupingContext create(String name, String description) {
-        return create(name, description, null, null);
-    }
-
-    @Transactional
     public GroupingContext create(String name, String description, Long courseUnitId, AuthenticatedUser actor) {
         requireTeacherOrAdmin(actor);
         CourseUnit courseUnit = null;
@@ -88,24 +83,15 @@ public class GroupingContextService {
             courseUnit = courseUnitRepository.findById(courseUnitId)
                 .orElseThrow(() -> new CourseUnitNotFoundException(courseUnitId));
         }
-        Long ownerAccountId = resolveOwnerAccountId(actor);
-        return contextRepository.save(new GroupingContext(name, description, courseUnit, ownerAccountId, clock));
-    }
-
-    public List<GroupingContext> findAll() {
-        return findAll(null);
+        return contextRepository.save(new GroupingContext(name, description, courseUnit, actor.accountId(), clock));
     }
 
     public List<GroupingContext> findAll(AuthenticatedUser actor) {
         requireTeacherOrAdmin(actor);
-        if (actor != null && actor.role() == Role.TEACHER) {
+        if (actor.role() == Role.TEACHER) {
             return contextRepository.findAllByOwnerAccountIdOrderByIdDesc(actor.accountId());
         }
         return contextRepository.findAllByOrderByIdDesc();
-    }
-
-    public GroupingContext findById(Long id) {
-        return findById(id, null);
     }
 
     public GroupingContext findById(Long id, AuthenticatedUser actor) {
@@ -117,11 +103,6 @@ public class GroupingContextService {
     }
 
     /** Replaces the eligible students and drops constraints referencing removed participants (ADR-0004, D3). */
-    @Transactional
-    public GroupingContext replaceParticipants(Long contextId, List<Long> studentIds) {
-        return replaceParticipants(contextId, studentIds, null);
-    }
-
     @Transactional
     public GroupingContext replaceParticipants(Long contextId, List<Long> studentIds, AuthenticatedUser actor) {
         GroupingContext context = findById(contextId, actor);
@@ -246,26 +227,20 @@ public class GroupingContextService {
             .noneMatch(area -> area.level() != null && area.confidence().value() > 0.0);
     }
 
-    private Long resolveOwnerAccountId(AuthenticatedUser actor) {
-        if (actor != null) {
-            return actor.accountId();
-        }
-        if (userAccountRepository == null) {
-            return null;
-        }
-        return userAccountRepository.findByEmail(DEFAULT_DEMO_TEACHER_EMAIL)
-            .map(UserAccount::getId)
-            .orElse(null);
-    }
-
     private static void requireTeacherOrAdmin(AuthenticatedUser actor) {
-        if (actor != null && actor.role() == Role.STUDENT) {
+        if (actor == null) {
+            throw new AuthenticationRequiredException();
+        }
+        if (actor.role() == Role.STUDENT) {
             throw new ContextAccessDeniedException("Students cannot manage grouping contexts.");
         }
     }
 
     private static void requireOwnedOrAdmin(GroupingContext context, AuthenticatedUser actor) {
-        if (actor != null && actor.role() == Role.TEACHER && !context.isOwnedBy(actor.accountId())) {
+        if (actor == null) {
+            throw new AuthenticationRequiredException();
+        }
+        if (actor.role() == Role.TEACHER && !context.isOwnedBy(actor.accountId())) {
             throw new ContextAccessDeniedException("You do not own this grouping context.");
         }
     }

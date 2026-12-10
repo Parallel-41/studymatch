@@ -101,8 +101,7 @@ public class GlobalExceptionHandler {
         GroupGenerationNotFoundException.class,
         ProgrammeNotFoundException.class,
         CourseUnitNotFoundException.class,
-        CatalogueEntryNotFoundException.class,
-        pt.upt.studymatch.grouping.application.CourseUnitNotFoundException.class
+        CatalogueEntryNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,

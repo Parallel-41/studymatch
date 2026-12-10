@@ -31,25 +31,12 @@ public class GroupingConstraintService {
         this.constraintRepository = constraintRepository;
     }
 
-    public List<GroupingConstraint> findAllByContext(Long contextId) {
-        return findAllByContext(contextId, null);
-    }
-
     public List<GroupingConstraint> findAllByContext(Long contextId, AuthenticatedUser actor) {
-        if (actor == null) {
-            contextService.findById(contextId);
-        } else {
-            contextService.findById(contextId, actor);
-        }
+        contextService.findById(contextId, actor);
         return constraintRepository.findAllByContextIdOrderByIdAsc(contextId);
     }
 
     /** Validates and stores a TOGETHER or APART rule (ADR-0004, D3): rejects invalid/contradictory rules with 400. */
-    @Transactional
-    public GroupingConstraint add(Long contextId, MatchingConstraint.Type type, List<Long> studentIds) {
-        return add(contextId, type, studentIds, null);
-    }
-
     @Transactional
     public GroupingConstraint add(
         Long contextId,
@@ -57,9 +44,7 @@ public class GroupingConstraintService {
         List<Long> studentIds,
         AuthenticatedUser actor
     ) {
-        GroupingContext context = actor == null
-            ? contextService.findById(contextId)
-            : contextService.findById(contextId, actor);
+        GroupingContext context = contextService.findById(contextId, actor);
         context.ensureEditable();
         MatchingConstraint candidate = toDomainConstraint(type, studentIds);
 
@@ -78,15 +63,8 @@ public class GroupingConstraintService {
     }
 
     @Transactional
-    public void delete(Long contextId, Long constraintId) {
-        delete(contextId, constraintId, null);
-    }
-
-    @Transactional
     public void delete(Long contextId, Long constraintId, AuthenticatedUser actor) {
-        GroupingContext context = actor == null
-            ? contextService.findById(contextId)
-            : contextService.findById(contextId, actor);
+        GroupingContext context = contextService.findById(contextId, actor);
         context.ensureEditable();
         GroupingConstraint constraint = constraintRepository.findByIdAndContextId(constraintId, contextId)
             .orElseThrow(() -> new GroupingConstraintNotFoundException(constraintId));

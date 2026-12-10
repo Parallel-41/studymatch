@@ -21,7 +21,7 @@ class GroupingContextTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-23T10:00:00Z"), ZoneOffset.UTC);
 
     private static GroupingContext context() {
-        return new GroupingContext("Software project teams", "Semester project", null, CLOCK);
+        return new GroupingContext("Software project teams", "Semester project", null, 2L, CLOCK);
     }
 
     @Test
@@ -39,23 +39,23 @@ class GroupingContextTest {
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
     void rejectsMissingName(String name) {
-        assertThrows(IllegalArgumentException.class, () -> new GroupingContext(name, null, null, CLOCK));
+        assertThrows(IllegalArgumentException.class, () -> new GroupingContext(name, null, null, 2L, CLOCK));
     }
 
     @Test
     void acceptsNameAtMaximumLengthAndRejectsOneMore() {
         String max = "a".repeat(GroupingContext.NAME_MAX_LENGTH);
 
-        assertEquals(max, new GroupingContext(max, null, null, CLOCK).getName());
-        assertThrows(IllegalArgumentException.class, () -> new GroupingContext(max + "a", null, null, CLOCK));
+        assertEquals(max, new GroupingContext(max, null, null, 2L, CLOCK).getName());
+        assertThrows(IllegalArgumentException.class, () -> new GroupingContext(max + "a", null, null, 2L, CLOCK));
     }
 
     @Test
     void acceptsDescriptionAtMaximumLengthAndRejectsOneMore() {
         String max = "d".repeat(GroupingContext.DESCRIPTION_MAX_LENGTH);
 
-        assertEquals(max, new GroupingContext("Context", max, null, CLOCK).getDescription());
-        assertThrows(IllegalArgumentException.class, () -> new GroupingContext("Context", max + "d", null, CLOCK));
+        assertEquals(max, new GroupingContext("Context", max, null, 2L, CLOCK).getDescription());
+        assertThrows(IllegalArgumentException.class, () -> new GroupingContext("Context", max + "d", null, 2L, CLOCK));
     }
 
     @Test

@@ -73,7 +73,7 @@ class GroupGenerationRepositoryIntegrationTest {
 
     @Test
     void generationIsReadBackWithMemberOrderAndNullLevels() {
-        Long contextId = contextRepository.save(new GroupingContext("Teams", null, null, CLOCK)).getId();
+        Long contextId = contextRepository.save(new GroupingContext("Teams", null, null, 2L, CLOCK)).getId();
         Long id = repository.save(generation(contextId, CLOCK.instant())).getId();
         entityManager.flush();
         entityManager.clear();
@@ -90,7 +90,7 @@ class GroupGenerationRepositoryIntegrationTest {
 
     @Test
     void historyIsNewestFirst() {
-        Long contextId = contextRepository.save(new GroupingContext("Teams", null, null, CLOCK)).getId();
+        Long contextId = contextRepository.save(new GroupingContext("Teams", null, null, 2L, CLOCK)).getId();
         Long older = repository.save(generation(contextId, CLOCK.instant())).getId();
         Long newer = repository.save(generation(contextId, CLOCK.instant().plusSeconds(60))).getId();
         entityManager.flush();

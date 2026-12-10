@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.upt.studymatch.auth.api.CurrentUser;
 import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.grouping.application.GroupGenerationService;
 import pt.upt.studymatch.grouping.application.GroupGenerationView;
 
@@ -34,11 +35,9 @@ public class GroupGenerationController {
         @Valid @RequestBody(required = false) GenerationRequest request,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
         Long seed = request == null ? null : request.seed();
-        GroupGenerationView generation = actor == null
-            ? generationService.generate(contextId, seed)
-            : generationService.generate(contextId, seed, actor);
+        GroupGenerationView generation = generationService.generate(contextId, seed, actor);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
             .buildAndExpand(generation.id())
@@ -51,10 +50,8 @@ public class GroupGenerationController {
         @PathVariable Long contextId,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return actor == null
-            ? generationService.history(contextId)
-            : generationService.history(contextId, actor);
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        return generationService.history(contextId, actor);
     }
 
     @GetMapping("/{generationId}")
@@ -63,9 +60,7 @@ public class GroupGenerationController {
         @PathVariable Long generationId,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        return actor == null
-            ? generationService.find(contextId, generationId)
-            : generationService.find(contextId, generationId, actor);
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        return generationService.find(contextId, generationId, actor);
     }
 }

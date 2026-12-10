@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.upt.studymatch.auth.api.CurrentUser;
 import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintService;
 import pt.upt.studymatch.grouping.domain.GroupingConstraint;
 
@@ -34,11 +35,8 @@ public class GroupingConstraintController {
         @PathVariable Long contextId,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        List<GroupingConstraint> constraints = actor == null
-            ? constraintService.findAllByContext(contextId)
-            : constraintService.findAllByContext(contextId, actor);
-        return constraints.stream()
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        return constraintService.findAllByContext(contextId, actor).stream()
             .map(GroupingConstraintResponse::from)
             .toList();
     }
@@ -49,10 +47,8 @@ public class GroupingConstraintController {
         @Valid @RequestBody GroupingConstraintRequest request,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        GroupingConstraint saved = actor == null
-            ? constraintService.add(contextId, request.type(), request.studentIds())
-            : constraintService.add(contextId, request.type(), request.studentIds(), actor);
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        GroupingConstraint saved = constraintService.add(contextId, request.type(), request.studentIds(), actor);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{constraintId}")
             .buildAndExpand(saved.getId())
@@ -66,12 +62,8 @@ public class GroupingConstraintController {
         @PathVariable Long constraintId,
         HttpServletRequest httpRequest
     ) {
-        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElse(null);
-        if (actor == null) {
-            constraintService.delete(contextId, constraintId);
-        } else {
-            constraintService.delete(contextId, constraintId, actor);
-        }
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        constraintService.delete(contextId, constraintId, actor);
         return ResponseEntity.noContent().build();
     }
 }
