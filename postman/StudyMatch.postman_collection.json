@@ -729,14 +729,14 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/students/{{studentId}}/quiz-attempts",
-            "body": { "mode": "raw", "raw": "{ \"answers\": {{quizAnswers}} }" }
+            "body": { "mode": "raw", "raw": "{ \"quizId\": {{quizId}}, \"answers\": {{quizAnswers}} }" }
           },
           "event": [{
             "listen": "test",
             "script": {
               "type": "text/javascript",
               "exec": [
-                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "pm.test('status 201', () => pm.response.to.have.status(201));",
                 "const result = pm.response.json();",
                 "pm.test('attempt returns a valid score', () => { pm.expect(result.score).to.be.within(0, 100); pm.expect(result.correctAnswers).to.be.at.most(result.totalQuestions); });"
               ]
@@ -754,7 +754,7 @@
                 "pm.test('status 200', () => pm.response.to.have.status(200));",
                 "const scores = pm.response.json();",
                 "pm.test('latest attempt is included', () => pm.expect(scores.length).to.be.at.least(1));",
-                "pm.test('scores expose quiz and area', () => scores.forEach(s => pm.expect(s).to.include.keys('quizId', 'quizTitle', 'areaCode', 'score', 'attemptedAt')));"
+                "pm.test('scores expose quiz and area', () => scores.forEach(s => pm.expect(s).to.include.keys('quizId', 'title', 'areaCode', 'score', 'attemptedAt')));"
               ]
             }
           }]
