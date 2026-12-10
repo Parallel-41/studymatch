@@ -9,6 +9,10 @@ export type TeacherContext = {
   participantIds: number[]
 }
 
+export type ConstraintKind = 'TOGETHER' | 'APART'
+export type EligibleStudent = { id: number; name: string; number: string }
+export type ContextConstraint = { id: number; kind: ConstraintKind; studentIds: [number, number] }
+
 export const DEMO_CONTEXTS: TeacherContext[] = [
   { id: 1, name: 'Laboratório de produto', description: 'Equipas para o projeto interdisciplinar.', state: 'READY', groupSize: 4, participantIds: [1, 2, 3, 4, 5, 6, 7, 8] },
   { id: 2, name: 'Projeto de bases de dados', description: 'Modelação e implementação de dados.', state: 'DRAFT', groupSize: 4, participantIds: [1, 3, 5, 7] },
@@ -19,4 +23,19 @@ export const DEMO_CONTEXTS: TeacherContext[] = [
 export const DEMO_FORMATIONS = [
   { id: 42, contextId: 1, name: 'Formação 42', generatedAt: '2026-12-09T14:30:00Z' },
   { id: 39, contextId: 3, name: 'Formação 39', generatedAt: '2026-12-08T11:10:00Z' },
+]
+
+export const ELIGIBLE_STUDENTS: EligibleStudent[] = [
+  { id: 1, name: 'Ana Ribeiro', number: 'A1042' },
+  { id: 2, name: 'Beatriz Almeida', number: 'A1087' },
+  { id: 3, name: 'Carlos Silva', number: 'A1113' },
+  { id: 4, name: 'Inês Ferreira', number: 'A1149' },
+  { id: 5, name: 'João Costa', number: 'A1170' },
+  { id: 6, name: 'Leonor Santos', number: 'A1205' },
+  { id: 7, name: 'Miguel Rocha', number: 'A1238' },
+  { id: 8, name: 'Rita Alves', number: 'A1274' },
+]
+
+export const DEMO_CONSTRAINTS: ContextConstraint[] = [
+  { id: 1, kind: 'TOGETHER', studentIds: [1, 3] },
 ]

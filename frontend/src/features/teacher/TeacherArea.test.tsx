@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,6 +34,20 @@ describe('teacher area routes', () => {
       .getByRole('link', { name: /Laboratório de produto/ })).toHaveAttribute('href', '/contextos/1')
     expect(within(screen.getByRole('region', { name: messages.teacher.latest }))
       .getByRole('link', { name: /Formação 42/ })).toHaveAttribute('href', '/contextos/1/formacoes/42')
+  })
+
+  it('updates context state and adds a participant constraint', async () => {
+    const user = userEvent.setup()
+    renderAt('/contextos/1')
+
+    await screen.findByRole('heading', { level: 1, name: 'Laboratório de produto' })
+    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.publish }))
+    expect(await screen.findByText(messages.teacher.contextDetail.stateUpdated)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.firstStudent), '2')
+    await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.secondStudent), '4')
+    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.addConstraint }))
+    expect(screen.getByRole('region', { name: messages.teacher.contextDetail.constraints }))
+      .toHaveTextContent(/Beatriz Almeida.*Inês Ferreira/)
   })
 
 })
