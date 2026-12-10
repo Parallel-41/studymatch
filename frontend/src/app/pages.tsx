@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
 import StudentList from '../features/students/StudentList'
 import { PageHeader } from '../components/ui'
@@ -16,10 +16,12 @@ export function StudentsPage() {
 
 /** The v1.0 contexts page inside the new shell; it moves to the new components with F2 (#181). */
 export function ContextsPage() {
+  const { contextId } = useParams()
+
   return (
     <>
       <PageHeader kicker={messages.pages.contexts.kicker} title={messages.pages.contexts.title} />
-      <GroupingContexts />
+      <GroupingContexts initialContextId={contextId ? Number(contextId) : undefined} />
     </>
   )
 }

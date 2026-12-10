@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,12 +32,15 @@ describe('teacher area routes', () => {
     vi.spyOn(api, 'health').mockResolvedValue({ status: 'UP', service: 'studymatch-backend', timestamp: '' })
     vi.spyOn(api, 'groupingContexts').mockResolvedValue(DEMO_CONTEXTS.map(apiContext))
     vi.spyOn(api, 'groupingContext').mockImplementation(async (id) => apiContext(DEMO_CONTEXTS.find((context) => context.id === id)!))
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([])
+    vi.spyOn(api, 'groupingConstraints').mockResolvedValue([])
+    vi.spyOn(api, 'groupGenerations').mockResolvedValue([])
     signInAs('TEACHER')
   })
 
   afterEach(() => vi.restoreAllMocks())
 
-  it('summarizes context states and links to context details and recent formations', async () => {
+  it('summarizes API contexts and links to real context details', async () => {
     renderAt('/contextos')
 
     expect(await screen.findByRole('heading', { level: 1, name: messages.teacher.title })).toBeInTheDocument()
@@ -46,34 +48,14 @@ describe('teacher area routes', () => {
     expect(within(screen.getByRole('region', { name: messages.teacher.contextList }))
       .getByRole('link', { name: /Laboratório de produto/ })).toHaveAttribute('href', '/contextos/1')
     expect(within(screen.getByRole('region', { name: messages.teacher.latest }))
-      .getByRole('link', { name: /Formação 42/ })).toHaveAttribute('href', '/contextos/1/formacoes/42')
+      .getByText('No generations yet.')).toBeInTheDocument()
   })
 
-  it('marks a draft ready and adds a participant constraint', async () => {
-    const user = userEvent.setup()
+  it('opens the real grouping flow for the selected context', async () => {
     renderAt('/contextos/2')
 
-    await screen.findByRole('heading', { level: 1, name: 'Projeto de bases de dados' })
-    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.ready }))
-    expect(await screen.findByText(messages.teacher.contextDetail.stateUpdated)).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.firstStudent), '2')
-    await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.secondStudent), '4')
-    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.addConstraint }))
-    expect(screen.getByRole('region', { name: messages.teacher.contextDetail.constraints }))
-      .toHaveTextContent(/Beatriz Almeida.*Inês Ferreira/)
-  })
-
-  it('moves a student between groups and accepts the formation', async () => {
-    const user = userEvent.setup()
-    renderAt('/contextos/1/formacoes/42')
-
-    await screen.findByRole('heading', { level: 1, name: /Quadro de grupos 42/ })
-    await user.selectOptions(screen.getByLabelText(messages.teacher.formation.studentToMove), '1')
-    await user.selectOptions(screen.getByLabelText(messages.teacher.formation.destination), '2')
-    await user.click(screen.getByRole('button', { name: messages.teacher.formation.move }))
-    expect(within(screen.getByRole('region', { name: `${messages.teacher.formation.group} 2` })).getByText('Ana Ribeiro')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: messages.teacher.formation.accept }))
-    expect(await screen.findByText(messages.teacher.formation.accepted)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 3, name: 'Projeto de bases de dados' })).toBeInTheDocument()
+    expect(screen.getByText('Grouping contexts')).toBeInTheDocument()
   })
 
 })

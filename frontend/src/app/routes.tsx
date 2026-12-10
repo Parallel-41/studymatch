@@ -3,11 +3,9 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { LandingPage } from '../features/landing/LandingPage'
 import { TeacherDashboardPage } from '../features/teacher/TeacherDashboardPage'
-import { TeacherContextPage } from '../features/teacher/TeacherContextPage'
-import { FormationBoardPage } from '../features/teacher/FormationBoardPage'
 import { AppLayout } from './AppLayout'
 import { PAGE_ROLES } from './navigation'
-import { NotFoundPage, StudentsPage } from './pages'
+import { NotFoundPage, StudentsPage, ContextsPage } from './pages'
 
 /** The pages and their addresses (in Portuguese, as the interface). The start page and sign-in are public. */
 export const routes: RouteObject[] = [
@@ -33,8 +31,7 @@ export const routes: RouteObject[] = [
         ),
         children: [
           { index: true, element: <TeacherDashboardPage /> },
-          { path: ':contextId', element: <TeacherContextPage /> },
-          { path: ':contextId/formacoes/:formationId', element: <FormationBoardPage /> },
+          { path: ':contextId', element: <ContextsPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
