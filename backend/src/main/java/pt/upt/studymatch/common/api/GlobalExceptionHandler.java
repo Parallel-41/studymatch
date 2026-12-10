@@ -23,7 +23,9 @@ import pt.upt.studymatch.auth.application.InvalidCredentialsException;
 import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
+import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.InvalidContextStateException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
@@ -99,7 +101,8 @@ public class GlobalExceptionHandler {
         GroupGenerationNotFoundException.class,
         ProgrammeNotFoundException.class,
         CourseUnitNotFoundException.class,
-        CatalogueEntryNotFoundException.class
+        CatalogueEntryNotFoundException.class,
+        pt.upt.studymatch.grouping.application.CourseUnitNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
@@ -171,6 +174,30 @@ public class GlobalExceptionHandler {
         return response(
             HttpStatus.CONFLICT,
             "The request conflicts with existing data.",
+            request
+        );
+    }
+
+    @ExceptionHandler(ContextAccessDeniedException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+        ContextAccessDeniedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    @ExceptionHandler(InvalidContextStateException.class)
+    public ResponseEntity<ApiError> handleInvalidContextState(
+        InvalidContextStateException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.CONFLICT,
+            exception.getMessage(),
             request
         );
     }
