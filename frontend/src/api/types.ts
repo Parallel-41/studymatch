@@ -132,3 +132,57 @@ export type GroupGenerationHistoryItem = {
   groupCount: number
   warning?: string
 }
+
+export type TrajectorySummary = {
+  completedEcts: number
+  weightedAverage: number | null
+  passedUnits: number
+  inProgressUnits: number
+}
+
+export type TrajectoryAttempt = {
+  id: number
+  season: AssessmentSeason
+  grade: number | null
+  date: string | null
+}
+
+export type TrajectoryEnrolment = {
+  id: number
+  courseUnitCode: string
+  courseUnitName: string
+  curricularYear: number
+  semester: number
+  ects: number
+  academicYear: string
+  status: string
+  withdrawnAt: string | null
+  finalGrade: number | null
+  attempts: TrajectoryAttempt[]
+}
+
+export type TrajectorySemester = {
+  semester: number
+  enrolments: TrajectoryEnrolment[]
+}
+
+export type TrajectoryYear = {
+  academicYear: string
+  semesters: TrajectorySemester[]
+}
+
+export type TrajectoryResponse = {
+  summary: TrajectorySummary
+  years: TrajectoryYear[]
+}
+
+export type CreateEnrolmentDraft = {
+  courseUnitCode: string
+  academicYear: string
+}
+
+export type EnrolmentAttemptDraft = {
+  season: AssessmentSeason
+  grade?: number | null
+  date?: string | null
+}

@@ -9,6 +9,7 @@ import { messages } from '../i18n/messages'
 export const PAGE_ROLES = {
   students: ['ADMIN'],
   contexts: ['TEACHER', 'ADMIN'],
+  trajectory: ['STUDENT', 'ADMIN'],
 } as const satisfies Record<string, readonly Role[]>
 
 export type NavItem = {

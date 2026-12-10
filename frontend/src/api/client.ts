@@ -428,4 +428,42 @@ export const api = {
       `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
       'Unable to remove grouping constraint.',
     ),
+
+  studentTrajectory: (studentId: number) =>
+    getRequiredJson<TrajectoryResponse>(`/api/students/${studentId}/trajectory`),
+  createEnrolment: (studentId: number, draft: CreateEnrolmentDraft) =>
+    sendJson<TrajectoryEnrolment>(
+      'POST',
+      `/api/students/${studentId}/enrolments`,
+      draft,
+      'Unable to create enrolment.',
+    ),
+  withdrawEnrolment: (enrolmentId: number) =>
+    sendJson<TrajectoryEnrolment>(
+      'POST',
+      `/api/enrolments/${enrolmentId}/withdraw`,
+      {},
+      'Unable to withdraw enrolment.',
+    ),
+  deleteEnrolment: (enrolmentId: number) =>
+    sendDelete(`/api/enrolments/${enrolmentId}`, 'Unable to delete enrolment.'),
+  addEnrolmentAttempt: (enrolmentId: number, attempt: EnrolmentAttemptDraft) =>
+    sendJson<TrajectoryAttempt>(
+      'POST',
+      `/api/enrolments/${enrolmentId}/attempts`,
+      attempt,
+      'Unable to add attempt.',
+    ),
+  updateEnrolmentAttempt: (enrolmentId: number, attemptId: number, attempt: EnrolmentAttemptDraft) =>
+    sendJson<TrajectoryAttempt>(
+      'PUT',
+      `/api/enrolments/${enrolmentId}/attempts/${attemptId}`,
+      attempt,
+      'Unable to update attempt.',
+    ),
+  deleteEnrolmentAttempt: (enrolmentId: number, attemptId: number) =>
+    sendDelete(
+      `/api/enrolments/${enrolmentId}/attempts/${attemptId}`,
+      'Unable to delete attempt.',
+    ),
 }
