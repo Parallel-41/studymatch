@@ -2,9 +2,10 @@ import type { RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { LandingPage } from '../features/landing/LandingPage'
+import { TeacherDashboardPage } from '../features/teacher/TeacherDashboardPage'
 import { AppLayout } from './AppLayout'
 import { PAGE_ROLES } from './navigation'
-import { ContextsPage, NotFoundPage, StudentsPage } from './pages'
+import { NotFoundPage, StudentsPage } from './pages'
 
 /** The pages and their addresses (in Portuguese, as the interface). The start page and sign-in are public. */
 export const routes: RouteObject[] = [
@@ -25,7 +26,7 @@ export const routes: RouteObject[] = [
         path: 'contextos',
         element: (
           <RequireAuth roles={PAGE_ROLES.contexts}>
-            <ContextsPage />
+            <TeacherDashboardPage />
           </RequireAuth>
         ),
       },

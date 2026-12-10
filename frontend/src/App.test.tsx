@@ -48,8 +48,8 @@ describe('App shell and navigation', () => {
     await user.click(await within(nav).findByRole('link', { name: 'Contextos' }))
 
     expect(router.state.location.pathname).toBe('/contextos')
-    expect(screen.getByRole('heading', { level: 1, name: 'Contextos de agrupamento' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Grouping contexts' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Formação de grupos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contextos' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Contextos' })).toHaveAttribute('aria-current', 'page')
   })
 
