@@ -20,7 +20,7 @@ public final class AccessRules {
 
     /** What a student may read about themselves. */
     private static final Pattern OWN_READABLE = Pattern.compile(
-        "(/history|/profile(/competencies/[^/]+/explanation)?|/self-assessment)?");
+        "(/history|/trajectory|/profile(/competencies/[^/]+/explanation)?|/self-assessment)?");
 
     private static final Pattern GROUPING = Pattern.compile("/api/grouping-contexts(/.*)?");
 

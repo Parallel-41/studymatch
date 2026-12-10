@@ -37,6 +37,7 @@ class AccessRulesTest {
         "GET,    /api/students/3,                       true",
         "GET,    /api/students/3/profile,               true",
         "GET,    /api/students/3/history,               true",
+        "GET,    /api/students/3/trajectory,            true",
         "GET,    /api/course-units,                     true",
         "GET,    /api/course-units/2/competencies,      true",
         "GET,    /api/competencies,                     true",
@@ -51,6 +52,8 @@ class AccessRulesTest {
         "POST,   /api/students,                         false",
         "PUT,    /api/students/3,                       false",
         "POST,   /api/students/3/attempts,              false",
+        "POST,   /api/students/3/enrolments,            false",
+        "DELETE, /api/enrolments/3,                     false",
         "PUT,    /api/students/3/self-assessment,       false",
         "POST,   /api/programmes,                       false",
         "PUT,    /api/course-units/2,                   false",
@@ -69,6 +72,7 @@ class AccessRulesTest {
         // own data
         "GET,  /api/students/7,                                       true",
         "GET,  /api/students/7/history,                               true",
+        "GET,  /api/students/7/trajectory,                            true",
         "GET,  /api/students/7/profile,                               true",
         "GET,  /api/students/7/profile/competencies/PROG_OO/explanation, true",
         "GET,  /api/students/7/self-assessment,                       true",
@@ -78,8 +82,11 @@ class AccessRulesTest {
         // own data it may not change
         "PUT,  /api/students/7,                                       false",
         "POST, /api/students/7/attempts,                              false",
+        "POST, /api/students/7/enrolments,                            false",
+        "POST, /api/enrolments/3/withdraw,                            false",
         // another student (also ids that only start like the own one)
         "GET,  /api/students/8/profile,                               false",
+        "GET,  /api/students/8/trajectory,                            false",
         "GET,  /api/students/70,                                      false",
         "PUT,  /api/students/8/self-assessment,                       false",
         // lists, admin data and grouping
