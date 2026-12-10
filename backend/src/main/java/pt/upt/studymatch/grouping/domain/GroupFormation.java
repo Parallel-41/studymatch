@@ -61,8 +61,10 @@ public class GroupFormation {
     }
 
     /**
-     * Moves one student to another group. Both groups must keep between {@link GroupSizePlanner#MIN_GROUP_SIZE}
-     * and {@link GroupSizePlanner#MAX_GROUP_SIZE} members and the teacher's constraints must still hold.
+     * Moves one student to another group. Neither group may end further outside
+     * {@link GroupSizePlanner#MIN_GROUP_SIZE}–{@link GroupSizePlanner#MAX_GROUP_SIZE} than the worst of the two
+     * was before (so 5+4 → 4+5 is fine, and so is 4+3 → 3+4 when 7 students cannot fit in 4–5), and the
+     * teacher's constraints must still hold.
      */
     public void move(long studentId, int toGroup, ConstraintSet rules) {
         if (isAccepted()) {
@@ -81,7 +83,8 @@ public class GroupFormation {
         }
         int fromSize = groups.get(fromGroup - 1).size() - 1;
         int toSize = groups.get(toGroup - 1).size() + 1;
-        if (fromSize < GroupSizePlanner.MIN_GROUP_SIZE || toSize > GroupSizePlanner.MAX_GROUP_SIZE) {
+        int worstBefore = Math.max(outOfRange(fromSize + 1), outOfRange(toSize - 1));
+        if (Math.max(outOfRange(fromSize), outOfRange(toSize)) > worstBefore) {
             throw new InvalidMoveException("Groups must keep " + GroupSizePlanner.MIN_GROUP_SIZE + " to "
                 + GroupSizePlanner.MAX_GROUP_SIZE + " students; the move leaves group " + fromGroup + " with "
                 + fromSize + " and group " + toGroup + " with " + toSize + ".");
@@ -91,6 +94,11 @@ public class GroupFormation {
             throw new InvalidMoveException("The move breaks a together or apart constraint of the teacher.");
         }
         groupOf.put(studentId, toGroup);
+    }
+
+    /** How many students a group of this size is outside the 4–5 range (0 inside it). */
+    private static int outOfRange(int size) {
+        return Math.max(0, Math.max(GroupSizePlanner.MIN_GROUP_SIZE - size, size - GroupSizePlanner.MAX_GROUP_SIZE));
     }
 
     public void accept(Instant when) {
