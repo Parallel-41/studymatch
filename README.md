@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (48 requests, 109 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (45 requests, 103 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -198,13 +198,10 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/students/{id}/attempts` | Register an assessment attempt |
 | GET | `/api/course-units` | Course units, with their programme and teachers |
 | POST / PUT | `/api/course-units` · `/api/course-units/{id}` | Create / edit a course unit (code, year, semester, ECTS, `programmeId`, `teacherIds`) |
-| GET / PUT | `/api/course-units/{id}/competencies` | Competency weights of a course unit; PUT replaces them all (each weight in ]0, 1], each competency once) |
 | GET / POST | `/api/programmes` | List / create degree programmes |
 | PUT | `/api/programmes/{id}` | Edit a programme |
 | GET | `/api/teachers` | Teachers |
-| GET | `/api/competencies` | Competency catalogue grouped by area, with ids |
-| PUT | `/api/competency-areas/{id}` | Rename an area (the code is fixed) |
-| POST / PUT / DELETE | `/api/competencies` · `/api/competencies/{id}` | Create / edit / delete a competency (`code`, `name`, `areaCode`); 409 while course units weigh it |
+| GET | `/api/competencies` | Competency catalogue grouped by area |
 | GET | `/api/students/{id}/profile` | Competency profile, computed on every request ([ADR-0003](docs/decisions/ADR-0003-profile-and-cold-start.md)) |
 | GET | `/api/students/{id}/profile/competencies/{code}/explanation` | How one competency level was computed |
 | GET / PUT | `/api/students/{id}/self-assessment` | Self-assessment used for the cold start |

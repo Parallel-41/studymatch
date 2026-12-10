@@ -22,7 +22,173 @@
       }
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
+    {
+      "name": "Sign-in and access per role (v1.1, #173)",
+      "item": [
+        {
+          "name": "Sign in as the demo admin",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@upt.pt\", \"password\": \"studymatch\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the admin is signed in', () => pm.expect(pm.response.json().user.role).to.eql('ADMIN'));",
+                  "// Every other request of the collection sends this token (collection authorization).",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No token → 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('asks for a Bearer token', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as a demo student",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"v10.s01@upt.pt\", \"password\": \"studymatch\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('a student linked to their record', () => {",
+                  "  pm.expect(body.user.role).to.eql('STUDENT');",
+                  "  pm.expect(body.user.studentId).to.be.a('number');",
+                  "});",
+                  "pm.collectionVariables.set('studentToken', body.token);",
+                  "pm.collectionVariables.set('ownStudentId', body.user.studentId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student reads their own profile → 200",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{ownStudentId}}/profile"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student lists all students → 403",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says the account cannot do it', () => pm.expect(pm.response.json().message).to.eql('Your account cannot do this.'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "Test 1 — successful operation",
       "item": [
@@ -446,7 +612,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "// 10 students → two groups of 5 (ADR-0004, D2).",
-                  "pm.sendRequest(pm.variables.get('baseUrl') + '/api/students', (err, res) => {",
+                  "// Requests sent from a script do not get the collection authorization, so the token goes in the header.",
+                  "pm.sendRequest({",
+                  "    url: pm.variables.get('baseUrl') + '/api/students',",
+                  "    header: { Authorization: 'Bearer ' + pm.collectionVariables.get('adminToken') }",
+                  "}, (err, res) => {",
                   "    const ids = res.json().map(s => s.id).slice(0, 10);",
                   "    pm.collectionVariables.set('participantIds', JSON.stringify(ids));",
                   "});"
@@ -582,7 +752,7 @@
                   "pm.sendRequest({",
                   "    url: pm.variables.get('baseUrl') + '/api/grouping-contexts/' + pm.collectionVariables.get('contextId') + '/generations',",
                   "    method: 'POST',",
-                  "    header: { 'Content-Type': 'application/json' },",
+                  "    header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('adminToken') },",
                   "    body: { mode: 'raw', raw: '{}' }",
                   "}, (err, res) => {",
                   "    pm.test('generation with 3 students → 422', () => pm.expect(res.code).to.eql(422));",
@@ -1121,6 +1291,9 @@
         {
           "name": "Sign in as a demo teacher",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/auth/login",
@@ -1151,6 +1324,9 @@
         {
           "name": "Who am I",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": "{{baseUrl}}/api/auth/me"
@@ -1171,6 +1347,9 @@
         {
           "name": "Unknown e-mail → 401",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/auth/login",
@@ -1192,6 +1371,9 @@
         {
           "name": "Sign out",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": "{{baseUrl}}/api/auth/logout"
@@ -1209,6 +1391,9 @@
         {
           "name": "Token after sign-out → 401",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": "{{baseUrl}}/api/auth/me"
@@ -1276,6 +1461,9 @@
     { "key": "workflowGenerationId", "value": "" },
     { "key": "generationId", "value": "" },
     { "key": "generationBody", "value": "" },
-    { "key": "authToken", "value": "" }
+    { "key": "authToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "studentToken", "value": "" },
+    { "key": "ownStudentId", "value": "" }
   ]
 }
