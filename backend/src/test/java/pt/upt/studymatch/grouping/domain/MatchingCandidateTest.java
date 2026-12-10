@@ -74,4 +74,11 @@ class MatchingCandidateTest {
         assertThatThrownBy(() -> new MatchingCandidate(1, Map.of("PROG", level)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    // PIT (#209): the bounds 0 and 100 belong to the scale; the boundary mutants of the check survived.
+    @ParameterizedTest(name = "effective level {0} is accepted")
+    @ValueSource(doubles = {0, 100})
+    void acceptsTheBoundariesOfTheScale(double level) {
+        assertThat(new MatchingCandidate(1, Map.of("PROG", level)).effectiveLevel("PROG")).hasValue(level);
+    }
 }
