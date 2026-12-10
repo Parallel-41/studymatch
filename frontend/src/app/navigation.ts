@@ -2,10 +2,13 @@ import { Home, Network, Users, type LucideIcon } from 'lucide-react'
 import type { Role } from '../api/session'
 import { messages } from '../i18n/messages'
 
-/** Who opens each page, as in #173 (the API answers 403 for the rest once the switch is on). */
+/**
+ * Who opens each page, as in #173 (the API answers 403 for the rest once the switch is on). The admin may do
+ * everything on the API, so it also opens the teachers' pages.
+ */
 export const PAGE_ROLES = {
   students: ['ADMIN'],
-  contexts: ['TEACHER'],
+  contexts: ['TEACHER', 'ADMIN'],
 } as const satisfies Record<string, readonly Role[]>
 
 export type NavItem = {
