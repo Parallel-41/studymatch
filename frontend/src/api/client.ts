@@ -189,9 +189,17 @@ async function getRequiredJson<T>(path: string): Promise<T> {
   }
 }
 
-async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
+type Request = (input: string, init?: RequestInit) => Promise<Response>
+
+async function sendJson<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  errorMessage: string,
+  request: Request = apiFetch,
+): Promise<T> {
   try {
-    const response = await apiFetch(path, {
+    const response = await request(path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -224,8 +232,10 @@ async function sendDelete(path: string, errorMessage: string): Promise<void> {
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
   // Sign-in (ADR-0005). The API answers 401 for a wrong e-mail or password and 429 while the account is locked.
+  // Plain fetch: a token still stored from an earlier session is not sent, and a failed sign-in does not end it.
   login: (email: string, password: string) =>
-    sendJson<Session>('POST', '/api/auth/login', { email, password }, 'Unable to sign in.'),
+    sendJson<Session>('POST', '/api/auth/login', { email, password }, 'Unable to sign in.', (input, init) =>
+      fetch(input, init)),
   me: () => getRequiredJson<SessionUser>('/api/auth/me'),
   logout: async () => {
     try {

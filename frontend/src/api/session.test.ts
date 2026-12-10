@@ -33,6 +33,20 @@ describe('session token (ADR-0005, #180 PR 2)', () => {
     expect(headers.get('Content-Type')).toBe('application/json')
   })
 
+  it('signs in without the token of an earlier session, and a failed sign-in keeps that session', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(401, { message: 'Wrong e-mail or password.' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const earlier = sessionOf(TEST_USERS.TEACHER)
+    saveSession(earlier)
+
+    await expect(api.login('teacher1@upt.pt', 'wrong')).rejects.toMatchObject({ status: 401 })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/auth/login')
+    expect(new Headers(init.headers).has('Authorization')).toBe(false)
+    expect(getSession()).toEqual(earlier)
+  })
+
   it('ends the session when the API answers 401 to a signed-in request', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, { message: 'Sign-in required.' })))
     saveSession(sessionOf(TEST_USERS.ADMIN))
