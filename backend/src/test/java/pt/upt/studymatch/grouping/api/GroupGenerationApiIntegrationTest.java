@@ -1,5 +1,6 @@
 package pt.upt.studymatch.grouping.api;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +16,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pt.upt.studymatch.auth.api.AdminSession;
 import pt.upt.studymatch.grouping.application.GroupGenerationView;
 
 import java.util.List;
@@ -36,6 +38,11 @@ class GroupGenerationApiIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @BeforeEach
+    void signInAsAdmin() {
+        AdminSession.signIn(restTemplate);
+    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

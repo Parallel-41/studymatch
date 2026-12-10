@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { GraduationCap, LogIn, MessageSquareText, Network, Users, Waypoints } from 'lucide-react'
+import { GraduationCap, LayoutDashboard, LogIn, MessageSquareText, Network, Users, Waypoints } from 'lucide-react'
 import type { Role } from '../../api/session'
 import { PAGE_ROLES } from '../../app/navigation'
 import { PageHeader } from '../../components/ui'
@@ -30,6 +30,12 @@ export function LandingPage() {
           <Link to="/entrar" className={PRIMARY}>
             <LogIn size={16} aria-hidden="true" />
             {messages.auth.signIn}
+          </Link>
+        )}
+        {canOpen(PAGE_ROLES.studentArea) && (
+          <Link to="/painel" className={PRIMARY}>
+            <LayoutDashboard size={16} aria-hidden="true" />
+            {landing.openStudentArea}
           </Link>
         )}
         {canOpen(PAGE_ROLES.contexts) && (

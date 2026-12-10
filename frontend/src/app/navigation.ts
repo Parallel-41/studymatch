@@ -1,14 +1,15 @@
-import { Home, Network, Users, type LucideIcon } from 'lucide-react'
+import { Home, LayoutDashboard, Network, Radar, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react'
 import type { Role } from '../api/session'
 import { messages } from '../i18n/messages'
 
 /**
- * Who opens each page, as in #173 (the API answers 403 for the rest once the switch is on). The admin may do
- * everything on the API, so it also opens the teachers' pages.
+- Who opens each page, as in #173 (the API answers 403 for the rest once the switch is on). The admin may do
+- everything on the API, so it also opens the teachers' pages.
  */
 export const PAGE_ROLES = {
   students: ['ADMIN'],
   contexts: ['TEACHER', 'ADMIN'],
+  studentArea: ['STUDENT'],
 } as const satisfies Record<string, readonly Role[]>
 
 export type NavItem = {
@@ -22,6 +23,9 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: messages.nav.home, icon: Home, end: true },
+  { to: '/painel', label: messages.nav.dashboard, icon: LayoutDashboard, roles: PAGE_ROLES.studentArea },
+  { to: '/perfil', label: messages.nav.profile, icon: Radar, roles: PAGE_ROLES.studentArea },
+  { to: '/autoavaliacao', label: messages.nav.selfAssessment, icon: SlidersHorizontal, roles: PAGE_ROLES.studentArea },
   { to: '/alunos', label: messages.nav.students, icon: Users, roles: PAGE_ROLES.students },
   { to: '/contextos', label: messages.nav.contexts, icon: Network, roles: PAGE_ROLES.contexts },
 ]
