@@ -8,7 +8,7 @@
     </parent>
     <groupId>pt.upt</groupId>
     <artifactId>studymatch</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.1.0</version>
     <properties>
         <java.version>21</java.version>
         <!-- SonarQube (#124): local analysis only, see docs/quality/sonarqube.md -->
