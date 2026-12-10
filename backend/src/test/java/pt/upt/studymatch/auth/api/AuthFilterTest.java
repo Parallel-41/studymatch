@@ -92,6 +92,25 @@ class AuthFilterTest {
         assertEquals(Optional.of(TEACHER), CurrentUser.from(request));
     }
 
+    @Test
+    void aRoleThatMayNotDoItGets403InTheApiErrorFormatAndDoesNotReachTheController() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/students");
+        request.addHeader("Authorization", "Bearer good");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(403, response.getStatus());
+        assertNull(chain.getRequest(), "the request must not go further");
+        assertNull(response.getHeader("WWW-Authenticate"), "the user is signed in; signing in again does not help");
+        String body = response.getContentAsString();
+        assertTrue(body.contains("\"status\":403"));
+        assertTrue(body.contains("\"error\":\"Forbidden\""));
+        assertTrue(body.contains("\"message\":\"Your account cannot do this.\""));
+        assertTrue(body.contains("\"path\":\"/api/students\""));
+    }
+
     /** Public endpoints, pre-flight requests and anything outside /api are not checked. */
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
