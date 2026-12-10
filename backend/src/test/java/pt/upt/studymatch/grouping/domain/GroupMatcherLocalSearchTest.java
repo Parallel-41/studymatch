@@ -117,4 +117,19 @@ class GroupMatcherLocalSearchTest {
         copy.get(j).set(b, moved);
         return scorer.score(copy);
     }
+
+    // PIT (#209): a swap that does not raise the score must not count as an improvement.
+    @Test
+    void stopsAfterOnePassWhenNoSwapRaisesTheScore() {
+        List<MatchingCandidate> alike = new ArrayList<>();
+        for (long id = 1; id <= 8; id++) {
+            alike.add(new MatchingCandidate(id, Map.of("PROG", 60.0, "DB", 60.0)));
+        }
+        List<List<MatchingCandidate>> groups = naiveSplit(alike);
+
+        int passes = matcher.improve(groups, new Random(1));
+
+        assertThat(passes).isEqualTo(1);
+        assertThat(groups).isEqualTo(naiveSplit(alike));
+    }
 }

@@ -1,8 +1,5 @@
-
 package pt.upt.studymatch.common.api;
 
-import pt.upt.studymatch.academic.application.AttemptNotFoundException;
-import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +15,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import pt.upt.studymatch.academic.application.AttemptNotFoundException;
+import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
 import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
+import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
+import pt.upt.studymatch.auth.application.AccountLockedException;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
+import pt.upt.studymatch.auth.application.InvalidCredentialsException;
+import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
@@ -90,16 +93,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-    StudentNotFoundException.class,
+        StudentNotFoundException.class,
         EnrolmentNotFoundException.class,
         AttemptNotFoundException.class,
-    EnrolmentNotFoundException.class,
-    AttemptNotFoundException.class,
-    CompetencyNotFoundException.class,
-    GroupingContextNotFoundException.class,
-    GroupingConstraintNotFoundException.class,
-    GroupGenerationNotFoundException.class
-})
+        CompetencyNotFoundException.class,
+        GroupingContextNotFoundException.class,
+        GroupingConstraintNotFoundException.class,
+        GroupGenerationNotFoundException.class,
+        ProgrammeNotFoundException.class,
+        CourseUnitNotFoundException.class,
+        CatalogueEntryNotFoundException.class
+    })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
         WebRequest request
@@ -119,6 +123,32 @@ public class GlobalExceptionHandler {
     ) {
         return response(
             HttpStatus.UNPROCESSABLE_ENTITY,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Wrong e-mail or password, or a missing, unknown or expired session token (ADR-0005). */
+    @ExceptionHandler({InvalidCredentialsException.class, AuthenticationRequiredException.class})
+    public ResponseEntity<ApiError> handleUnauthenticated(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.UNAUTHORIZED,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Too many wrong passwords in a row: the account is locked for a few minutes (ADR-0005). */
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ApiError> handleAccountLocked(
+        AccountLockedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.TOO_MANY_REQUESTS,
             exception.getMessage(),
             request
         );

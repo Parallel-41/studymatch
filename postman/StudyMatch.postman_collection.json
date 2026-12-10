@@ -685,9 +685,587 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Academic structure — programmes, course units, teachers (v1.1, #175)",
+      "item": [
+        {
+          "name": "List teachers → demo teachers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const teachers = pm.response.json();",
+                  "pm.test('demo teachers are seeded', () => pm.expect(teachers.map(t => t.email)).to.include.members(['teacher1@upt.pt', 'teacher2@upt.pt']));",
+                  "pm.collectionVariables.set('teacherId', teachers[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create programme → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/programmes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{programmeCode}}\",\n  \"name\": \"Postman programme\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new code on every run, so the collection can run again on the same database.",
+                  "pm.collectionVariables.set('programmeCode', 'PM' + Date.now().toString().slice(-8));",
+                  "pm.collectionVariables.set('unitCode', 'PMU' + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/programmes\\/\\d+$/));",
+                  "pm.collectionVariables.set('programmeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create programme with the same code → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/programmes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{programmeCode}}\",\n  \"name\": \"Duplicate\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.have.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create course unit with a teacher → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const unit = pm.response.json();",
+                  "pm.test('programme and teacher linked', () => {",
+                  "  pm.expect(unit.programmeCode).to.eql(pm.collectionVariables.get('programmeCode'));",
+                  "  pm.expect(unit.teacherIds).to.eql([Number(pm.collectionVariables.get('teacherId'))]);",
+                  "});",
+                  "pm.collectionVariables.set('courseUnitId', unit.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit course unit → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 7,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ECTS changed', () => pm.expect(pm.response.json().ects).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Course unit with semester 3 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 3,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message names the field', () => pm.expect(pm.response.json().message).to.include('semester'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit unknown course unit → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/999999",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set the unit's competency weights → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": [\n    { \"competencyCode\": \"QUAL_TEST\", \"weight\": 0.4 },\n    { \"competencyCode\": \"PROG_OO\", \"weight\": 1.0 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('weights in catalogue order, with their area', () => {",
+                  "  const weights = pm.response.json();",
+                  "  pm.expect(weights.map(w => w.competencyCode)).to.eql(['PROG_OO', 'QUAL_TEST']);",
+                  "  pm.expect(weights[1].areaCode).to.eql('QUAL');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the unit's competency weights → 200",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the saved weights are read back', () => pm.expect(pm.response.json().map(w => w.weight)).to.eql([1, 0.4]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Weight 1.5 → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": [\n    { \"competencyCode\": \"PROG_OO\", \"weight\": 1.5 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message gives the rule', () => pm.expect(pm.response.json().message).to.include(']0, 1]'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Competency catalogue has ids → 200",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/competencies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const areas = pm.response.json();",
+                  "pm.test('areas and competencies have ids', () => {",
+                  "  pm.expect(areas[0].id).to.be.a('number');",
+                  "  pm.expect(areas[0].competencies[0].id).to.be.a('number');",
+                  "});",
+                  "const soft = areas.find(a => a.code === 'SOFT');",
+                  "pm.collectionVariables.set('softAreaId', soft.id);",
+                  "pm.collectionVariables.set('dbSqlId', areas.find(a => a.code === 'DB').competencies.find(c => c.code === 'DB_SQL').id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename an area → 200, code unchanged",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/competency-areas/{{softAreaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Soft Skills & Teamwork\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('code stays SOFT', () => pm.expect(pm.response.json().code).to.eql('SOFT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create competency → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{competencyCode}}\",\n  \"name\": \"Postman competency\",\n  \"areaCode\": \"SOFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new code on every run, so the collection can run again on the same database.",
+                  "pm.collectionVariables.set('competencyCode', 'SOFT_PM' + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/competencies\\/\\d+$/));",
+                  "pm.collectionVariables.set('competencyId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the new competency → 204",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/competencies/{{competencyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a competency course units weigh → 409",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/competencies/{{dbSqlId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.have.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Accounts — sign-in and sessions (v1.1, #172)",
+      "item": [
+        {
+          "name": "Sign in as a demo teacher",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"teacher1@upt.pt\", \"password\": \"studymatch\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns a token and a future expiry', () => {",
+                  "  pm.expect(body.token).to.be.a('string').and.have.lengthOf(43);",
+                  "  pm.expect(Date.parse(body.expiresAt)).to.be.above(Date.now());",
+                  "});",
+                  "pm.test('returns the teacher, not linked to a student', () => {",
+                  "  pm.expect(body.user.role).to.eql('TEACHER');",
+                  "  pm.expect(body.user.studentId).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set('authToken', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the token belongs to the teacher', () => pm.expect(pm.response.json().email).to.eql('teacher1@upt.pt'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown e-mail → 401",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"nobody@upt.pt\", \"password\": \"studymatch\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('same message as a wrong password', () => pm.expect(pm.response.json().message).to.eql('Wrong e-mail or password.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{baseUrl}}/api/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token after sign-out → 401",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.include.all.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
+    {
+      "key": "softAreaId",
+      "value": ""
+    },
+    {
+      "key": "dbSqlId",
+      "value": ""
+    },
+    {
+      "key": "competencyCode",
+      "value": ""
+    },
+    {
+      "key": "competencyId",
+      "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    },
+    {
+      "key": "programmeCode",
+      "value": ""
+    },
+    {
+      "key": "programmeId",
+      "value": ""
+    },
+    {
+      "key": "unitCode",
+      "value": ""
+    },
+    {
+      "key": "courseUnitId",
+      "value": ""
+    },
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "seededStudentIds", "value": "" },
     { "key": "firstSeededStudentId", "value": "" },
@@ -697,6 +1275,7 @@
     { "key": "participantIds", "value": "" },
     { "key": "workflowGenerationId", "value": "" },
     { "key": "generationId", "value": "" },
-    { "key": "generationBody", "value": "" }
+    { "key": "generationBody", "value": "" },
+    { "key": "authToken", "value": "" }
   ]
 }

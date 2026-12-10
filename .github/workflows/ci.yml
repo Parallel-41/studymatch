@@ -13,6 +13,9 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          # full history and tags: the quality gate compares with the v1.0.0 tag (#207)
+          fetch-depth: 0
       # .editorconfig asks for a final newline in every file (#166). Text files only (git grep -I skips
       # binaries); Flyway migrations are excluded because changing them breaks their checksum.
       - name: Every text file ends with a newline
@@ -34,6 +37,11 @@ jobs:
           java-version: '21'
           cache: maven
       - run: ./mvnw -B clean verify
+      # Quality gate on new code (#207): coverage of the backend lines added or changed since v1.0.0,
+      # from the JaCoCo report of the step above. Method: docs/quality/sonarqube.md, section 7.
+      - name: Quality gate on new code (coverage >= 80 % since v1.0.0)
+        working-directory: .
+        run: python3 scripts/new-code-gate.py --base v1.0.0 --minimum 80
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -53,7 +53,7 @@ class AcademicHistoryControllerTest {
     @Test
     void returnsCourseUnits() throws Exception {
         when(service.courseUnits()).thenReturn(List.of(
-            new CourseUnitResponse("DB1", "Bases de Dados I", 2, 1, 6)
+            new CourseUnitResponse(2L, "DB1", "Bases de Dados I", 2, 1, 6, "LEI", List.of(1L))
         ));
 
         mvc.perform(get("/api/course-units"))

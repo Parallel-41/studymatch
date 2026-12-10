@@ -30,15 +30,18 @@ class CompetencyControllerTest {
     void shouldReturnCompetenciesGroupedByArea() throws Exception {
         List<CompetencyAreaResponse> sampleResponse = List.of(
                 new CompetencyAreaResponse(
+                        1L,
                         "PROG",
                         "Programming",
-                        List.of(new CompetencyResponse("PROG_OO", "Object-Oriented Programming"))));
+                        List.of(new CompetencyResponse(1L, "PROG_OO", "Object-Oriented Programming"))));
 
         when(catalogueService.findAllByArea()).thenReturn(sampleResponse);
 
         mockMvc.perform(get("/api/competencies"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].code").value("PROG"))
+                .andExpect(jsonPath("$[0].competencies[0].id").value(1))
                 .andExpect(jsonPath("$[0].name").value("Programming"))
                 .andExpect(jsonPath("$[0].competencies[0].code").value("PROG_OO"))
                 .andExpect(jsonPath("$[0].competencies[0].name").value("Object-Oriented Programming"));
