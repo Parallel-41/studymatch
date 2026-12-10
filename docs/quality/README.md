@@ -141,7 +141,7 @@ How quality changed from the `v1.0.0` release to `v1.1.0`, for every metric of �
 
 > **Provisional values.** The v1.1 column was measured on `main` at **`9526955`** (10 Dec 2026), before the last merges of the milestone. It is replaced with the analysis of the final `main` after the last merge (Sat 12 Dec), following §9.3. The **v1.0.0** column is final.
 >
-> v1.0.0 = tag `v1.0.0`, `main` at `75f491a` (6 Dec 2026). No backend or frontend code changed between the final analysis of §2 (`1aa5be5`) and the tag; the only later commit, #202, added a final newline to files. So the SonarQube and lizard values of §1 are also the values of the tag (lizard 1.26.1 on the tag gives the same 341 methods and average 1.7).
+> v1.0.0 = tag `v1.0.0` (6 Dec) on `75f491a` (#195, merged 5 Dec). The commits between the final analysis of §2 (`1aa5be5`) and the tag changed only documentation (#168 also the Postman collection; #194 and #195 also `.gitignore` and the metric script), and #202 added the final newline to files, with its check in CI. No backend or frontend code changed, so the SonarQube and lizard values of §1 are also the values of the tag (lizard 1.26.1 on the tag gives the same 341 methods and average 1.7).
 
 ### 9.1 Metrics of §1 (brief §10)
 
