@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { api } from '../../api/client'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -38,6 +39,16 @@ export function TeacherContextPage() {
   const [second, setSecond] = useState('2')
   const [saved, setSaved] = useState(false)
   const [updated, setUpdated] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void api.groupingContext(Number(contextId)).then((result) => {
+      if (!active) return
+      setContext((current) => current ? { ...current, name: result.name, description: result.description, participantIds: result.studentIds } : current)
+      setSelectedIds(result.studentIds)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [contextId])
 
   if (!context) return <Card title={detail.missing}><Link to="/contextos">{detail.back}</Link></Card>
 
