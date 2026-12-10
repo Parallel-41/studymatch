@@ -5,7 +5,6 @@ import GroupingContextForm from './GroupingContextForm'
 import GroupingConstraints from './GroupingConstraints'
 import GroupingStudentPicker from './GroupingStudentPicker'
 import GroupsPage from './GroupsPage'
-import TeacherDashboard from './TeacherDashboard'
 import './grouping.css'
 
 function GroupingContexts() {
@@ -243,9 +242,6 @@ function GroupingContexts() {
           ) : null}
         </div>
 
-        <div className="teacher-dashboard-summary">
-          <TeacherDashboard contexts={contexts} />
-        </div>
       </div>
     </section>
   )
