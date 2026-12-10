@@ -4,6 +4,7 @@ import { RequireAuth } from '../features/auth/RequireAuth'
 import { LandingPage } from '../features/landing/LandingPage'
 import { TeacherDashboardPage } from '../features/teacher/TeacherDashboardPage'
 import { TeacherContextPage } from '../features/teacher/TeacherContextPage'
+import { FormationBoardPage } from '../features/teacher/FormationBoardPage'
 import { AppLayout } from './AppLayout'
 import { PAGE_ROLES } from './navigation'
 import { NotFoundPage, StudentsPage } from './pages'
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <TeacherDashboardPage /> },
           { path: ':contextId', element: <TeacherContextPage /> },
+          { path: ':contextId/formacoes/:formationId', element: <FormationBoardPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

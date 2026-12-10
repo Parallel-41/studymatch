@@ -1,3 +1,5 @@
+import type { AreaCode } from '../../api/types'
+
 export type ContextState = 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
 
 export type TeacherContext = {
@@ -10,8 +12,9 @@ export type TeacherContext = {
 }
 
 export type ConstraintKind = 'TOGETHER' | 'APART'
-export type EligibleStudent = { id: number; name: string; number: string }
+export type EligibleStudent = { id: number; name: string; number: string; areas: AreaCode[] }
 export type ContextConstraint = { id: number; kind: ConstraintKind; studentIds: [number, number] }
+export type FormationGroup = { id: number; number: number; members: EligibleStudent[] }
 
 export const DEMO_CONTEXTS: TeacherContext[] = [
   { id: 1, name: 'Laboratório de produto', description: 'Equipas para o projeto interdisciplinar.', state: 'READY', groupSize: 4, participantIds: [1, 2, 3, 4, 5, 6, 7, 8] },
@@ -26,16 +29,21 @@ export const DEMO_FORMATIONS = [
 ]
 
 export const ELIGIBLE_STUDENTS: EligibleStudent[] = [
-  { id: 1, name: 'Ana Ribeiro', number: 'A1042' },
-  { id: 2, name: 'Beatriz Almeida', number: 'A1087' },
-  { id: 3, name: 'Carlos Silva', number: 'A1113' },
-  { id: 4, name: 'Inês Ferreira', number: 'A1149' },
-  { id: 5, name: 'João Costa', number: 'A1170' },
-  { id: 6, name: 'Leonor Santos', number: 'A1205' },
-  { id: 7, name: 'Miguel Rocha', number: 'A1238' },
-  { id: 8, name: 'Rita Alves', number: 'A1274' },
+  { id: 1, name: 'Ana Ribeiro', number: 'A1042', areas: ['PROG', 'DB', 'WEB'] },
+  { id: 2, name: 'Beatriz Almeida', number: 'A1087', areas: ['SOFT', 'QUAL', 'MATH'] },
+  { id: 3, name: 'Carlos Silva', number: 'A1113', areas: ['PROG', 'MATH', 'QUAL'] },
+  { id: 4, name: 'Inês Ferreira', number: 'A1149', areas: ['WEB', 'SOFT', 'DB'] },
+  { id: 5, name: 'João Costa', number: 'A1170', areas: ['DB', 'QUAL', 'SOFT'] },
+  { id: 6, name: 'Leonor Santos', number: 'A1205', areas: ['PROG', 'WEB', 'MATH'] },
+  { id: 7, name: 'Miguel Rocha', number: 'A1238', areas: ['MATH', 'DB', 'WEB'] },
+  { id: 8, name: 'Rita Alves', number: 'A1274', areas: ['QUAL', 'SOFT', 'PROG'] },
 ]
 
 export const DEMO_CONSTRAINTS: ContextConstraint[] = [
   { id: 1, kind: 'TOGETHER', studentIds: [1, 3] },
+]
+
+export const DEMO_FORMATION_GROUPS: FormationGroup[] = [
+  { id: 1, number: 1, members: ELIGIBLE_STUDENTS.slice(0, 4) },
+  { id: 2, number: 2, members: ELIGIBLE_STUDENTS.slice(4, 8) },
 ]

@@ -50,4 +50,17 @@ describe('teacher area routes', () => {
       .toHaveTextContent(/Beatriz Almeida.*Inês Ferreira/)
   })
 
+  it('moves a student between groups and accepts the formation', async () => {
+    const user = userEvent.setup()
+    renderAt('/contextos/1/formacoes/42')
+
+    await screen.findByRole('heading', { level: 1, name: /Quadro de grupos 42/ })
+    await user.selectOptions(screen.getByLabelText(messages.teacher.formation.studentToMove), '1')
+    await user.selectOptions(screen.getByLabelText(messages.teacher.formation.destination), '2')
+    await user.click(screen.getByRole('button', { name: messages.teacher.formation.move }))
+    expect(within(screen.getByRole('region', { name: `${messages.teacher.formation.group} 2` })).getByText('Ana Ribeiro')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: messages.teacher.formation.accept }))
+    expect(await screen.findByText(messages.teacher.formation.accepted)).toBeInTheDocument()
+  })
+
 })
