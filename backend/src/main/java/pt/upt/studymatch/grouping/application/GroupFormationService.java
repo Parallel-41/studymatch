@@ -106,10 +106,25 @@ public class GroupFormationService {
                 .filter(group -> group.members().stream().anyMatch(member -> member.studentId().equals(studentId)))
                 .findFirst()
                 .ifPresent(group -> groups.add(new StudentGroupView(context.getId(), context.getName(),
-                    context.getStatus(), formation.getId(), formation.getAcceptedAt(), group)));
+                    context.getStatus(), formation.getId(), formation.getAcceptedAt(), group.number(),
+                    group.explanation(), ownExplanation(group, studentId), mates(group))));
         }
         groups.sort(Comparator.comparing(StudentGroupView::acceptedAt).reversed());
         return groups;
+    }
+
+    private static String ownExplanation(GroupView group, Long studentId) {
+        return group.members().stream()
+            .filter(member -> member.studentId().equals(studentId))
+            .map(MemberView::explanation)
+            .findFirst()
+            .orElseThrow();
+    }
+
+    private static List<StudentGroupView.Mate> mates(GroupView group) {
+        return group.members().stream()
+            .map(member -> new StudentGroupView.Mate(member.studentId(), member.number(), member.name()))
+            .toList();
     }
 
     public GroupFormationView find(Long contextId, Long formationId, AuthenticatedUser actor) {
