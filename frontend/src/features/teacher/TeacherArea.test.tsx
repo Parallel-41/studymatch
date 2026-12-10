@@ -49,12 +49,12 @@ describe('teacher area routes', () => {
       .getByRole('link', { name: /Formação 42/ })).toHaveAttribute('href', '/contextos/1/formacoes/42')
   })
 
-  it('updates context state and adds a participant constraint', async () => {
+  it('marks a draft ready and adds a participant constraint', async () => {
     const user = userEvent.setup()
-    renderAt('/contextos/1')
+    renderAt('/contextos/2')
 
-    await screen.findByRole('heading', { level: 1, name: 'Laboratório de produto' })
-    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.publish }))
+    await screen.findByRole('heading', { level: 1, name: 'Projeto de bases de dados' })
+    await user.click(screen.getByRole('button', { name: messages.teacher.contextDetail.ready }))
     expect(await screen.findByText(messages.teacher.contextDetail.stateUpdated)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.firstStudent), '2')
     await user.selectOptions(screen.getByLabelText(messages.teacher.contextDetail.secondStudent), '4')

@@ -25,6 +25,7 @@ export const DEMO_CONTEXTS: TeacherContext[] = [
 
 export const DEMO_FORMATIONS = [
   { id: 42, contextId: 1, name: 'Formação 42', generatedAt: '2026-12-09T14:30:00Z' },
+  { id: 41, contextId: 2, name: 'Formação 41', generatedAt: '2026-12-08T10:20:00Z' },
   { id: 39, contextId: 3, name: 'Formação 39', generatedAt: '2026-12-08T11:10:00Z' },
 ]
 

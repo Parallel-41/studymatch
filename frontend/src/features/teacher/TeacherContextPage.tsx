@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api/client'
+import type { GroupingContext } from '../../api/types'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -22,7 +23,7 @@ const detail = copy.contextDetail
 const stateTone = { DRAFT: 'neutral', READY: 'accent', PUBLISHED: 'ok', CLOSED: 'warn' } as const
 const actions: Record<ContextState, { next: ContextState; label: string }[]> = {
   DRAFT: [{ next: 'READY', label: detail.ready }],
-  READY: [{ next: 'PUBLISHED', label: detail.publish }],
+  READY: [],
   PUBLISHED: [{ next: 'CLOSED', label: detail.close }, { next: 'READY', label: detail.unpublish }],
   CLOSED: [{ next: 'PUBLISHED', label: detail.reopen }],
 }
@@ -44,7 +45,15 @@ export function TeacherContextPage() {
     let active = true
     void api.groupingContext(Number(contextId)).then((result) => {
       if (!active) return
-      setContext((current) => current ? { ...current, name: result.name, description: result.description, participantIds: result.studentIds } : current)
+      const lifecycle = result as GroupingContext & { state?: ContextState; groupSize?: number }
+      setContext((current) => ({
+        id: result.id,
+        name: result.name,
+        description: result.description,
+        state: lifecycle.state ?? current?.state ?? 'DRAFT',
+        groupSize: lifecycle.groupSize ?? current?.groupSize ?? 4,
+        participantIds: result.studentIds,
+      }))
       setSelectedIds(result.studentIds)
     }).catch(() => {})
     return () => { active = false }

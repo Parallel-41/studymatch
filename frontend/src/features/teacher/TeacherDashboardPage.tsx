@@ -15,12 +15,13 @@ const tone = { DRAFT: 'neutral', READY: 'accent', PUBLISHED: 'ok', CLOSED: 'warn
 
 function fromApi(context: GroupingContext) {
   const demo = DEMO_CONTEXTS.find((item) => item.id === context.id)
+  const lifecycle = context as GroupingContext & { state?: ContextState; groupSize?: number }
   return {
     id: context.id,
     name: context.name,
     description: context.description,
-    state: demo?.state ?? 'DRAFT' as const,
-    groupSize: demo?.groupSize ?? 4,
+    state: lifecycle.state ?? demo?.state ?? 'DRAFT',
+    groupSize: lifecycle.groupSize ?? demo?.groupSize ?? 4,
     participantIds: context.studentIds,
   }
 }

@@ -103,7 +103,6 @@ export const messages = {
       noConstraints: 'Ainda não existem restrições.',
       actions: 'Estado do contexto',
       ready: 'Marcar como pronto',
-      publish: 'Publicar contexto',
       close: 'Fechar contexto',
       reopen: 'Reabrir contexto',
       unpublish: 'Retirar publicação',
