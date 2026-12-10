@@ -76,6 +76,16 @@ public class UserAccount {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
+    public void updateEmail(String email) {
+        requireText(email, "email");
+        this.email = normalizeEmail(email);
+    }
+
+    public void updateDisplayName(String displayName) {
+        requireText(displayName, "displayName");
+        this.displayName = displayName.trim();
+    }
+
     public boolean isLocked(Instant now) {
         return lockedUntil != null && now.isBefore(lockedUntil);
     }

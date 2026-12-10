@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
 import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
+import pt.upt.studymatch.auth.application.StudentAccountService;
 import pt.upt.studymatch.student.domain.Student;
 import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
@@ -33,6 +34,9 @@ class StudentServiceTest {
     @Mock
     private DegreeProgramRepository degreeProgramRepository;
 
+    @Mock
+    private StudentAccountService studentAccountService;
+
     private StudentService studentService;
     private DegreeProgram degreeProgram;
 
@@ -42,8 +46,13 @@ class StudentServiceTest {
             Instant.parse("2026-10-19T09:00:00Z"),
             ZoneOffset.UTC
         );
-        studentService = new StudentService(studentRepository, degreeProgramRepository, clock);
-        degreeProgram = new DegreeProgram("LEI", "Licenciatura em Engenharia Informática");
+        studentService = new StudentService(
+            studentRepository,
+            degreeProgramRepository,
+            studentAccountService,
+            clock
+        );
+        degreeProgram = new DegreeProgram("LEI", "Licenciatura em Engenharia Inform\u00e1tica");
     }
 
     @Test
@@ -57,11 +66,12 @@ class StudentServiceTest {
         Student created = studentService.create(command("2024001", "joao@example.com", 2024));
 
         assertEquals("2024001", created.getNumber());
-        assertEquals("João Silva", created.getName());
+        assertEquals("Jo\u00e3o Silva", created.getName());
         assertEquals("joao@example.com", created.getEmail());
         assertEquals(2024, created.getRegistrationYear());
         assertEquals("LEI", created.getDegreeProgram().getCode());
         verify(studentRepository).saveAndFlush(created);
+        verify(studentAccountService).createForStudent(created);
     }
 
     @Test
@@ -74,6 +84,7 @@ class StudentServiceTest {
         );
 
         verify(studentRepository, never()).saveAndFlush(any());
+        verify(studentAccountService, never()).createForStudent(any());
     }
 
     @Test
@@ -87,6 +98,7 @@ class StudentServiceTest {
         );
 
         verify(studentRepository, never()).saveAndFlush(any());
+        verify(studentAccountService, never()).createForStudent(any());
     }
 
     @Test
@@ -101,6 +113,7 @@ class StudentServiceTest {
         );
 
         verify(studentRepository, never()).saveAndFlush(any());
+        verify(studentAccountService, never()).createForStudent(any());
     }
 
     @Test
@@ -112,7 +125,7 @@ class StudentServiceTest {
         assertThrows(
             IllegalArgumentException.class,
             () -> studentService.create(new StudentCommand(
-                "2024001", "João Silva", "joao@example.com", 2024, "UNKNOWN"
+                "2024001", "Jo\u00e3o Silva", "joao@example.com", 2024, "UNKNOWN"
             ))
         );
     }
@@ -139,6 +152,7 @@ class StudentServiceTest {
         assertEquals("joao@example.com", updated.getEmail());
         assertEquals(2024, updated.getRegistrationYear());
         verify(studentRepository).saveAndFlush(existing);
+        verify(studentAccountService).syncWithStudent(existing);
     }
 
     @Test
@@ -152,14 +166,14 @@ class StudentServiceTest {
     }
 
     private StudentCommand command(String number, String email, Integer year) {
-        return new StudentCommand(number, "João Silva", email, year, "LEI");
+        return new StudentCommand(number, "Jo\u00e3o Silva", email, year, "LEI");
     }
 
     @Test
     void searchFiltersByNameOrNumberAndYear() {
         Student s1 = new Student("2024001", "Ana Silva", "ana@example.com", 2024, degreeProgram);
         Student s2 = new Student("2023002", "Carlos Costa", "carlos@example.com", 2023, degreeProgram);
-        
+
         when(studentRepository.findByNameContainingIgnoreCaseOrNumberContainingIgnoreCase("Ana", "Ana"))
             .thenReturn(List.of(s1));
 
@@ -178,24 +192,24 @@ class StudentServiceTest {
     }
 
     @Test
-   void searchByNumberReturnsStudent() {
-      Student s1 = new Student("2024001", "Ana", "ana@example.com", 2024, degreeProgram);
-      when(studentRepository.findByNameContainingIgnoreCaseOrNumberContainingIgnoreCase("2024001", "2024001"))
-         .thenReturn(List.of(s1));
+    void searchByNumberReturnsStudent() {
+        Student s1 = new Student("2024001", "Ana", "ana@example.com", 2024, degreeProgram);
+        when(studentRepository.findByNameContainingIgnoreCaseOrNumberContainingIgnoreCase("2024001", "2024001"))
+            .thenReturn(List.of(s1));
 
-      List<Student> result = studentService.search("2024001", null);
-      assertEquals(1, result.size());
-      assertEquals("2024001", result.get(0).getNumber());
-   }
+        List<Student> result = studentService.search("2024001", null);
+        assertEquals(1, result.size());
+        assertEquals("2024001", result.get(0).getNumber());
+    }
 
-   @Test
-   void searchByYearFiltersCorrectly() {
-      Student s1 = new Student("2024001", "Ana", "ana@example.com", 2024, degreeProgram);
-      Student s2 = new Student("2025001", "Carlos", "carlos@example.com", 2025, degreeProgram);
-      when(studentRepository.findAll()).thenReturn(List.of(s1, s2));
+    @Test
+    void searchByYearFiltersCorrectly() {
+        Student s1 = new Student("2024001", "Ana", "ana@example.com", 2024, degreeProgram);
+        Student s2 = new Student("2025001", "Carlos", "carlos@example.com", 2025, degreeProgram);
+        when(studentRepository.findAll()).thenReturn(List.of(s1, s2));
 
-      List<Student> result = studentService.search(null, 3);
-      assertEquals(1, result.size());
-      assertEquals("2024001", result.get(0).getNumber());
-   }
+        List<Student> result = studentService.search(null, 3);
+        assertEquals(1, result.size());
+        assertEquals("2024001", result.get(0).getNumber());
+    }
 }

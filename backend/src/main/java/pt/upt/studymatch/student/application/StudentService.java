@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
 import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
+import pt.upt.studymatch.auth.application.StudentAccountService;
 import pt.upt.studymatch.student.domain.Student;
 import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
@@ -17,15 +18,18 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final DegreeProgramRepository degreeProgramRepository;
+    private final StudentAccountService studentAccountService;
     private final Clock clock;
 
     public StudentService(
         StudentRepository studentRepository,
         DegreeProgramRepository degreeProgramRepository,
+        StudentAccountService studentAccountService,
         Clock clock
     ) {
         this.studentRepository = studentRepository;
         this.degreeProgramRepository = degreeProgramRepository;
+        this.studentAccountService = studentAccountService;
         this.clock = clock;
     }
 
@@ -54,7 +58,9 @@ public class StudentService {
             degreeProgram
         );
         student.validateFor(clock);
-        return saveHandlingDuplicates(student);
+        Student saved = saveHandlingDuplicates(student);
+        studentAccountService.createForStudent(saved);
+        return saved;
     }
 
     @Transactional
@@ -76,7 +82,9 @@ public class StudentService {
             degreeProgram,
             clock
         );
-        return saveHandlingDuplicates(student);
+        Student saved = saveHandlingDuplicates(student);
+        studentAccountService.syncWithStudent(saved);
+        return saved;
     }
 
     private DegreeProgram findDegreeProgram(String code) {
