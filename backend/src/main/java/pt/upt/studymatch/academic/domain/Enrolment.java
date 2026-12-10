@@ -16,8 +16,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.dao.DataIntegrityViolationException;
-import pt.upt.studymatch.academic.application.AttemptNotFoundException;
 import pt.upt.studymatch.common.domain.Grade;
 import pt.upt.studymatch.student.domain.Student;
 
@@ -134,7 +132,7 @@ public class Enrolment {
         boolean duplicateSeason = attempts.stream()
             .anyMatch(a -> !Objects.equals(a.getId(), attemptId) && a.getSeason() == season);
         if (duplicateSeason) {
-            throw new DataIntegrityViolationException("An attempt for this season already exists.");
+            throw new IllegalArgumentException("An attempt for this season already exists.");
         }
         if (season == AssessmentSeason.MELHORIA) {
             boolean passedElsewhere = attempts.stream()
@@ -214,7 +212,7 @@ public class Enrolment {
         return attempts.stream()
             .filter(a -> Objects.equals(a.getId(), attemptId))
             .findFirst()
-            .orElseThrow(() -> new AttemptNotFoundException(attemptId));
+            .orElseThrow(() -> new IllegalArgumentException("Attempt with id " + attemptId + " not found"));
     }
 
     private void ensureActive() {
