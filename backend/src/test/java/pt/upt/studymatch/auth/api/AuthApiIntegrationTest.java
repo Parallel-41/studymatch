@@ -9,7 +9,6 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
@@ -23,11 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * The whole sign-in flow against MySQL with the real migrations (V13 demo accounts), with the filter switched on
- * by the "security" test profile. The rest of the test suite runs with it off, as the application does in #172.
+ * The whole sign-in flow against MySQL with the real migrations (V13 demo accounts), with the filter on as the
+ * application runs since #173.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("security")
 @Testcontainers(disabledWithoutDocker = true)
 class AuthApiIntegrationTest {
 

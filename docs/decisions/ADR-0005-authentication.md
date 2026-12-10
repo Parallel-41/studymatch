@@ -31,7 +31,7 @@ Forces:
   - `401` for a missing, unknown or expired token, and for a failed sign-in, always with the same message ("Wrong e-mail or password."), whether or not the e-mail exists;
   - `429` when the account is locked.
 - **Brute force:** after **5 wrong passwords in a row** the account is locked for **5 minutes**; while locked even the right password is refused, and a successful sign-in resets the counter. When the e-mail does not exist the service still checks the password against a fixed BCrypt hash, so the response time does not reveal which e-mails exist.
-- **The switch:** `AuthFilter` (a `OncePerRequestFilter` on `/api/*`) answers `401` for every request without a valid token except `GET /api/health`, `POST /api/auth/login` and `OPTIONS`. It is registered only when `studymatch.security.enabled=true`. In #172 the switch is **off** in `application.yml`, so nothing that exists today changes. #173 turns it on in the same pull request that adds the role rules and the token to the Postman collection, the JMeter plan and the integration tests.
+- **The switch:** `AuthFilter` (a `OncePerRequestFilter` on `/api/*`) answers `401` for every request without a valid token except `GET /api/health`, `POST /api/auth/login` and `OPTIONS`. It is registered only when `studymatch.security.enabled=true`. In #172 the switch was **off** in `application.yml`, so nothing that existed changed. #173 turned it **on**, in the same pull request that adds the token to the Postman collection, the JMeter plan and the integration tests (after the sign-in page, #229).
 - **Current user:** with the switch on, the filter keeps the user in the request; `CurrentUser.from(request)` gives it to the controllers (#173).
 - **Access per role (#173):** after the token, the same filter checks `AccessRules` and answers `403` (`ApiError`) when the role may not do the request. One table in one class, so it is read and tested in one place (`AccessRulesTest`); anything not in it is refused for TEACHER and STUDENT, so a new endpoint needs its rule before those roles can use it.
 
@@ -46,7 +46,7 @@ Forces:
 ## Justification
 - **Suitability:** revocable sign-out and a simple header work the same way for the browser, Postman, Newman and JMeter; no cookies, so no CSRF.
 - **Maintainability:** one filter, one service and two tables, all in the `auth` package; the switch is one property, and the access rules of #173 plug into the same filter.
-- **Testability:** the filter is tested without Spring (`MockHttpServletRequest`); the service with a fixed `Clock` for expiry and the lock; the full flow against MySQL with the switch on in its own test profile (`security`), while the rest of the suite keeps running with it off.
+- **Testability:** the filter is tested without Spring (`MockHttpServletRequest`); the service with a fixed `Clock` for expiry and the lock; the full flow against MySQL with the switch on, as in the application; the other API integration tests sign in as the demo admin (`AdminSession`).
 - **Integration and tooling:** BCrypt from `spring-security-crypto`, managed by the Spring Boot parent; no new infrastructure.
 
 ## Consequences
