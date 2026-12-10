@@ -899,6 +899,87 @@
               }
             }
           ]
+        },
+        {
+          "name": "Set the unit's competency weights → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": [\n    { \"competencyCode\": \"QUAL_TEST\", \"weight\": 0.4 },\n    { \"competencyCode\": \"PROG_OO\", \"weight\": 1.0 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('weights in catalogue order, with their area', () => {",
+                  "  const weights = pm.response.json();",
+                  "  pm.expect(weights.map(w => w.competencyCode)).to.eql(['PROG_OO', 'QUAL_TEST']);",
+                  "  pm.expect(weights[1].areaCode).to.eql('QUAL');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the unit's competency weights → 200",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the saved weights are read back', () => pm.expect(pm.response.json().map(w => w.weight)).to.eql([1, 0.4]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Weight 1.5 → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}/competencies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": [\n    { \"competencyCode\": \"PROG_OO\", \"weight\": 1.5 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message gives the rule', () => pm.expect(pm.response.json().message).to.include(']0, 1]'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
