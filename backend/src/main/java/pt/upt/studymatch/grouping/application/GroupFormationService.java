@@ -19,17 +19,22 @@ import pt.upt.studymatch.grouping.domain.GroupMember;
 import pt.upt.studymatch.grouping.domain.GroupScorer;
 import pt.upt.studymatch.grouping.domain.GroupingConstraint;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
+import pt.upt.studymatch.grouping.domain.GroupingContextStatus;
 import pt.upt.studymatch.grouping.domain.MatchedGroup;
 import pt.upt.studymatch.grouping.domain.MatchingCandidate;
 import pt.upt.studymatch.grouping.domain.MatchingConstraint;
 import pt.upt.studymatch.grouping.infrastructure.GroupFormationRepository;
 import pt.upt.studymatch.grouping.infrastructure.GroupGenerationRepository;
 import pt.upt.studymatch.grouping.infrastructure.GroupingConstraintRepository;
+import pt.upt.studymatch.grouping.infrastructure.GroupingContextRepository;
+import pt.upt.studymatch.student.application.StudentNotFoundException;
+import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +53,8 @@ public class GroupFormationService {
     private final GroupGenerationRepository generationRepository;
     private final GroupFormationRepository formationRepository;
     private final GroupingConstraintRepository constraintRepository;
+    private final GroupingContextRepository contextRepository;
+    private final StudentRepository studentRepository;
     private final Clock clock;
     private final GroupScorer scorer = new GroupScorer();
 
@@ -55,11 +62,15 @@ public class GroupFormationService {
                                  GroupGenerationRepository generationRepository,
                                  GroupFormationRepository formationRepository,
                                  GroupingConstraintRepository constraintRepository,
+                                 GroupingContextRepository contextRepository,
+                                 StudentRepository studentRepository,
                                  Clock clock) {
         this.contextService = contextService;
         this.generationRepository = generationRepository;
         this.formationRepository = formationRepository;
         this.constraintRepository = constraintRepository;
+        this.contextRepository = contextRepository;
+        this.studentRepository = studentRepository;
         this.clock = clock;
     }
 
@@ -71,6 +82,34 @@ public class GroupFormationService {
             .orElseThrow(() -> new GroupGenerationNotFoundException(contextId, generationId));
         GroupFormation formation = formationRepository.save(new GroupFormation(generation, now()));
         return view(formation, generation);
+    }
+
+    /**
+     * The student's groups: for each published or closed context, the group of the latest accepted formation
+     * (a context unpublished and accepted again keeps the older formation accepted too).
+     */
+    public List<StudentGroupView> studentGroups(Long studentId) {
+        if (!studentRepository.existsById(studentId)) {
+            throw new StudentNotFoundException(studentId);
+        }
+        Map<Long, GroupFormation> latest = new LinkedHashMap<>();
+        formationRepository.findAcceptedWithStudent(studentId)
+            .forEach(formation -> latest.putIfAbsent(formation.getContextId(), formation));
+        List<StudentGroupView> groups = new ArrayList<>();
+        for (GroupingContext context : contextRepository.findAllById(latest.keySet())) {
+            if (context.getStatus() != GroupingContextStatus.PUBLISHED
+                && context.getStatus() != GroupingContextStatus.CLOSED) {
+                continue;
+            }
+            GroupFormation formation = latest.get(context.getId());
+            view(formation, generationOf(formation)).groups().stream()
+                .filter(group -> group.members().stream().anyMatch(member -> member.studentId().equals(studentId)))
+                .findFirst()
+                .ifPresent(group -> groups.add(new StudentGroupView(context.getId(), context.getName(),
+                    context.getStatus(), formation.getId(), formation.getAcceptedAt(), group)));
+        }
+        groups.sort(Comparator.comparing(StudentGroupView::acceptedAt).reversed());
+        return groups;
     }
 
     public GroupFormationView find(Long contextId, Long formationId, AuthenticatedUser actor) {

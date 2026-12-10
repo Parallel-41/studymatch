@@ -37,6 +37,7 @@ class AccessRulesTest {
         "GET,    /api/students/3,                       true",
         "GET,    /api/students/3/profile,               true",
         "GET,    /api/students/3/history,               true",
+        "GET,    /api/students/3/groups,                true",
         "GET,    /api/course-units,                     true",
         "GET,    /api/course-units/2/competencies,      true",
         "GET,    /api/competencies,                     true",
@@ -72,6 +73,7 @@ class AccessRulesTest {
         "GET,  /api/students/7/profile,                               true",
         "GET,  /api/students/7/profile/competencies/PROG_OO/explanation, true",
         "GET,  /api/students/7/self-assessment,                       true",
+        "GET,  /api/students/7/groups,                                true",
         "PUT,  /api/students/7/self-assessment,                       true",
         "GET,  /api/course-units,                                     true",
         "GET,  /api/competencies,                                     true",
@@ -82,6 +84,7 @@ class AccessRulesTest {
         "GET,  /api/students/8/profile,                               false",
         "GET,  /api/students/70,                                      false",
         "PUT,  /api/students/8/self-assessment,                       false",
+        "GET,  /api/students/8/groups,                                false",
         // lists, admin data and grouping
         "GET,  /api/students,                                         false",
         "POST, /api/students,                                         false",
