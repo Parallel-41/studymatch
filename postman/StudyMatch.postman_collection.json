@@ -687,6 +687,222 @@
       ]
     },
     {
+      "name": "Academic structure — programmes, course units, teachers (v1.1, #175)",
+      "item": [
+        {
+          "name": "List teachers → demo teachers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const teachers = pm.response.json();",
+                  "pm.test('demo teachers are seeded', () => pm.expect(teachers.map(t => t.email)).to.include.members(['teacher1@upt.pt', 'teacher2@upt.pt']));",
+                  "pm.collectionVariables.set('teacherId', teachers[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create programme → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/programmes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{programmeCode}}\",\n  \"name\": \"Postman programme\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new code on every run, so the collection can run again on the same database.",
+                  "pm.collectionVariables.set('programmeCode', 'PM' + Date.now().toString().slice(-8));",
+                  "pm.collectionVariables.set('unitCode', 'PMU' + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/programmes\\/\\d+$/));",
+                  "pm.collectionVariables.set('programmeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create programme with the same code → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/programmes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{programmeCode}}\",\n  \"name\": \"Duplicate\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ApiError format', () => pm.expect(pm.response.json()).to.have.keys('timestamp', 'status', 'error', 'message', 'path'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create course unit with a teacher → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const unit = pm.response.json();",
+                  "pm.test('programme and teacher linked', () => {",
+                  "  pm.expect(unit.programmeCode).to.eql(pm.collectionVariables.get('programmeCode'));",
+                  "  pm.expect(unit.teacherIds).to.eql([Number(pm.collectionVariables.get('teacherId'))]);",
+                  "});",
+                  "pm.collectionVariables.set('courseUnitId', unit.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit course unit → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/{{courseUnitId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 7,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ECTS changed', () => pm.expect(pm.response.json().ects).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Course unit with semester 3 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 3,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message names the field', () => pm.expect(pm.response.json().message).to.include('semester'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit unknown course unit → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/course-units/999999",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{unitCode}}\",\n  \"name\": \"Postman unit\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"ects\": 6,\n  \"programmeId\": {{programmeId}},\n  \"teacherIds\": [{{teacherId}}]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Accounts — sign-in and sessions (v1.1, #172)",
       "item": [
         {
@@ -801,6 +1017,26 @@
     }
   ],
   "variable": [
+    {
+      "key": "teacherId",
+      "value": ""
+    },
+    {
+      "key": "programmeCode",
+      "value": ""
+    },
+    {
+      "key": "programmeId",
+      "value": ""
+    },
+    {
+      "key": "unitCode",
+      "value": ""
+    },
+    {
+      "key": "courseUnitId",
+      "value": ""
+    },
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "seededStudentIds", "value": "" },
     { "key": "firstSeededStudentId", "value": "" },

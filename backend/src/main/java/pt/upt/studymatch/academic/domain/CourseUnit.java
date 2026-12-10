@@ -7,6 +7,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -14,6 +16,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(
@@ -56,6 +63,14 @@ public class CourseUnit {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "degree_program_id", nullable = false)
     private DegreeProgram degreeProgram;
+
+    @ManyToMany
+    @JoinTable(
+        name = "course_unit_teacher",
+        joinColumns = @JoinColumn(name = "course_unit_id"),
+        inverseJoinColumns = @JoinColumn(name = "teacher_id")
+    )
+    private Set<Teacher> teachers = new LinkedHashSet<>();
 
     protected CourseUnit() {
         // Required by JPA.
@@ -103,5 +118,26 @@ public class CourseUnit {
 
     public DegreeProgram getDegreeProgram() {
         return degreeProgram;
+    }
+
+    /** The teachers, by id. */
+    public List<Teacher> getTeachers() {
+        return teachers.stream().sorted(Comparator.comparing(Teacher::getId)).toList();
+    }
+
+    /** Admin edit (#175). The code may change too: a unit with competency weights is protected by their foreign key. */
+    public void update(String code, String name, int curricularYear, int semester, int ects,
+                       DegreeProgram degreeProgram, Set<Teacher> teachers) {
+        this.code = code;
+        this.name = name;
+        this.curricularYear = curricularYear;
+        this.semester = semester;
+        this.ects = ects;
+        this.degreeProgram = degreeProgram;
+        assignTeachers(teachers);
+    }
+
+    public void assignTeachers(Set<Teacher> teachers) {
+        this.teachers = new LinkedHashSet<>(teachers);
     }
 }
