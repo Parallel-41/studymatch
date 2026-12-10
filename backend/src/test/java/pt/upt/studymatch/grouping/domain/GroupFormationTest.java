@@ -62,6 +62,20 @@ class GroupFormationTest {
     }
 
     @Test
+    void groupsAlreadyOutsideTheRangeMayMoveWithoutGettingWorse() {
+        // 7 students cannot fit in 4-5: the planner gives 4+3 with a warning
+        GroupFormation seven = new GroupFormation(new GroupGeneration(1L, NOW, 7, 50, "warning",
+            List.of(group(1, 1, 4), group(2, 5, 7))), NOW);
+        seven.move(1, 2, rules(), 4, 5);
+        assertEquals(List.of(List.of(2L, 3L, 4L), List.of(1L, 5L, 6L, 7L)), seven.groups());
+
+        // 6 students (3+3): a group of 2 would be worse than any group now
+        GroupFormation six = new GroupFormation(new GroupGeneration(1L, NOW, 7, 50, "warning",
+            List.of(group(1, 1, 3), group(2, 4, 6))), NOW);
+        assertThrows(InvalidMoveException.class, () -> six.move(1, 2, rules(), 4, 5));
+    }
+
+    @Test
     void refusesAMoveThatBreaksAConstraint() {
         GroupFormation formation = formation();
         MatchingConstraint together = new MatchingConstraint(MatchingConstraint.Type.TOGETHER, Set.of(1L, 2L));

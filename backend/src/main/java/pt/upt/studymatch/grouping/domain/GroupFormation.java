@@ -61,8 +61,9 @@ public class GroupFormation {
     }
 
     /**
-     * Moves one student to another group. Both groups must keep the context's sizes (#189) and the teacher's
-     * constraints must still hold.
+     * Moves one student to another group. Neither group may end further outside the context's sizes (#189)
+     * than the worse of the two was before (so 5+4 → 4+5 is fine, and so is 4+3 → 3+4 when 7 students cannot
+     * fit in 4–5), and the teacher's constraints must still hold.
      */
     public void move(long studentId, int toGroup, ConstraintSet rules, int minSize, int maxSize) {
         if (isAccepted()) {
@@ -81,7 +82,9 @@ public class GroupFormation {
         }
         int fromSize = groups.get(fromGroup - 1).size() - 1;
         int toSize = groups.get(toGroup - 1).size() + 1;
-        if (fromSize < minSize || toSize > maxSize) {
+        int worstBefore = Math.max(outOfRange(fromSize + 1, minSize, maxSize),
+            outOfRange(toSize - 1, minSize, maxSize));
+        if (Math.max(outOfRange(fromSize, minSize, maxSize), outOfRange(toSize, minSize, maxSize)) > worstBefore) {
             throw new InvalidMoveException("Groups must keep " + minSize + " to " + maxSize
                 + " students; the move leaves group " + fromGroup + " with "
                 + fromSize + " and group " + toGroup + " with " + toSize + ".");
@@ -91,6 +94,11 @@ public class GroupFormation {
             throw new InvalidMoveException("The move breaks a together or apart constraint of the teacher.");
         }
         groupOf.put(studentId, toGroup);
+    }
+
+    /** How many students a group of this size is outside the range (0 inside it). */
+    private static int outOfRange(int size, int minSize, int maxSize) {
+        return Math.max(0, Math.max(minSize - size, size - maxSize));
     }
 
     public void accept(Instant when) {
