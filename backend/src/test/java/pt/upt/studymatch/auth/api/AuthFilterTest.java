@@ -60,6 +60,8 @@ class AuthFilterTest {
         assertEquals(401, response.getStatus());
         assertNull(chain.getRequest(), "the request must not go further");
         assertEquals("Bearer", response.getHeader("WWW-Authenticate"));
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
         String body = response.getContentAsString();
         assertTrue(body.contains("\"status\":401"));
         assertTrue(body.contains("\"error\":\"Unauthorized\""));
@@ -84,12 +86,15 @@ class AuthFilterTest {
     void aValidTokenGoesThroughAndTheUserIsKeptForTheRequest() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/students");
         request.addHeader("Authorization", "bearer good");
+        MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        filter.doFilter(request, response, chain);
 
         assertNotNull(chain.getRequest());
         assertEquals(Optional.of(TEACHER), CurrentUser.from(request));
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
     }
 
     @Test
@@ -104,6 +109,8 @@ class AuthFilterTest {
         assertEquals(403, response.getStatus());
         assertNull(chain.getRequest(), "the request must not go further");
         assertNull(response.getHeader("WWW-Authenticate"), "the user is signed in; signing in again does not help");
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
         String body = response.getContentAsString();
         assertTrue(body.contains("\"status\":403"));
         assertTrue(body.contains("\"error\":\"Forbidden\""));
