@@ -2,23 +2,22 @@ package pt.upt.studymatch.imports.application;
 
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Component;
+import pt.upt.studymatch.academic.application.AcademicStructureService;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
-import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
 import pt.upt.studymatch.imports.domain.ImportError;
 import pt.upt.studymatch.imports.domain.ImportError.Code;
 import pt.upt.studymatch.imports.domain.StudentCsv;
+import pt.upt.studymatch.student.application.StudentService;
 import pt.upt.studymatch.student.domain.Student;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /** Checks every row of an import file and collects all the errors; saves nothing (#179). */
 @Component
@@ -29,22 +28,21 @@ public class StudentImportValidator {
 
     private static final DegreeProgram ANY_PROGRAMME = new DegreeProgram("-", "-");
 
-    private final StudentRepository studentRepository;
-    private final DegreeProgramRepository programmeRepository;
+    private final StudentService studentService;
+    private final AcademicStructureService structureService;
     private final Validator validator;
     private final Clock clock;
 
-    public StudentImportValidator(StudentRepository studentRepository, DegreeProgramRepository programmeRepository,
+    public StudentImportValidator(StudentService studentService, AcademicStructureService structureService,
                                   Validator validator, Clock clock) {
-        this.studentRepository = studentRepository;
-        this.programmeRepository = programmeRepository;
+        this.studentService = studentService;
+        this.structureService = structureService;
         this.validator = validator;
         this.clock = clock;
     }
 
     public ImportReport check(List<StudentCsv.Row> rows) {
-        Check check = new Check(programmeRepository.findAll().stream()
-            .map(DegreeProgram::getCode).collect(Collectors.toSet()));
+        Check check = new Check();
         int valid = 0;
         for (StudentCsv.Row row : rows) {
             int errorsBefore = check.errors.size();
@@ -54,16 +52,20 @@ public class StudentImportValidator {
         return new ImportReport(rows.size(), valid, List.copyOf(check.errors));
     }
 
-    /** One file being checked: what was already seen in it, and the errors so far. */
+    /** One file being checked: what the database and the lines before already have, and the errors so far. */
     private final class Check {
 
-        private final Set<String> programmes;
-        private final Map<String, Integer> lineOfNumber = new HashMap<>();
-        private final Map<String, Integer> lineOfEmail = new HashMap<>();
+        private final Set<String> programmes = new HashSet<>();
+        private final Taken numbers = new Taken(new HashSet<>(), new HashMap<>());
+        private final Taken emails = new Taken(new HashSet<>(), new HashMap<>());
         private final List<ImportError> errors = new ArrayList<>();
 
-        private Check(Set<String> programmes) {
-            this.programmes = programmes;
+        private Check() {
+            structureService.programmes().forEach(programme -> programmes.add(programme.getCode()));
+            studentService.findAll().forEach(student -> {
+                numbers.saved().add(key(student.getNumber()));
+                emails.saved().add(key(student.getEmail()));
+            });
         }
 
         private void row(StudentCsv.Row row) {
@@ -97,17 +99,17 @@ public class StudentImportValidator {
             } else if (!isValid(field, value)) {
                 add(line, field, Code.INVALID, field + " is not valid.");
             } else if (field.equals("number")) {
-                unique(line, field, value, lineOfNumber, studentRepository::existsByNumber);
+                unique(line, field, value, numbers);
             } else if (field.equals("email")) {
-                unique(line, field, value, lineOfEmail, studentRepository::existsByEmail);
+                unique(line, field, value, emails);
             }
         }
 
-        private void unique(int line, String field, String value, Map<String, Integer> seen, Predicate<String> saved) {
-            Integer first = seen.putIfAbsent(value.toLowerCase(Locale.ROOT), line);
+        private void unique(int line, String field, String value, Taken taken) {
+            Integer first = taken.lines().putIfAbsent(key(value), line);
             if (first != null) {
                 add(line, field, Code.REPEATED, field + " is the same as on line " + first + ".");
-            } else if (saved.test(value)) {
+            } else if (taken.saved().contains(key(value))) {
                 add(line, field, Code.ALREADY_EXISTS, "A student with this " + field + " already exists.");
             }
         }
@@ -115,6 +117,15 @@ public class StudentImportValidator {
         private void add(int line, String field, Code code, String message) {
             errors.add(new ImportError(line, field, code, message));
         }
+    }
+
+    /** The values of a unique column: saved already, and on which line of the file. */
+    private record Taken(Set<String> saved, Map<String, Integer> lines) {
+    }
+
+    /** MySQL compares numbers and e-mails without case. */
+    private static String key(String value) {
+        return value.toLowerCase(Locale.ROOT);
     }
 
     private static boolean isFormula(String cell) {

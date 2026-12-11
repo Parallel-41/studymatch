@@ -9,12 +9,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pt.upt.studymatch.academic.application.AcademicStructureService;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
-import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
 import pt.upt.studymatch.imports.domain.ImportError;
 import pt.upt.studymatch.imports.domain.ImportError.Code;
 import pt.upt.studymatch.imports.domain.StudentCsv;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
+import pt.upt.studymatch.student.application.StudentService;
+import pt.upt.studymatch.student.domain.Student;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -30,19 +31,21 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StudentImportValidatorTest {
 
-    @Mock
-    private StudentRepository students;
+    private static final DegreeProgram LEI = new DegreeProgram("LEI", "Informática");
 
     @Mock
-    private DegreeProgramRepository programmes;
+    private StudentService students;
+
+    @Mock
+    private AcademicStructureService structure;
 
     private StudentImportValidator validator;
 
     @BeforeEach
     void setUp() {
         Clock december2026 = Clock.fixed(Instant.parse("2026-12-11T09:00:00Z"), ZoneOffset.UTC);
-        lenient().when(programmes.findAll()).thenReturn(List.of(new DegreeProgram("LEI", "Informática")));
-        validator = new StudentImportValidator(students, programmes,
+        lenient().when(structure.programmes()).thenReturn(List.of(LEI));
+        validator = new StudentImportValidator(students, structure,
             Validation.buildDefaultValidatorFactory().getValidator(), december2026);
     }
 
@@ -152,14 +155,14 @@ class StudentImportValidatorTest {
 
     @Test
     void theNumberMustNotBelongToAStudentAlready() {
-        when(students.existsByNumber("a1")).thenReturn(true);
+        when(students.findAll()).thenReturn(List.of(new Student("A1", "Old", "old@upt.pt", 2020, LEI)));
 
         assertOnlyError("number", Code.ALREADY_EXISTS, ana(2));
     }
 
     @Test
     void theEmailMustNotBelongToAStudentAlready() {
-        when(students.existsByEmail("ana@upt.pt")).thenReturn(true);
+        when(students.findAll()).thenReturn(List.of(new Student("a0", "Old", "ANA@upt.pt", 2020, LEI)));
 
         assertOnlyError("email", Code.ALREADY_EXISTS, ana(2));
     }
