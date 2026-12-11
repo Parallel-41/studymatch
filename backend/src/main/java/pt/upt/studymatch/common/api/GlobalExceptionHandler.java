@@ -22,10 +22,12 @@ import pt.upt.studymatch.auth.application.AccountLockedException;
 import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.auth.application.InvalidCredentialsException;
 import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupFormationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.InvalidMoveException;
 import pt.upt.studymatch.grouping.domain.InvalidContextStateException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
@@ -102,6 +104,7 @@ public class GlobalExceptionHandler {
         GroupingContextNotFoundException.class,
         GroupingConstraintNotFoundException.class,
         GroupGenerationNotFoundException.class,
+        GroupFormationNotFoundException.class,
         ProgrammeNotFoundException.class,
         CourseUnitNotFoundException.class,
         CatalogueEntryNotFoundException.class
@@ -118,7 +121,11 @@ public class GlobalExceptionHandler {
     }
 
     /** Valid request, but groups cannot be formed (ADR-0004, D2/D3); nothing is saved. */
-    @ExceptionHandler({NotEnoughStudentsException.class, UnsatisfiableConstraintsException.class})
+    @ExceptionHandler({
+        NotEnoughStudentsException.class,
+        UnsatisfiableConstraintsException.class,
+        InvalidMoveException.class
+    })
     public ResponseEntity<ApiError> handleUnprocessable(
         RuntimeException exception,
         WebRequest request
