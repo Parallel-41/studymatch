@@ -225,6 +225,10 @@ export const messages = {
     title: 'Formação de grupos',
     subtitle: 'Acompanhe os contextos, ajuste os participantes e reveja as formações.',
     contextsLoading: 'A carregar contextos…',
+    contextsLoadError: 'Não foi possível carregar os contextos.',
+    noContexts: 'Ainda não existem contextos.',
+    noGenerations: 'Ainda não existem formações.',
+    generationSummary: (groups: number, score: number) => `${groups} grupos · pontuação ${score.toFixed(1)}`,
     states: { DRAFT: 'Rascunho', READY: 'Pronto', PUBLISHED: 'Publicado', CLOSED: 'Fechado' },
     stats: {
       DRAFT: 'Rascunhos',

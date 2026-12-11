@@ -37,7 +37,7 @@ export function TeacherDashboardPage() {
         setError(null)
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load contexts.')
+        if (active) setError(reason instanceof Error ? reason.message : copy.contextsLoadError)
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -51,7 +51,7 @@ export function TeacherDashboardPage() {
       <PageHeader kicker={copy.kicker} title={copy.title} subtitle={copy.subtitle} />
       {loading ? <p role="status">{copy.contextsLoading}</p> : null}
       {error ? <p className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn" role="alert">{error}</p> : null}
-      {!loading && !error && contexts.length === 0 ? <p>No contexts yet.</p> : null}
+      {!loading && !error && contexts.length === 0 ? <p>{copy.noContexts}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(['DRAFT', 'READY', 'PUBLISHED', 'CLOSED'] as const).map((state) => (
           <Stat key={state} label={copy.stats[state]} value={counts[state]} />
@@ -75,12 +75,12 @@ export function TeacherDashboardPage() {
             {recent.map((generation) => (
               <li key={`${generation.contextName}-${generation.id}`}>
                 <Link to={`/contextos/${generation.contextId}`} className="flex min-h-16 items-center justify-between gap-3 py-3 text-fg no-underline hover:text-accent">
-                  <span><strong className="block">{generation.contextName}</strong><span className="text-sm text-muted">{generation.groupCount} groups · score {generation.score.toFixed(1)}</span></span>
+                  <span><strong className="block">{generation.contextName}</strong><span className="text-sm text-muted">{copy.generationSummary(generation.groupCount, generation.score)}</span></span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </li>
             ))}
-            {recent.length === 0 && !loading ? <li className="py-3 text-sm text-muted">No generations yet.</li> : null}
+            {recent.length === 0 && !loading ? <li className="py-3 text-sm text-muted">{copy.noGenerations}</li> : null}
           </ul>
         </Card>
       </div>
