@@ -74,6 +74,7 @@ describe('api client — grouping contexts', () => {
     id: 8,
     name: 'Project groups',
     description: 'Teams for the semester project.',
+    status: 'DRAFT',
     createdAt: '2026-11-09T10:00:00Z',
     studentIds: [1, 3],
   }

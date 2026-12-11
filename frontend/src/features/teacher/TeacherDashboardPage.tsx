@@ -10,7 +10,7 @@ import { Stat } from '../../components/ui/Stat'
 import { messages } from '../../i18n/messages'
 
 const copy = messages.teacher
-type ContextState = 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
+type ContextState = GroupingContext['status']
 type RecentGeneration = GroupGenerationHistoryItem & { contextName: string; contextId: number }
 
 export function TeacherDashboardPage() {
@@ -43,12 +43,13 @@ export function TeacherDashboardPage() {
     return () => { active = false }
   }, [])
 
-  const counts: Record<ContextState, number> = { DRAFT: contexts.length, READY: 0, PUBLISHED: 0, CLOSED: 0 }
+  const counts: Record<ContextState, number> = { DRAFT: 0, READY: 0, PUBLISHED: 0, CLOSED: 0 }
+  for (const context of contexts) counts[context.status] += 1
 
   return (
     <>
       <PageHeader kicker={copy.kicker} title={copy.title} subtitle={copy.subtitle} />
-      {loading ? <p role="status">Loading contexts...</p> : null}
+      {loading ? <p role="status">{copy.contextsLoading}</p> : null}
       {error ? <p className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn" role="alert">{error}</p> : null}
       {!loading && !error && contexts.length === 0 ? <p>No contexts yet.</p> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -63,7 +64,7 @@ export function TeacherDashboardPage() {
               <li key={context.id}>
                 <Link to={`/contextos/${context.id}`} className="flex min-h-16 items-center justify-between gap-4 py-3 text-fg no-underline hover:text-accent">
                   <span className="min-w-0"><strong className="block truncate">{context.name}</strong><span className="block truncate text-sm text-muted">{context.description}</span></span>
-                  <span className="flex shrink-0 items-center gap-3"><Badge tone="neutral">{copy.states.DRAFT}</Badge><ArrowRight size={16} aria-hidden="true" /></span>
+                  <span className="flex shrink-0 items-center gap-3"><Badge tone="neutral">{copy.states[context.status]}</Badge><ArrowRight size={16} aria-hidden="true" /></span>
                 </Link>
               </li>
             ))}
