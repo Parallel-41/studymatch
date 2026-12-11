@@ -1,8 +1,41 @@
 import { Link } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
+import { StudentAreaProfile } from '../features/student-area/StudentAreaProfile'
+import { StudentDashboard } from '../features/student-area/StudentDashboard'
+import { StudentSelfAssessment } from '../features/student-area/StudentSelfAssessment'
 import StudentList from '../features/students/StudentList'
 import { PageHeader } from '../components/ui'
 import { messages } from '../i18n/messages'
+
+export function StudentDashboardPage() {
+  const page = messages.pages.studentDashboard
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentDashboard />
+    </div>
+  )
+}
+
+export function StudentProfilePage() {
+  const page = messages.pages.studentProfile
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentAreaProfile />
+    </div>
+  )
+}
+
+export function StudentSelfAssessmentPage() {
+  const page = messages.pages.studentSelfAssessment
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentSelfAssessment />
+    </div>
+  )
+}
 
 /** The v1.0 students page inside the new shell; it moves to the new components with F4 (#183). */
 export function StudentsPage() {
