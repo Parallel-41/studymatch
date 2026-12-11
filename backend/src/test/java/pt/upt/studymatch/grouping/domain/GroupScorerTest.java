@@ -97,4 +97,25 @@ class GroupScorerTest {
         assertThatThrownBy(() -> new GroupScorer(List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> scorer.score(List.of())).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aContextCanChangeTheWeights() {
+        List<List<MatchingCandidate>> groups = List.of(
+                List.of(student(1, 80, 20), student(2, 30, 70)),
+                List.of(student(3, 40, 40), student(4, 50, 30)));
+        GroupScorer coverageOnly = new GroupScorer(List.of("PROG", "DB"), 1, 0);
+        GroupScorer halfCoverage = new GroupScorer(List.of("PROG", "DB"), 0.5, 0.5);
+        double coverage = (75 + 45) / 2.0;
+        double spread = 5;   // strengths 50 and 40
+
+        assertThat(scorer.score(groups)).isCloseTo(coverage - 0.5 * spread, within(1e-9));
+        assertThat(coverageOnly.score(groups)).isCloseTo(coverage, within(1e-9));
+        assertThat(halfCoverage.score(groups)).isCloseTo(0.5 * coverage - 0.5 * spread, within(1e-9));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 0.5", "1.1, 0.5", "1, -0.1", "1, 1.1"})
+    void rejectsWeightsOutOfRange(double coverage, double balance) {
+        assertThatThrownBy(() -> new GroupScorer(coverage, balance)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

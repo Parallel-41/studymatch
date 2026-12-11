@@ -61,12 +61,11 @@ public class GroupFormation {
     }
 
     /**
-     * Moves one student to another group. Neither group may end further outside
-     * {@link GroupSizePlanner#MIN_GROUP_SIZE}–{@link GroupSizePlanner#MAX_GROUP_SIZE} than the worst of the two
-     * was before (so 5+4 → 4+5 is fine, and so is 4+3 → 3+4 when 7 students cannot fit in 4–5), and the
-     * teacher's constraints must still hold.
+     * Moves one student to another group. Neither group may end further outside the context's sizes (#189)
+     * than the worse of the two was before (so 5+4 → 4+5 is fine, and so is 4+3 → 3+4 when 7 students cannot
+     * fit in 4–5), and the teacher's constraints must still hold.
      */
-    public void move(long studentId, int toGroup, ConstraintSet rules) {
+    public void move(long studentId, int toGroup, ConstraintSet rules, int minSize, int maxSize) {
         if (isAccepted()) {
             throw new InvalidContextStateException("An accepted formation cannot be changed.");
         }
@@ -83,10 +82,11 @@ public class GroupFormation {
         }
         int fromSize = groups.get(fromGroup - 1).size() - 1;
         int toSize = groups.get(toGroup - 1).size() + 1;
-        int worstBefore = Math.max(outOfRange(fromSize + 1), outOfRange(toSize - 1));
-        if (Math.max(outOfRange(fromSize), outOfRange(toSize)) > worstBefore) {
-            throw new InvalidMoveException("Groups must keep " + GroupSizePlanner.MIN_GROUP_SIZE + " to "
-                + GroupSizePlanner.MAX_GROUP_SIZE + " students; the move leaves group " + fromGroup + " with "
+        int worstBefore = Math.max(outOfRange(fromSize + 1, minSize, maxSize),
+            outOfRange(toSize - 1, minSize, maxSize));
+        if (Math.max(outOfRange(fromSize, minSize, maxSize), outOfRange(toSize, minSize, maxSize)) > worstBefore) {
+            throw new InvalidMoveException("Groups must keep " + minSize + " to " + maxSize
+                + " students; the move leaves group " + fromGroup + " with "
                 + fromSize + " and group " + toGroup + " with " + toSize + ".");
         }
         // Only the moved student's rules: a constraint added after the generation must not block other moves.
@@ -96,9 +96,9 @@ public class GroupFormation {
         groupOf.put(studentId, toGroup);
     }
 
-    /** How many students a group of this size is outside the 4–5 range (0 inside it). */
-    private static int outOfRange(int size) {
-        return Math.max(0, Math.max(GroupSizePlanner.MIN_GROUP_SIZE - size, size - GroupSizePlanner.MAX_GROUP_SIZE));
+    /** How many students a group of this size is outside the range (0 inside it). */
+    private static int outOfRange(int size, int minSize, int maxSize) {
+        return Math.max(0, Math.max(minSize - size, size - maxSize));
     }
 
     public void accept(Instant when) {

@@ -12,26 +12,45 @@ import java.util.OptionalDouble;
  *       no member has data gives no coverage.</li>
  *   <li>{@code strength(g)}: mean overall effective level of the members with data.</li>
  *   <li>{@code spread}: standard deviation of the groups' strength.</li>
- *   <li>{@code score = mean coverage − 0.5 × spread}, on the 0–100 scale.</li>
+ *   <li>{@code score = 1 × mean coverage − 0.5 × spread}, on the 0–100 scale; a context can change both
+ *       weights (#189).</li>
  * </ul>
  */
 public class GroupScorer {
 
     public static final List<String> DEFAULT_AREAS = List.of("PROG", "DB", "WEB", "QUAL", "MATH", "SOFT");
+    public static final double COVERAGE_WEIGHT = 1.0;
     public static final double SPREAD_WEIGHT = 0.5;
 
     private final List<String> areaCodes;
+    private final double coverageWeight;
+    private final double spreadWeight;
 
     public GroupScorer() {
         this(DEFAULT_AREAS);
     }
 
     public GroupScorer(List<String> areaCodes) {
+        this(areaCodes, COVERAGE_WEIGHT, SPREAD_WEIGHT);
+    }
+
+    /** Weights of one context (#189): coverage in ]0, 1], balance (spread) in [0, 1]. */
+    public GroupScorer(double coverageWeight, double spreadWeight) {
+        this(DEFAULT_AREAS, coverageWeight, spreadWeight);
+    }
+
+    public GroupScorer(List<String> areaCodes, double coverageWeight, double spreadWeight) {
         Objects.requireNonNull(areaCodes, "areaCodes");
         if (areaCodes.isEmpty()) {
             throw new IllegalArgumentException("At least one competency area is needed");
         }
+        if (!(coverageWeight > 0 && coverageWeight <= 1) || !(spreadWeight >= 0 && spreadWeight <= 1)) {
+            throw new IllegalArgumentException("Weights need coverage in ]0, 1] and balance in [0, 1], got "
+                    + coverageWeight + " and " + spreadWeight);
+        }
         this.areaCodes = List.copyOf(areaCodes);
+        this.coverageWeight = coverageWeight;
+        this.spreadWeight = spreadWeight;
     }
 
     public List<String> areaCodes() {
@@ -71,7 +90,7 @@ public class GroupScorer {
 
     /** Combines per-group values already computed, so a swap only recomputes the two groups involved. */
     double combine(double[] coverage, double[] strength) {
-        return mean(coverage) - SPREAD_WEIGHT * standardDeviation(strength);
+        return coverageWeight * mean(coverage) - spreadWeight * standardDeviation(strength);
     }
 
     /** Rounds to one decimal, as shown in the API. */

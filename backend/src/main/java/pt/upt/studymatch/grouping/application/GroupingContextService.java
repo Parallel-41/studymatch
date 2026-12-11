@@ -130,6 +130,15 @@ public class GroupingContextService {
         return context;
     }
 
+    /** Group sizes and score weights (#189); 409 once the context is published or closed. */
+    @Transactional
+    public GroupingContext changeSettings(Long contextId, int minSize, int maxSize, double coverage, double balance,
+                                          AuthenticatedUser actor) {
+        GroupingContext context = findById(contextId, actor);
+        context.changeSettings(minSize, maxSize, coverage, balance);
+        return context;
+    }
+
     @Transactional
     public GroupingContext markReady(Long contextId, AuthenticatedUser actor) {
         GroupingContext context = findById(contextId, actor);
