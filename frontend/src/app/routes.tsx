@@ -2,6 +2,7 @@ import { Outlet, type RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { LandingPage } from '../features/landing/LandingPage'
+import { FormationBoardPage } from '../features/grouping/FormationBoardPage'
 import { TeacherDashboardPage } from '../features/teacher/TeacherDashboardPage'
 import { AppLayout } from './AppLayout'
 import { PAGE_ROLES } from './navigation'
@@ -73,6 +74,14 @@ export const routes: RouteObject[] = [
           { index: true, element: <TeacherDashboardPage /> },
           { path: ':contextId', element: <ContextsPage /> },
         ],
+      },
+      {
+        path: 'contextos/:contextId/formacoes/:formationId',
+        element: (
+          <RequireAuth roles={PAGE_ROLES.contexts}>
+            <FormationBoardPage />
+          </RequireAuth>
+        ),
       },
       { path: '*', element: <NotFoundPage /> },
     ],
