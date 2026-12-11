@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -110,6 +111,11 @@ public class GroupFormation {
 
     public boolean isAccepted() {
         return acceptedAt != null;
+    }
+
+    /** The group of a student in this formation, empty if the student is not in it. */
+    public Optional<Integer> groupOf(long studentId) {
+        return Optional.ofNullable(groupOf.get(studentId));
     }
 
     /** Student ids per group, group 1 first, each group in ascending id order. */

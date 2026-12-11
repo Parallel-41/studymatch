@@ -39,6 +39,8 @@ class AccessRulesTest {
         "GET,    /api/students/3/history,               true",
         "GET,    /api/students/3/trajectory,            true",
         "GET,    /api/students/3/groups,                true",
+        "GET,    /api/grouping-contexts/4/peer-reviews/summary, true",
+        "POST,   /api/students/3/peer-reviews,          false",
         "GET,    /api/course-units,                     true",
         "GET,    /api/course-units/2/competencies,      true",
         "GET,    /api/competencies,                     true",
@@ -89,6 +91,8 @@ class AccessRulesTest {
         "GET,  /api/quizzes/2,                                        true",
         "POST, /api/students/7/quiz-attempts,                         true",
         "GET,  /api/students/7/quiz-scores,                           true",
+        "POST, /api/students/7/peer-reviews,                          true",
+        "GET,  /api/students/7/peer-reviews,                          true",
         // own data it may not change
         "PUT,  /api/students/7,                                       false",
         "POST, /api/students/7/attempts,                              false",
@@ -103,6 +107,9 @@ class AccessRulesTest {
         "POST, /api/students/8/quiz-attempts,                         false",
         "GET,  /api/students/8/quiz-scores,                           false",
         "GET,  /api/students/8/groups,                                false",
+        "POST, /api/students/8/peer-reviews,                          false",
+        "GET,  /api/students/8/peer-reviews,                          false",
+        "GET,  /api/grouping-contexts/4/peer-reviews/summary,         false",
         // lists, admin data and grouping
         "GET,  /api/students,                                         false",
         "POST, /api/students,                                         false",
