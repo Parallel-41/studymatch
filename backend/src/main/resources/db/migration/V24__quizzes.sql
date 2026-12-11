@@ -34,16 +34,6 @@ CREATE TABLE quiz_attempt (
     CONSTRAINT fk_quiz_attempt_quiz FOREIGN KEY (quiz_id) REFERENCES quiz(id)
 );
 
-CREATE TABLE quiz_attempt_answer (
-    attempt_id BIGINT NOT NULL,
-    question_id BIGINT NOT NULL,
-    option_id BIGINT NOT NULL,
-    PRIMARY KEY (attempt_id, question_id),
-    CONSTRAINT fk_quiz_answer_attempt FOREIGN KEY (attempt_id) REFERENCES quiz_attempt(id),
-    CONSTRAINT fk_quiz_answer_question FOREIGN KEY (question_id) REFERENCES quiz_question(id),
-    CONSTRAINT fk_quiz_answer_option FOREIGN KEY (option_id) REFERENCES quiz_option(id)
-);
-
 INSERT INTO quiz (id, area_code, title) VALUES
     (1, 'PROG', 'Programming fundamentals'),
     (2, 'DB', 'Database fundamentals'),
@@ -55,7 +45,10 @@ INSERT INTO quiz_question (id, quiz_id, prompt, position) VALUES
     (3, 2, 'Which SQL command reads rows?', 3),
     (4, 2, 'What is a primary key?', 4),
     (5, 3, 'What is the purpose of an assertion?', 5),
-    (6, 3, 'Why automate tests?', 6);
+    (6, 3, 'Why automate tests?', 6),
+    (7, 1, 'Which structure provides indexed access to its elements?', 3),
+    (8, 2, 'What does a foreign key reference?', 5),
+    (9, 3, 'What does a regression test detect?', 7);
 
 INSERT INTO quiz_option (id, question_id, text, is_correct, position) VALUES
     (1, 1, 'ArrayList', TRUE, 1), (2, 1, 'HashSet', FALSE, 2),
@@ -63,4 +56,7 @@ INSERT INTO quiz_option (id, question_id, text, is_correct, position) VALUES
     (5, 3, 'SELECT', TRUE, 1), (6, 3, 'DROP', FALSE, 2),
     (7, 4, 'A unique row identifier', TRUE, 1), (8, 4, 'A display name', FALSE, 2),
     (9, 5, 'It verifies an expected result', TRUE, 1), (10, 5, 'It creates a database', FALSE, 2),
-    (11, 6, 'Fast, repeatable feedback', TRUE, 1), (12, 6, 'Manual documentation only', FALSE, 2);
+    (11, 6, 'Fast, repeatable feedback', TRUE, 1), (12, 6, 'Manual documentation only', FALSE, 2),
+    (13, 7, 'An ArrayList', TRUE, 1), (14, 7, 'A database transaction', FALSE, 2),
+    (15, 8, 'The primary key of another table', TRUE, 1), (16, 8, 'A query result', FALSE, 2),
+    (17, 9, 'A regression introduced by a change', TRUE, 1), (18, 9, 'A missing feature request', FALSE, 2);
