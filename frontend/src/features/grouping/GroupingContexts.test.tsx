@@ -22,6 +22,7 @@ const context = {
   id: 4,
   name: 'Software project teams',
   description: 'Project groups.',
+  status: 'DRAFT' as const,
   createdAt: '2026-11-08T10:35:00Z',
   studentIds: [],
 }
