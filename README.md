@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (77 requests, 173 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (86 requests, 190 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -222,6 +222,8 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/moves` | Move a student `{ "studentId": n, "toGroup": g }`; 422 when a group would leave 4–5 students or a constraint would break |
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |
 | GET | `/api/students/{id}/groups` | The student's groups: per published or closed context, their group in the latest accepted formation: the group and own explanation, and the group mates by name only (no levels) |
+| POST / GET | `/api/students/{id}/peer-reviews` | Review a group mate of the accepted formation of a published context `{ "formationId": f, "revieweeId": s, "score": 1-5, "comment": "..." }` (`201`; `409` repeated or context not published, `422` not a group mate, oneself or score outside 1–5), and list the reviews the student made. Only the student themselves (#178) |
+| GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments (owner or admin, #178) |
 
 Errors use one format (`ApiError`): `400` invalid data, `401` not signed in or wrong e-mail/password, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints), `429` account locked for 5 minutes after 5 wrong passwords in a row. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 

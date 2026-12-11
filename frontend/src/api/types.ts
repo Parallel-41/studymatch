@@ -77,6 +77,19 @@ export type SelfAssessmentData = {
   levels: Record<string, number>
 }
 
+/** One line of GET /api/students/{id}/groups (#192): the group mates come by name only. */
+export type StudentGroup = {
+  contextId: number
+  contextName: string
+  contextStatus: 'PUBLISHED' | 'CLOSED'
+  formationId: number
+  acceptedAt: string
+  groupNumber: number
+  groupExplanation: string
+  explanation: string
+  members: { studentId: number; number: string; name: string }[]
+}
+
 export type GroupingContext = {
   id: number
   name: string
