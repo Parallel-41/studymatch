@@ -59,7 +59,7 @@ class GroupingContextRepositoryIntegrationTest {
     @Test
     void persistsContextWithParticipants() {
         List<Long> studentIds = seededStudentIds();
-        GroupingContext context = new GroupingContext("Software project teams", "Semester project", null, CLOCK);
+        GroupingContext context = new GroupingContext("Software project teams", "Semester project", null, 2L, CLOCK);
         context.replaceParticipants(studentIds);
 
         Long id = repository.saveAndFlush(context).getId();
@@ -74,7 +74,7 @@ class GroupingContextRepositoryIntegrationTest {
     @Test
     void databaseRejectsTheSameStudentTwiceInOneContext() {
         Long studentId = seededStudentIds().get(0);
-        GroupingContext context = new GroupingContext("Duplicate check", null, null, CLOCK);
+        GroupingContext context = new GroupingContext("Duplicate check", null, null, 2L, CLOCK);
         context.replaceParticipants(List.of(studentId));
         Long contextId = repository.saveAndFlush(context).getId();
 
@@ -85,7 +85,7 @@ class GroupingContextRepositoryIntegrationTest {
 
     @Test
     void databaseRejectsAnUnknownStudent() {
-        GroupingContext context = new GroupingContext("Unknown student", null, null, CLOCK);
+        GroupingContext context = new GroupingContext("Unknown student", null, null, 2L, CLOCK);
         context.replaceParticipants(List.of(999_999L));
 
         assertThrows(DataIntegrityViolationException.class, () -> repository.saveAndFlush(context));

@@ -10,6 +10,11 @@ public record GroupingContextRequest(
     String name,
 
     @Size(max = 500, message = "description must not exceed 500 characters")
-    String description
+    String description,
+
+    Long courseUnitId
 ) {
+    public GroupingContextRequest(String name, String description) {
+        this(name, description, null);
+    }
 }

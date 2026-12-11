@@ -10,9 +10,13 @@ import java.util.Optional;
 public interface GroupingContextRepository extends JpaRepository<GroupingContext, Long> {
 
     /** Newest first, with participants loaded in the same query (no N+1). */
-    @EntityGraph(attributePaths = "studentIds")
+    @EntityGraph(attributePaths = {"studentIds", "courseUnit"})
     List<GroupingContext> findAllByOrderByIdDesc();
 
-    @EntityGraph(attributePaths = "studentIds")
+    /** Contexts belonging to a single owner teacher, newest first. */
+    @EntityGraph(attributePaths = {"studentIds", "courseUnit"})
+    List<GroupingContext> findAllByOwnerAccountIdOrderByIdDesc(Long ownerAccountId);
+
+    @EntityGraph(attributePaths = {"studentIds", "courseUnit"})
     Optional<GroupingContext> findWithStudentIdsById(Long id);
 }

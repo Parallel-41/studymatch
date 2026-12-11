@@ -1,5 +1,6 @@
 package pt.upt.studymatch.grouping.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pt.upt.studymatch.auth.api.CurrentUser;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.grouping.application.GroupGenerationService;
 import pt.upt.studymatch.grouping.application.GroupGenerationView;
 
@@ -28,11 +32,12 @@ public class GroupGenerationController {
     @PostMapping
     public ResponseEntity<GroupGenerationView> generate(
         @PathVariable Long contextId,
-        @Valid @RequestBody(required = false) GenerationRequest request
+        @Valid @RequestBody(required = false) GenerationRequest request,
+        HttpServletRequest httpRequest
     ) {
-        GroupGenerationView generation = generationService.generate(
-            contextId, request == null ? null : request.seed()
-        );
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        Long seed = request == null ? null : request.seed();
+        GroupGenerationView generation = generationService.generate(contextId, seed, actor);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
             .buildAndExpand(generation.id())
@@ -41,12 +46,21 @@ public class GroupGenerationController {
     }
 
     @GetMapping
-    public List<GroupGenerationView.Summary> history(@PathVariable Long contextId) {
-        return generationService.history(contextId);
+    public List<GroupGenerationView.Summary> history(
+        @PathVariable Long contextId,
+        HttpServletRequest httpRequest
+    ) {
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        return generationService.history(contextId, actor);
     }
 
     @GetMapping("/{generationId}")
-    public GroupGenerationView find(@PathVariable Long contextId, @PathVariable Long generationId) {
-        return generationService.find(contextId, generationId);
+    public GroupGenerationView find(
+        @PathVariable Long contextId,
+        @PathVariable Long generationId,
+        HttpServletRequest httpRequest
+    ) {
+        AuthenticatedUser actor = CurrentUser.from(httpRequest).orElseThrow(AuthenticationRequiredException::new);
+        return generationService.find(contextId, generationId, actor);
     }
 }

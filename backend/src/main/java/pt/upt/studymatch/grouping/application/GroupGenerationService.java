@@ -14,6 +14,7 @@ import pt.upt.studymatch.grouping.domain.GroupMatcher;
 import pt.upt.studymatch.grouping.domain.GroupMember;
 import pt.upt.studymatch.grouping.domain.GroupScorer;
 import pt.upt.studymatch.grouping.domain.GroupingConstraint;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
 import pt.upt.studymatch.grouping.domain.MatchedGroup;
 import pt.upt.studymatch.grouping.domain.MatchingCandidate;
@@ -77,8 +78,9 @@ public class GroupGenerationService {
      * @param requestedSeed seed to reproduce a previous result, or {@code null} for a new random one
      */
     @Transactional
-    public GroupGenerationView generate(Long contextId, Long requestedSeed) {
-        GroupingContext context = contextService.findById(contextId);
+    public GroupGenerationView generate(Long contextId, Long requestedSeed, AuthenticatedUser actor) {
+        GroupingContext context = contextService.findById(contextId, actor);
+        context.ensureCanGenerate();
         List<Long> studentIds = context.getStudentIds();
 
         Map<Long, Student> students = studentRepository.findAllById(studentIds).stream()
@@ -110,14 +112,15 @@ public class GroupGenerationService {
     }
 
     /** History of a context, newest first. */
-    public List<GroupGenerationView.Summary> history(Long contextId) {
-        contextService.findById(contextId);
+    public List<GroupGenerationView.Summary> history(Long contextId, AuthenticatedUser actor) {
+        contextService.findById(contextId, actor);
         return generationRepository.findByContextIdOrderByGeneratedAtDescIdDesc(contextId).stream()
             .map(GroupGenerationView.Summary::from)
             .toList();
     }
 
-    public GroupGenerationView find(Long contextId, Long generationId) {
+    public GroupGenerationView find(Long contextId, Long generationId, AuthenticatedUser actor) {
+        contextService.findById(contextId, actor);
         return generationRepository.findByIdAndContextId(generationId, contextId)
             .map(GroupGenerationView::from)
             .orElseThrow(() -> new GroupGenerationNotFoundException(contextId, generationId));
