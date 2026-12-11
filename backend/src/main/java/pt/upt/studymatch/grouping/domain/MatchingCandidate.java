@@ -1,6 +1,7 @@
 package pt.upt.studymatch.grouping.domain;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
@@ -39,6 +40,18 @@ public record MatchingCandidate(long studentId, Map<String, Double> effectiveLev
         for (AreaLevel area : profile.areas()) {
             if (area.hasData()) {
                 levels.put(area.areaCode(), effectiveLevel(area.level(), area.confidence()));
+            }
+        }
+        return new MatchingCandidate(studentId, levels);
+    }
+
+    /** Rebuilds the candidate from the levels frozen in a generation (#192); areas without data stay out. */
+    public static MatchingCandidate fromSnapshot(long studentId, List<AreaSnapshot> areas) {
+        Map<String, Double> levels = new LinkedHashMap<>();
+        for (AreaSnapshot area : areas) {
+            if (area.getLevel() != null) {
+                double confidence = area.getConfidence() == null ? 0 : area.getConfidence();
+                levels.put(area.getCode(), area.getLevel() * (CONFIDENCE_FLOOR + (1 - CONFIDENCE_FLOOR) * confidence));
             }
         }
         return new MatchingCandidate(studentId, levels);

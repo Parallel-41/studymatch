@@ -89,7 +89,7 @@ cd backend
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-0.0.1-SNAPSHOT.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
+To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-1.1.0.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
 
 On start-up Flyway creates the schema and the demo data. The API runs on **http://localhost:8080**. Check it with:
 
@@ -126,7 +126,7 @@ curl -s -X POST http://localhost:8080/api/auth/login \
 # then send the token: -H "Authorization: Bearer <token>"
 ```
 
-Sign-in is in place but **not required yet**: `studymatch.security.enabled` is `false` in `application.yml` until #173 adds the access rules per role ([ADR-0005](docs/decisions/ADR-0005-authentication.md)). Set it to `true` to try the API with authentication on.
+Sign-in is **required**: every `/api` request except `GET /api/health` and `POST /api/auth/login` needs the token, and each role may do only what [ADR-0005](docs/decisions/ADR-0005-authentication.md) allows (`403` otherwise). Demo accounts (password `studymatch`): `admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt`, and every V10 student by e-mail (e.g. `v10.s01@upt.pt`). Set `studymatch.security.enabled` to `false` in `application.yml` only to try the API without signing in.
 
 ## Testing
 
@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (48 requests, 109 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (81 requests, 178 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -216,6 +216,13 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/grouping-contexts/{id}/generations` | Generate groups, optional `{ "seed": n }` ([ADR-0004](docs/decisions/ADR-0004-matching-strategy.md)) |
 | GET | `/api/grouping-contexts/{id}/generations` | Generation history, newest first |
 | GET | `/api/grouping-contexts/{id}/generations/{generationId}` | One stored generation with groups and explanations |
+| GET / PUT | `/api/grouping-contexts/{id}/settings` | Group sizes and score weights of the context (`minGroupSize`, `maxGroupSize`, `coverageWeight`, `balanceWeight`; defaults 4, 5, 1, 0.5); PUT only while `DRAFT`/`READY` (#189) |
+| POST / GET | `/api/grouping-contexts/{id}/formations` · `.../formations/{formationId}` | Copy a generation into an editable formation `{ "generationId": n }` / read it, with scores and explanations recomputed (#192) |
+| POST | `/api/grouping-contexts/{id}/formations/{formationId}/moves` | Move a student `{ "studentId": n, "toGroup": g }`; 422 when a group would leave 4–5 students or a constraint would break |
+| POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |
+| GET | `/api/students/{id}/groups` | The student's groups: per published or closed context, their group in the latest accepted formation: the group and own explanation, and the group mates by name only (no levels) |
+| POST / GET | `/api/students/{id}/peer-reviews` | Review a group mate of the accepted formation of a published context `{ "formationId": f, "revieweeId": s, "score": 1-5, "comment": "..." }` (`201`; `409` repeated or context not published, `422` not a group mate, oneself or score outside 1–5), and list the reviews the student made. Only the student themselves (#178) |
+| GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments (owner or admin, #178) |
 
 Errors use one format (`ApiError`): `400` invalid data, `401` not signed in or wrong e-mail/password, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints), `429` account locked for 5 minutes after 5 wrong passwords in a row. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 

@@ -1,0 +1,52 @@
+# Dependency updates (#210). Rules for these PRs: CONTRIBUTING.md, section 9.
+# Weekly, one grouped PR per ecosystem for minor and patch versions; a major version gets its own PR
+# and is merged only with a reason in the review.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 3
+    labels:
+      - "type: chore"
+    commit-message:
+      prefix: build(backend)
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 3
+    labels:
+      - "type: chore"
+    commit-message:
+      prefix: build(frontend)
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 2
+    labels:
+      - "type: chore"
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -117,3 +117,10 @@ Small, focused commits. Never commit secrets, `.env` files, build output or IDE 
 
 - This document is owned by the whole team. Any change goes through a PR that **every member comments on** and at least **3 of 5 approve**.
 - Sprint 1 agreement: each member confirms in the PR for issue #2 that they have read this document and agree with it (or proposes changes).
+
+## 9. Dependency updates (Dependabot)
+
+- `.github/dependabot.yml` checks Maven (`/backend`), npm (`/frontend`) and GitHub Actions every Monday. Minor and patch updates come in **one grouped PR per ecosystem**, labelled `type: chore`.
+- **Dependabot PRs follow the normal review (section 5).** A member assigns themselves as the author. They read the changelog of every updated package and check that CI is green. Then they request the reviewer from the rotation and merge with *Squash and merge* after approval. Nobody merges a Dependabot PR without a review, even when CI is green.
+- **Major versions only with a reason.** Dependabot opens a separate PR for each major version. It is merged only if the PR says why the update is needed (for example, a security advisory or a feature we use) and what had to change. Otherwise it is closed with a comment, and Dependabot ignores that major version until a newer one comes out.
+- Security advisories (`npm audit`, GitHub alerts) are handled first. A release that keeps a known advisory lists it in its notes, as v1.0.0 did.
