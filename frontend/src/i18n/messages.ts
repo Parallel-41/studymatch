@@ -183,6 +183,17 @@ export const messages = {
       whyMe: 'Porque estás neste grupo',
       members: 'Membros',
       you: 'Tu',
+      review: {
+        legend: 'Avaliar',
+        score: 'Nota (1 a 5)',
+        comment: 'Comentário (opcional)',
+        commentHint: 'Até 500 caracteres. O colega nunca vê a tua avaliação; o docente vê só a média.',
+        submit: 'Enviar avaliação',
+        sending: 'A enviar…',
+        done: 'Já avaliado',
+        error: 'Não foi possível enviar a avaliação.',
+        closed: 'As avaliações entre colegas só estão abertas enquanto o contexto está publicado.',
+      },
     },
   },
   teacher: {
