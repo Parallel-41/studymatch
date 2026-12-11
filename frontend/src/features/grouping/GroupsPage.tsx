@@ -66,14 +66,17 @@ function GroupsPage({ contextId }: GroupsPageProps) {
   const [generations, setGenerations] = useState<GroupGenerationHistoryItem[]>([])
   const [selectedGeneration, setSelectedGeneration] = useState<GroupGeneration | null>(null)
   const [selectedGenerationId, setSelectedGenerationId] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<unknown>(null)
+  const [loadedRequest, setLoadedRequest] = useState<{ contextId: number; retryKey: number } | null>(null)
+  const [loadError, setLoadError] = useState<{ contextId: number; retryKey: number; error: unknown } | null>(null)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [openingGenerationId, setOpeningGenerationId] = useState<number | null>(null)
   const [context, setContext] = useState<GroupingContext | null>(null)
+  const loading = loadedRequest?.contextId !== contextId || loadedRequest.retryKey !== retryKey
+  const hasCurrentLoadError = loadError?.contextId === contextId && loadError.retryKey === retryKey
+  const currentLoadError = hasCurrentLoadError ? loadError.error : null
 
   useEffect(() => {
     let active = true
@@ -90,11 +93,12 @@ function GroupsPage({ contextId }: GroupsPageProps) {
           setGenerations(items)
           setSelectedGeneration(latest)
           setSelectedGenerationId(latest?.id ?? null)
+          setLoadError(null)
         }
       } catch (error: unknown) {
-        if (active) setLoadError(error)
+        if (active) setLoadError({ contextId, retryKey, error })
       } finally {
-        if (active) setLoading(false)
+        if (active) setLoadedRequest({ contextId, retryKey })
       }
     }
 
@@ -160,8 +164,11 @@ function GroupsPage({ contextId }: GroupsPageProps) {
       </header>
 
       {loading ? <LoadingState message="Loading generations..." /> : null}
-      {!loading && loadError ? (
-        <ErrorState error={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
+      {!loading && hasCurrentLoadError ? (
+        <ErrorState error={currentLoadError} onRetry={() => {
+          setLoadError(null)
+          setRetryKey((key) => key + 1)
+        }} />
       ) : null}
       {generateError ? (
         <ErrorState error={generateError} onRetry={() => void handleGenerate()} />
@@ -172,7 +179,7 @@ function GroupsPage({ contextId }: GroupsPageProps) {
         }} />
       ) : null}
 
-      {!loading && !loadError ? (
+      {!loading && !hasCurrentLoadError ? (
         <div className="groups-workspace">
           <aside className="generation-history" aria-labelledby="generation-history-title">
             <div className="generation-history-heading">
