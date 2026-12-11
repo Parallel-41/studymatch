@@ -40,11 +40,12 @@ public class CompetencyCatalogueService {
                 .collect(Collectors.groupingBy(
                         c -> c.getArea().getId(),
                         Collectors.mapping(
-                                c -> new CompetencyResponse(c.getCode(), c.getName()),
+                                CompetencyResponse::from,
                                 Collectors.toList())));
 
         return areas.stream()
                 .map(area -> new CompetencyAreaResponse(
+                        area.getId(),
                         area.getCode(),
                         area.getName(),
                         competenciesByAreaId.getOrDefault(area.getId(), List.of())))

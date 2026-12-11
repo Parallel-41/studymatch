@@ -32,6 +32,15 @@ public class Competency {
     }
 
     public Competency(String code, String name, CompetencyArea area) {
+        assign(code, name, area);
+    }
+
+    /** Admin edit (#175). A code still used by course unit weights is protected by their foreign key. */
+    public void update(String code, String name, CompetencyArea area) {
+        assign(code, name, area);
+    }
+
+    private void assign(String code, String name, CompetencyArea area) {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException("Competency code cannot be blank");
         }

@@ -2,6 +2,58 @@
 
 All notable changes to StudyMatch are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Each sprint is one release. Numbers refer to issues and pull requests of [Parallel-41/studymatch](https://github.com/Parallel-41/studymatch).
 
+## [Unreleased] · v1.1: accounts, roles and the new web client
+
+Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sat 12 Dec, 23:59 goes into v1.1.0; this section is completed as the pull requests of milestone v1.1 are merged.
+
+### Added
+- **Accounts and sign-in** (ADR-0005, #172, PRs #197–#199):
+  - accounts for admins, teachers and students, with BCrypt passwords and demo accounts for every role (V13);
+  - `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout` with opaque session tokens of 8 h, of which the database keeps only the SHA-256;
+  - after 5 wrong passwords in a row the account is locked for 5 minutes (`429`);
+  - a sign-in filter that answers `401` without a valid token, behind the switch `studymatch.security.enabled`.
+- **Access rules per role, with security on** (#173, PRs #228, #233, #236):
+  - every `/api` request needs a token, except `GET /api/health` and `POST /api/auth/login`; a request that the role may not do answers `403`;
+  - admins may do everything; teachers read the students and their profiles and work on grouping contexts; students read their own data and answer their own self-assessment; both read the catalogue, and any other request is refused;
+  - the rules of the self-assessment quizzes are in place before the quizzes themselves (#177).
+- **New web client base** (#180, PRs #200, #201, #229, #231):
+  - design tokens with Tailwind, the Manrope font, Lucide icons and base components (button, card, badge, page header, form fields);
+  - React Router and React Query, a sidebar with a menu for small screens, and a landing page;
+  - every text of the interface in Portuguese (Portugal) in one file, `messages.ts`;
+  - sign-in page, session from `/api/auth/me`, protected pages and a sidebar per role.
+- **Programmes, course units, teachers and competency catalogue** (#175, PRs #203–#205):
+  - teachers linked to the course units they teach (V14), with the demo teachers of the demo accounts; create and edit programmes and course units, and list the teachers;
+  - read and replace the competency weights of a course unit; the profiles use the new weights on the next request;
+  - rename the competency areas, and create, edit and delete competencies; one that a course unit still weighs cannot be deleted (`409`).
+- **Enrolment rules** (#176, part 1, PR #224): the status of an enrolment follows its attempts, an improvement attempt needs a passed enrolment, and a withdrawn enrolment no longer counts for the profile (V15). The endpoints and the page are not in yet.
+- **Grouping contexts with an owner and a state** (#174, PR #222):
+  - teachers list and change only their own contexts (`403` otherwise); admins see all of them (V16);
+  - states `DRAFT`, `READY`, `PUBLISHED` and `CLOSED`: participants and constraints change only in `DRAFT`, and groups are generated only in `DRAFT` or `READY` (`409` otherwise);
+  - a context can belong to a course unit, and `GET /api/grouping-contexts/{id}/eligible-students` lists the students enrolled in it (or every student, without a course unit).
+- **Formations** (#192, PRs #240, #241):
+  - a formation is an editable copy of a generation: the teacher moves students between groups, and the score and the explanations are recomputed (V20);
+  - a move is refused (`422`) only if it leaves a group further outside the size range of the context than the worse of the two groups was before (with the default 4–5 range and 7 students, 4+3 → 3+4 is allowed), or if it breaks a teacher constraint;
+  - accepting a formation publishes its context, and `GET /api/students/{id}/groups` then gives each student their group, its explanation and the names of the group mates.
+- **Group sizes and score weights per context** (#189, PR #242): `GET` and `PUT /api/grouping-contexts/{id}/settings` (V21). Groups of 2 to 10 students, a coverage weight above 0 and up to 1, and a balance weight from 0 to 1; they change only in `DRAFT` or `READY` (`409` otherwise). The defaults keep the rules of v1.0: 4–5 students, weights 1 and 0.5. The form on the context page is not in yet.
+- **Student import from CSV** (#179, PRs #253, #256, #257): on the page "Importar", an admin checks a file and sees every error by line and column before saving anything; then all the students are created or none. Up to 1 MB and 1000 students, in UTF-8, with `,` or `;`; cells that a spreadsheet would run as a formula are refused.
+- **Student area** (#182, part 1, PR #237): dashboard, competency profile with a radar and the explanation of each competency, and self-assessment. The "my groups" page is not in yet.
+
+### Quality
+- Mutation testing with PIT on the matching domain (#209, PR #215).
+- Architecture rules with ArchUnit: layers and no cycles between features, with the two known violations frozen (#212, #213) (#208, PR #214).
+- Coverage of new code (≥ 80 % of the lines and branches new since `v1.0.0`) as a required check of `main` (#207, PR #218).
+- Parameterized tables for the group sizes (0–30 and 100 students) and for the sign-in lock, with their partitions and boundary values (#206, PRs #216, #223).
+- Dependabot: weekly, grouped dependency updates; the two high-severity `npm audit` advisories of v1.0.0 are closed (#210, PR #217).
+- Accessibility checks with axe (WCAG 2.1 A and AA) on the application shell and the base components; they found #225 (#211, PR #226).
+- Security assessment with authentication on: OWASP ZAP baseline scan with no high or medium alerts, and tests of requests without a token, per role, with another student's id, with changed or signed-out tokens, of the sign-in lock and of the CSV import (#185, PRs #235, #256).
+- The Postman collection, the JMeter plan and the API integration tests sign in first (#173, PR #233).
+
+### Fixed
+- The top bar on small screens is a landmark (banner), so screen readers can reach the product name (#225, found by the axe checks of #211).
+
+### Documentation
+- ADR-0005: authentication with opaque session tokens (#172) and the access rules per role (#173).
+
 ## [1.0.0] — 2026-12-06 · Sprint 3: automatic group formation
 
 ### Added

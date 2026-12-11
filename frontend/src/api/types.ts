@@ -57,6 +57,9 @@ export type ProfileArea = {
   confidence?: number
 }
 
+/** The six competency areas of the catalogue (ADR-0003). The API sends them as plain strings. */
+export type AreaCode = 'PROG' | 'DB' | 'WEB' | 'QUAL' | 'MATH' | 'SOFT'
+
 export type ProfileCompetency = {
   code: string
   name: string
@@ -74,10 +77,36 @@ export type SelfAssessmentData = {
   levels: Record<string, number>
 }
 
+/** One line of GET /api/students/{id}/groups (#192): the group mates come by name only. */
+export type StudentGroup = {
+  contextId: number
+  contextName: string
+  contextStatus: 'PUBLISHED' | 'CLOSED'
+  formationId: number
+  acceptedAt: string
+  groupNumber: number
+  groupExplanation: string
+  explanation: string
+  members: { studentId: number; number: string; name: string }[]
+}
+
+/** A review the student made of a group mate (#178). */
+export type PeerReview = {
+  id: number
+  formationId: number
+  revieweeId: number
+  score: number
+  comment: string | null
+  createdAt: string
+}
+
+export type PeerReviewDraft = Pick<PeerReview, 'formationId' | 'revieweeId' | 'score'> & { comment: string }
+
 export type GroupingContext = {
   id: number
   name: string
   description: string
+  status: 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
   createdAt: string
   studentIds: number[]
 }
@@ -128,4 +157,16 @@ export type GroupGenerationHistoryItem = {
   score: number
   groupCount: number
   warning?: string
+}
+
+export type GroupFormationGroup = Omit<GeneratedGroup, 'id'> & { id: number | null }
+
+export type GroupFormation = {
+  id: number
+  contextId: number
+  generationId: number
+  createdAt: string
+  acceptedAt: string | null
+  score: number
+  groups: GroupFormationGroup[]
 }

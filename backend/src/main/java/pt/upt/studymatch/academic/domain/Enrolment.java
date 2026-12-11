@@ -214,7 +214,7 @@ public class Enrolment {
         return attempts.stream()
             .filter(a -> Objects.equals(a.getId(), attemptId))
             .findFirst()
-            .orElseThrow(() -> new AttemptNotFoundException(attemptId));
+.orElseThrow(() -> new AttemptNotFoundException(attemptId));
     }
 
     private void ensureActive() {

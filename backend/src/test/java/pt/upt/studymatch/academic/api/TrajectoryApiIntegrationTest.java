@@ -47,7 +47,7 @@ class TrajectoryApiIntegrationTest {
     }
 
     @BeforeEach
-    void signInAsAdmin() {
+    void signIn() {
         AdminSession.signIn(restTemplate);
     }
 

@@ -10,7 +10,11 @@ import type {
   StudentAttemptDraft,
   GroupGeneration,
   GroupGenerationHistoryItem,
+  GroupFormation,
   SelfAssessmentData,
+  StudentGroup,
+  PeerReview,
+  PeerReviewDraft,
 } from './types'
 import {
   fromBackendExplanation,
@@ -21,6 +25,7 @@ import {
   type BackendHistory,
   type BackendProfile,
 } from './mappers'
+import { apiFetch, type Session, type SessionUser } from './session'
 
 /** Body of POST and PUT /api/students (StudentRequest in the backend). */
 export type StudentDraft = {
@@ -40,6 +45,11 @@ export type GroupingConstraint = {
 }
 
 export type GroupingConstraintDraft = Omit<GroupingConstraint, 'id'>
+
+/** One problem of an import file (#179); `field` is null when it is the whole line or file. */
+export type ImportError = { line: number; field: string | null; code: string; message: string }
+
+export type ImportReport = { rows: number; valid: number; errors: ImportError[] }
 
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
@@ -142,7 +152,7 @@ const buildStudentUrl = (query?: string) => {
 
 async function getJson<T>(path: string, fallback: T): Promise<T> {
   try {
-    const response = await fetch(path)
+    const response = await apiFetch(path)
     const payload = (await response.json().catch(() => null)) as
       | { code?: string; message?: string; details?: unknown }
       | null
@@ -168,7 +178,7 @@ async function getJson<T>(path: string, fallback: T): Promise<T> {
 
 async function getRequiredJson<T>(path: string): Promise<T> {
   try {
-    const response = await fetch(path)
+    const response = await apiFetch(path)
     const payload = (await response.json().catch(() => null)) as
       | (T & { code?: string; message?: string; details?: unknown })
       | null
@@ -188,9 +198,17 @@ async function getRequiredJson<T>(path: string): Promise<T> {
   }
 }
 
-async function sendJson<T>(method: string, path: string, body: unknown, errorMessage: string): Promise<T> {
+type Request = (input: string, init?: RequestInit) => Promise<Response>
+
+async function sendJson<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  errorMessage: string,
+  request: Request = apiFetch,
+): Promise<T> {
   try {
-    const response = await fetch(path, {
+    const response = await request(path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -210,9 +228,31 @@ async function sendJson<T>(method: string, path: string, body: unknown, errorMes
   }
 }
 
+/** Sends a file as a form. A 400 with a list of errors keeps it in `details`. */
+async function sendFile<T>(path: string, file: File, errorMessage: string): Promise<T> {
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await apiFetch(path, { method: 'POST', body: form })
+    const payload = (await response.json().catch(() => null)) as
+      | (T & Partial<ImportReport> & { message?: string })
+      | null
+
+    if (!response.ok) {
+      const details = payload?.errors && { rows: payload.rows, valid: payload.valid, errors: payload.errors }
+      throw new ApiError(payload?.message ?? errorMessage, response.status, undefined, details)
+    }
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 async function sendDelete(path: string, errorMessage: string): Promise<void> {
   try {
-    const response = await fetch(path, { method: 'DELETE' })
+    const response = await apiFetch(path, { method: 'DELETE' })
     if (!response.ok) throw new ApiError(errorMessage, response.status)
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -222,6 +262,19 @@ async function sendDelete(path: string, errorMessage: string): Promise<void> {
 
 export const api = {
   health: () => getJson<HealthResponse>('/api/health', mockHealth),
+  // Sign-in (ADR-0005). The API answers 401 for a wrong e-mail or password and 429 while the account is locked.
+  // Plain fetch: a token still stored from an earlier session is not sent, and a failed sign-in does not end it.
+  login: (email: string, password: string) =>
+    sendJson<Session>('POST', '/api/auth/login', { email, password }, 'Unable to sign in.', (input, init) =>
+      fetch(input, init)),
+  me: () => getRequiredJson<SessionUser>('/api/auth/me'),
+  logout: async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' })
+    } catch {
+      // Signing out always ends the session in the browser, even when the API cannot be reached.
+    }
+  },
   students: async (query = '') => {
     const path = buildStudentUrl(query)
     const fallback = mockStudents.filter((student) => matchQuery(student, query))
@@ -232,7 +285,7 @@ export const api = {
     const payload = draftToStudent(Date.now(), draft)
 
     try {
-      const response = await fetch('/api/students', {
+      const response = await apiFetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draft),
@@ -259,7 +312,7 @@ export const api = {
     const payload = draftToStudent(id, draft)
 
     try {
-      const response = await fetch(`/api/students/${id}`, {
+      const response = await apiFetch(`/api/students/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draft),
@@ -285,6 +338,10 @@ export const api = {
       return payload
     }
   },
+  previewStudentImport: (file: File) =>
+    sendFile<ImportReport>('/api/imports/students/preview', file, 'Unable to check the file.'),
+  importStudents: (file: File) =>
+    sendFile<{ created: number }>('/api/imports/students', file, 'Unable to import the file.'),
   courseUnits: () => getJson<CourseUnit[]>('/api/course-units', mockCourseUnits),
   studentAttempts: async (studentId: number) => {
     const history = await getJson<BackendHistory | null>(`/api/students/${studentId}/history`, null)
@@ -325,7 +382,7 @@ export const api = {
     }
 
     try {
-      const response = await fetch(`/api/students/${studentId}/attempts`, {
+      const response = await apiFetch(`/api/students/${studentId}/attempts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toBackendAttempt(attempt)),
@@ -349,6 +406,10 @@ export const api = {
       return payload
     }
   },
+  studentGroups: (studentId: number) => getRequiredJson<StudentGroup[]>(`/api/students/${studentId}/groups`),
+  peerReviews: (studentId: number) => getRequiredJson<PeerReview[]>(`/api/students/${studentId}/peer-reviews`),
+  reviewPeer: (studentId: number, draft: PeerReviewDraft) =>
+    sendJson<PeerReview>('POST', `/api/students/${studentId}/peer-reviews`, draft, 'Não foi possível enviar a avaliação.'),
   getSelfAssessment: (studentId: number) =>
     getRequiredJson<SelfAssessmentData>(`/api/students/${studentId}/self-assessment`),
   saveSelfAssessment: (studentId: number, data: SelfAssessmentData) =>
@@ -369,9 +430,39 @@ export const api = {
     getRequiredJson<GroupGenerationHistoryItem[]>(`/api/grouping-contexts/${contextId}/generations`),
   groupGeneration: (contextId: number, generationId: number) =>
     getRequiredJson<GroupGeneration>(`/api/grouping-contexts/${contextId}/generations/${generationId}`),
+  createFormation: (contextId: number, generationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations`,
+      { generationId },
+      'Unable to create a formation.',
+    ),
+  groupFormation: (contextId: number, formationId: number) =>
+    getRequiredJson<GroupFormation>(`/api/grouping-contexts/${contextId}/formations/${formationId}`),
+  moveFormationStudent: (contextId: number, formationId: number, studentId: number, toGroup: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/moves`,
+      { studentId, toGroup },
+      'Unable to move the student.',
+    ),
+  markGroupingContextReady: (contextId: number) =>
+    sendJson<GroupingContext>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/ready`,
+      {},
+      'Unable to mark the context as ready.',
+    ),
+  acceptFormation: (contextId: number, formationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/accept`,
+      {},
+      'Unable to accept the formation.',
+    ),
   generateGroups: async (contextId: number) => {
     try {
-      const response = await fetch(`/api/grouping-contexts/${contextId}/generations`, {
+      const response = await apiFetch(`/api/grouping-contexts/${contextId}/generations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),

@@ -24,8 +24,14 @@ body {
   background: linear-gradient(180deg, #eef5ff 0%, #f6f8fb 100%);
 }
 
-button, table {
-  font: inherit;
+/*
+ * In the "legacy" layer, which theme.css orders before Tailwind's utilities: the v1.0 buttons and tables still
+ * inherit the font, and the font-size and font-weight classes of the v1.1 components win over it (#200).
+ */
+@layer legacy {
+  button, table {
+    font: inherit;
+  }
 }
 
 .page-shell {

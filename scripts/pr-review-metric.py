@@ -25,6 +25,8 @@ SPRINTS = [
     ("Sprint 1", datetime(2026, 10, 16, tzinfo=timezone.utc)),
     ("Sprint 2", datetime(2026, 11, 20, tzinfo=timezone.utc)),
     ("Sprint 3", datetime(2026, 12, 7, tzinfo=timezone.utc)),
+    # v1.1 milestone (#187): last merge Sat 12 Dec, 23:59 Lisbon time
+    ("v1.1", datetime(2026, 12, 13, tzinfo=timezone.utc)),
 ]
 
 

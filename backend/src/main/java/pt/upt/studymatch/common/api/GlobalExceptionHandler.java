@@ -1,4 +1,3 @@
-
 package pt.upt.studymatch.common.api;
 
 import pt.upt.studymatch.academic.application.AttemptNotFoundException;
@@ -17,11 +16,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import pt.upt.studymatch.academic.application.AttemptNotFoundException;
-import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
+import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
+import pt.upt.studymatch.grouping.application.DuplicatePeerReviewException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.InvalidMoveException;
+import pt.upt.studymatch.grouping.domain.InvalidContextStateException;
+import pt.upt.studymatch.grouping.domain.InvalidPeerReviewException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
@@ -64,7 +66,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         HttpMessageNotReadableException.class,
         ConstraintViolationException.class,
-        MethodArgumentTypeMismatchException.class
+        MethodArgumentTypeMismatchException.class,
+        MultipartException.class
     })
     public ResponseEntity<ApiError> handleMalformedRequest(
         Exception exception,
@@ -73,6 +76,19 @@ public class GlobalExceptionHandler {
         return response(
             HttpStatus.BAD_REQUEST,
             "Invalid request data.",
+            request
+        );
+    }
+
+    /** A file larger than {@code spring.servlet.multipart.max-file-size} (#179). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleFileTooLarge(
+        MaxUploadSizeExceededException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.BAD_REQUEST,
+            "The file must not be larger than 1 MB.",
             request
         );
     }
@@ -90,16 +106,6 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-    StudentNotFoundException.class,
-        EnrolmentNotFoundException.class,
-        AttemptNotFoundException.class,
-    EnrolmentNotFoundException.class,
-    AttemptNotFoundException.class,
-    CompetencyNotFoundException.class,
-    GroupingContextNotFoundException.class,
-    GroupingConstraintNotFoundException.class,
-    GroupGenerationNotFoundException.class
-})
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
         WebRequest request
@@ -112,13 +118,44 @@ public class GlobalExceptionHandler {
     }
 
     /** Valid request, but groups cannot be formed (ADR-0004, D2/D3); nothing is saved. */
-    @ExceptionHandler({NotEnoughStudentsException.class, UnsatisfiableConstraintsException.class})
+    @ExceptionHandler({
+        NotEnoughStudentsException.class,
+        UnsatisfiableConstraintsException.class,
+        InvalidMoveException.class,
+        InvalidPeerReviewException.class
+    })
     public ResponseEntity<ApiError> handleUnprocessable(
         RuntimeException exception,
         WebRequest request
     ) {
         return response(
             HttpStatus.UNPROCESSABLE_ENTITY,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Wrong e-mail or password, or a missing, unknown or expired session token (ADR-0005). */
+    @ExceptionHandler({InvalidCredentialsException.class, AuthenticationRequiredException.class})
+    public ResponseEntity<ApiError> handleUnauthenticated(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.UNAUTHORIZED,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    /** Too many wrong passwords in a row: the account is locked for a few minutes (ADR-0005). */
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ApiError> handleAccountLocked(
+        AccountLockedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.TOO_MANY_REQUESTS,
             exception.getMessage(),
             request
         );
@@ -144,6 +181,30 @@ public class GlobalExceptionHandler {
         return response(
             HttpStatus.CONFLICT,
             "The request conflicts with existing data.",
+            request
+        );
+    }
+
+    @ExceptionHandler(ContextAccessDeniedException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+        ContextAccessDeniedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    @ExceptionHandler({InvalidContextStateException.class, DuplicatePeerReviewException.class})
+    public ResponseEntity<ApiError> handleInvalidContextState(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.CONFLICT,
+            exception.getMessage(),
             request
         );
     }

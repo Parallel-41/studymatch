@@ -2,6 +2,7 @@ package pt.upt.studymatch.profile.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pt.upt.studymatch.auth.api.AdminSession;
 
 /** #49: the profile is computed on every request, so a new grade changes it on the next call. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -27,6 +29,11 @@ class ProfileApiIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @BeforeEach
+    void signInAsAdmin() {
+        AdminSession.signIn(restTemplate);
+    }
 
     @Autowired
     private JdbcTemplate jdbc;
