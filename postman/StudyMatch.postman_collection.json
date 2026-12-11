@@ -2060,6 +2060,301 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Peer review inside groups (v1.1, #178)",
+      "item": [
+        {
+          "name": "Read the moved student's e-mail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{moverId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('moverEmail', pm.response.json().email);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as that student",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{moverEmail}}\", \"password\": \"studymatch\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('moverToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Their group in the published context",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/groups",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const line = pm.response.json().find(x => x.contextId === Number(pm.collectionVariables.get('contextId')));",
+                  "const mates = line.members.map(m => m.studentId).filter(id => id !== Number(pm.collectionVariables.get('moverId')));",
+                  "pm.test('at least two group mates', () => pm.expect(mates.length).to.be.at.least(2));",
+                  "pm.collectionVariables.set('mateId', mates[0]);",
+                  "pm.collectionVariables.set('otherMateId', mates[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review a group mate → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/peer-reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"formationId\": {{formationId}}, \"revieweeId\": {{mateId}}, \"score\": 4, \"comment\": \"Did their part.\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('stored as sent', () => pm.expect(r).to.include({ revieweeId: Number(pm.collectionVariables.get('mateId')), score: 4, comment: 'Did their part.' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The same group mate again → 409",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/peer-reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"formationId\": {{formationId}}, \"revieweeId\": {{mateId}}, \"score\": 2, \"comment\": \"Did their part.\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Score 6 → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/peer-reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"formationId\": {{formationId}}, \"revieweeId\": {{otherMateId}}, \"score\": 6, \"comment\": \"Did their part.\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review oneself → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/peer-reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"formationId\": {{formationId}}, \"revieweeId\": {{moverId}}, \"score\": 3, \"comment\": \"Did their part.\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The reviews the student made",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/peer-reviews",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moverToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('one review, of the group mate', () => {",
+                  "    pm.expect(pm.response.json().map(r => r.revieweeId)).to.eql([Number(pm.collectionVariables.get('mateId'))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Summary for the teacher: average, no reviewer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/peer-reviews/summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const line = pm.response.json().find(x => x.studentId === Number(pm.collectionVariables.get('mateId')));",
+                  "pm.test('average 4 from one review', () => pm.expect(line).to.include({ averageScore: 4, reviews: 1 }));",
+                  "pm.test('no reviewer and no comment', () => pm.expect(Object.keys(line).sort()).to.eql(['averageScore', 'name', 'number', 'reviews', 'studentId']));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2116,6 +2411,10 @@
     { "key": "formationGenerationId", "value": "" },
     { "key": "formationId", "value": "" },
     { "key": "moverId", "value": "" },
-    { "key": "toGroup", "value": "" }
+    { "key": "toGroup", "value": "" },
+    { "key": "moverEmail", "value": "" },
+    { "key": "moverToken", "value": "" },
+    { "key": "mateId", "value": "" },
+    { "key": "otherMateId", "value": "" }
   ]
 }

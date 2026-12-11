@@ -11,6 +11,9 @@ public interface GroupFormationRepository extends JpaRepository<GroupFormation, 
 
     Optional<GroupFormation> findByIdAndContextId(Long id, Long contextId);
 
+    /** The formation the context publishes: the one accepted last (#178). */
+    Optional<GroupFormation> findFirstByContextIdAndAcceptedAtIsNotNullOrderByAcceptedAtDescIdDesc(Long contextId);
+
     /** Accepted formations with this student, newest acceptance first (#192). */
     @Query("""
         select f from GroupFormation f join f.groupOf g
