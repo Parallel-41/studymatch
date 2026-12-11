@@ -180,6 +180,13 @@ class StudentImportValidatorTest {
         assertOnlyError(field, Code.FORMULA, with(field, "=1+1"));
     }
 
+    /** A quoted cell can hold them, but they must not be saved in a student. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Ana\nMaria", "Ana\r\nMaria", "Ana\rMaria", "Ana\tMaria", "Ana\u0000Maria"})
+    void controlCharactersInsideACellAreRefused(String name) {
+        assertOnlyError("name", Code.INVALID, with("name", name));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"Ana-Maria", "Ana = Reis", "A+B", "D'Orey"})
     void theSameSignsAreFineInsideACell(String name) {

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Checks every row of an import file and collects all the errors; saves nothing (#179). */
 @Component
@@ -25,6 +26,9 @@ public class StudentImportValidator {
 
     /** A spreadsheet runs a cell that starts with one of these (CSV injection). */
     private static final String FORMULA_STARTS = "=+-@\t\r";
+
+    /** A line break or a tab inside quotes would otherwise reach the saved value. */
+    private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
 
     private static final DegreeProgram ANY_PROGRAMME = new DegreeProgram("-", "-");
 
@@ -86,6 +90,8 @@ public class StudentImportValidator {
                 add(line, field, Code.REQUIRED, field + " is required.");
             } else if (isFormula(cell) || isFormula(value)) {
                 add(line, field, Code.FORMULA, field + " must not start with =, +, -, @, a tab or a carriage return.");
+            } else if (CONTROL.matcher(value).find()) {
+                add(line, field, Code.INVALID, field + " must not have line breaks, tabs or other control characters.");
             } else {
                 value(line, field, value);
             }
