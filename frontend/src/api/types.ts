@@ -145,3 +145,15 @@ export type GroupGenerationHistoryItem = {
   groupCount: number
   warning?: string
 }
+
+export type GroupFormationGroup = Omit<GeneratedGroup, 'id'> & { id: number | null }
+
+export type GroupFormation = {
+  id: number
+  contextId: number
+  generationId: number
+  createdAt: string
+  acceptedAt: string | null
+  score: number
+  groups: GroupFormationGroup[]
+}

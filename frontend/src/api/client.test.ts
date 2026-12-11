@@ -156,3 +156,85 @@ describe('api client — grouping contexts', () => {
     await expect(api.groupingStudents()).rejects.toThrow('Failed to fetch')
   })
 })
+
+describe('api client — formations', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const formation = {
+    id: 32,
+    contextId: 7,
+    generationId: 19,
+    createdAt: '2026-12-11T10:00:00Z',
+    acceptedAt: null,
+    score: 84.2,
+    groups: [],
+  }
+
+  it('creates a formation from a generation', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(201, formation))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.createFormation(7, 19)).resolves.toEqual(formation)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/grouping-contexts/7/formations')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ generationId: 19 })
+  })
+
+  it('loads the selected formation', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, formation))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.groupFormation(7, 32)).resolves.toEqual(formation)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/grouping-contexts/7/formations/32')
+  })
+
+  it('returns the updated formation after a successful move', async () => {
+    const updated = { ...formation, score: 87.6 }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, updated))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.moveFormationStudent(7, 32, 12, 2)).resolves.toEqual(updated)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/grouping-contexts/7/formations/32/moves')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ studentId: 12, toGroup: 2 })
+  })
+
+  it('preserves the API message and status when a move is rejected', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(422, { message: 'A restrição impede esta mudança.' })))
+
+    await expect(api.moveFormationStudent(7, 32, 12, 2))
+      .rejects.toMatchObject({ message: 'A restrição impede esta mudança.', status: 422 })
+  })
+
+  it('preserves the API message and status when accepting a non-ready context', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(409, { message: 'Context must be READY.' })))
+
+    await expect(api.acceptFormation(7, 32))
+      .rejects.toMatchObject({ message: 'Context must be READY.', status: 409 })
+  })
+
+  it('returns the accepted formation', async () => {
+    const accepted = { ...formation, acceptedAt: '2026-12-11T10:05:00Z' }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, accepted))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.acceptFormation(7, 32)).resolves.toEqual(accepted)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/grouping-contexts/7/formations/32/accept')
+  })
+
+  it('marks a context ready', async () => {
+    const context = {
+      id: 7,
+      name: 'Project groups',
+      description: '',
+      status: 'READY',
+      createdAt: '2026-12-11T10:00:00Z',
+      studentIds: [],
+    }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, context))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.markGroupingContextReady(7)).resolves.toEqual(context)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/grouping-contexts/7/ready')
+  })
+})
