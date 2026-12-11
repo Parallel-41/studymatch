@@ -1,4 +1,5 @@
 import './AsyncState.css'
+import { messages } from '../i18n/messages'
 
 type MessageStateProps = {
   message: string
@@ -29,7 +30,7 @@ export function ErrorState({ error, onRetry, className }: ErrorStateProps) {
   return (
     <div className={`error-box async-state async-state-error ${className ?? ''}`} role="alert">
       <p>{message}</p>
-      <button type="button" onClick={onRetry}>Try again</button>
+      <button type="button" onClick={onRetry}>{messages.auth.retry}</button>
     </div>
   )
 }

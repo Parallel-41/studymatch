@@ -21,7 +21,7 @@ describe('shared async states', () => {
     render(<ErrorState error={new ApiError('Service unavailable (503)', 503)} onRetry={onRetry} />)
 
     expect(screen.getByRole('alert')).toHaveTextContent('Service unavailable (503)')
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
     expect(onRetry).toHaveBeenCalledOnce()
   })

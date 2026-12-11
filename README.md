@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (81 requests, 178 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (86 requests, 190 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -196,6 +196,7 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | PUT | `/api/students/{id}` | Update a student |
 | GET | `/api/students/{id}/history` | Academic history grouped by academic year and semester |
 | POST | `/api/students/{id}/attempts` | Register an assessment attempt |
+| POST | `/api/imports/students/preview` · `/api/imports/students` | Check / import students from a CSV file (form field `file`, columns `number,name,email,registrationYear,degreeProgramCode`, up to 1 MB and 1000 students); admin only; all or none (#179) |
 | GET | `/api/course-units` | Course units, with their programme and teachers |
 | POST / PUT | `/api/course-units` · `/api/course-units/{id}` | Create / edit a course unit (code, year, semester, ECTS, `programmeId`, `teacherIds`) |
 | GET / PUT | `/api/course-units/{id}/competencies` | Competency weights of a course unit; PUT replaces them all (each weight in ]0, 1], each competency once) |
@@ -222,7 +223,7 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |
 | GET | `/api/students/{id}/groups` | The student's groups: per published or closed context, their group in the latest accepted formation: the group and own explanation, and the group mates by name only (no levels) |
 | POST / GET | `/api/students/{id}/peer-reviews` | Review a group mate of the accepted formation of a published context `{ "formationId": f, "revieweeId": s, "score": 1-5, "comment": "..." }` (`201`; `409` repeated or context not published, `422` not a group mate, oneself or score outside 1–5), and list the reviews the student made. Only the student themselves (#178) |
-| GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments (owner or admin, #178) |
+| GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments; the average is `null` below two reviews (owner or admin, #178) |
 
 Errors use one format (`ApiError`): `400` invalid data, `401` not signed in or wrong e-mail/password, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints), `429` account locked for 5 minutes after 5 wrong passwords in a row. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 

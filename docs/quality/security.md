@@ -16,7 +16,7 @@ This document records the security verification of StudyMatch across two milesto
 | **Account enumeration** | N/A | Constant-time BCrypt check (`UNKNOWN_ACCOUNT_HASH`) on single attempts; `429` lockout applies only to existing accounts | **Documented trade-off (ADR-0005)** — verified |
 | **Security response headers** | Missing `X-Content-Type-Options` and `Cache-Control: no-store` | `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` emitted by `AuthFilter` | **Improved** — ZAP `10021` resolved (`WARN-NEW` reduced 3 to 2) |
 | **OWASP ZAP passive scan** | Unauthenticated (`PASS: 65`, `WARN-NEW: 3`, `FAIL-NEW: 0`) | Authenticated `Bearer` session (`PASS: 66`, `WARN-NEW: 2`, `FAIL-NEW: 0`) | **Improved** — 0 high/medium findings |
-| **CSV import abuse (`v1.1-B8`)** | N/A | Pending merge of `v1.1-B8` into `main` | **Pending** — will be executed once `v1.1-B8` lands |
+| **CSV import abuse (`v1.1-B8`, #179)** | N/A | Admin only; up to 1 MB and 1000 students; cells that a spreadsheet would run are refused; all the students are saved or none | **Verified** — see tests 7a–7f |
 
 ---
 
@@ -54,7 +54,14 @@ Executed on **2026-12-10** against `http://localhost:8080` with `studymatch.secu
 | **4** | **IDOR across students** | Student #1 token calling `GET /api/students/1/profile` vs `GET /api/students/2/profile` | `200 OK` on own profile; `403 Forbidden` on student #2 | `200 OK` for `/students/1/profile`, `403 Forbidden` for `/students/2/profile` | **Pass** |
 | **5** | **Login brute-force lock (ADR-0005)** | 6 consecutive failed `POST /api/auth/login` attempts on `teacher2@upt.pt` | Attempts 1-4 return `401`; attempt 5 locks account for 5 min and returns `429` | Attempts 1-4 returned `401`; attempts 5-6 returned `429 Too Many Requests` | **Pass** |
 | **6** | **Account enumeration via lock (ADR-0005)** | 6 consecutive failed logins on non-existent `nobody-exists@upt.pt` vs existing `teacher2@upt.pt` | `429` triggers only for existing emails (ADR-0005 trade-off) | All 6 attempts for `nobody-exists@upt.pt` returned `401 Unauthorized` while `teacher2@upt.pt` locked at #5 with `429` | **Confirmed (ADR-0005)** |
-| **7** | **CSV import abuse (`v1.1-B8`)** | Role check, malformed/oversized CSV, formula injection | Rejected with `403` for non-admin and `400` on invalid/oversized payload | Pending merge of `v1.1-B8` into `main` | **Pending** |
+| **7a** | **CSV import: role check** | `POST /api/imports/students` with a `TEACHER` and with a `STUDENT` token | HTTP `403 Forbidden` | `403` both times ("Your account cannot do this.") | **Pass** |
+| **7b** | **CSV import: malformed file** | Empty file; binary file; no header; a quote that never closes; a form without boundary | HTTP `400 Bad Request` | `400` every time, with the line and the reason for the files. The form without boundary gave `500` at first: fixed in #179 | **Pass** |
+| **7c** | **CSV import: oversized file** | 1 MB + 1 byte, 2 MB, 5 MB and 12 MB; 1001 students | HTTP `400 Bad Request` | `400` every time. Above 2 MB the server closed the connection without an answer at first: fixed in #179 | **Pass** |
+| **7d** | **CSV import: formula injection** | A name that starts with `=`, `+`, `-`, `@`, tab or carriage return | HTTP `400 Bad Request`, not saved | `400` with the line and the column; nothing saved | **Pass** |
+| **7e** | **CSV import: SQLi and XSS** | Names `Robert'); DROP TABLE student;--` and `<script>alert(1)</script>` | Stored as text | `201`; both names stored and read back as written | **Pass** |
+| **7f** | **CSV import: partial failure** | A file whose second student is refused by the database | No student is saved | `409`; the first student is not saved either | **Pass** |
+
+Tests 7a–7f ran on **2026-12-11** against the branch of #179. `StudentImportApiIntegrationTest` repeats 7a–7d and 7f on every build, and `StudentImportValidatorTest` the tab and the carriage return of 7d.
 
 ---
 

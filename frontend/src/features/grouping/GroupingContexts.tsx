@@ -8,14 +8,14 @@ import GroupingStudentPicker from './GroupingStudentPicker'
 import GroupsPage from './GroupsPage'
 import './grouping.css'
 
-function GroupingContexts() {
+function GroupingContexts({ initialContextId }: { initialContextId?: number } = {}) {
   const [contexts, setContexts] = useState<GroupingContext[]>([])
   const [contextsLoaded, setContextsLoaded] = useState(false)
   const [contextError, setContextError] = useState<string | null>(null)
   const [students, setStudents] = useState<GroupingEligibleStudent[]>([])
   const [studentsLoaded, setStudentsLoaded] = useState(false)
   const [studentsError, setStudentsError] = useState<string | null>(null)
-  const [selectedContextId, setSelectedContextId] = useState<number | null>(null)
+  const [selectedContextId, setSelectedContextId] = useState<number | null>(initialContextId ?? null)
   const [selectedContext, setSelectedContext] = useState<GroupingContext | null>(null)
   const [loadedContextId, setLoadedContextId] = useState<number | null>(null)
   const [detailError, setDetailError] = useState<{ contextId: number; message: string } | null>(null)
@@ -33,7 +33,7 @@ function GroupingContexts() {
       .then((items) => {
         if (active) {
           setContexts(items)
-          setSelectedContextId((current) => current ?? items[0]?.id ?? null)
+          setSelectedContextId((current) => items.find((item) => item.id === current)?.id ?? items[0]?.id ?? null)
           setContextError(null)
         }
       })
@@ -97,6 +97,10 @@ function GroupingContexts() {
       active = false
     }
   }, [selectedContextId, loadedContextId, detailRetryKey])
+
+  useEffect(() => {
+    if (initialContextId !== undefined) setSelectedContextId(initialContextId)
+  }, [initialContextId])
 
   const createContext = async (draft: GroupingContextDraft) => {
     const created = await api.createGroupingContext(draft)
@@ -265,6 +269,7 @@ function GroupingContexts() {
             </>
           ) : null}
         </div>
+
       </div>
     </section>
   )

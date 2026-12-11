@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { GeneratedGroup, GroupGeneration, GroupGenerationHistoryItem, GroupingContext } from '../../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
+import { Button } from '../../components/ui/Button'
+import { messages } from '../../i18n/messages'
 
 type GroupsPageProps = {
   contextId: number
@@ -63,6 +66,7 @@ function GroupCard({ group }: { group: GeneratedGroup }) {
 }
 
 function GroupsPage({ contextId }: GroupsPageProps) {
+  const navigate = useNavigate()
   const [generations, setGenerations] = useState<GroupGenerationHistoryItem[]>([])
   const [selectedGeneration, setSelectedGeneration] = useState<GroupGeneration | null>(null)
   const [selectedGenerationId, setSelectedGenerationId] = useState<number | null>(null)
@@ -74,6 +78,8 @@ function GroupsPage({ contextId }: GroupsPageProps) {
   const [generating, setGenerating] = useState(false)
   const [openingGenerationId, setOpeningGenerationId] = useState<number | null>(null)
   const [context, setContext] = useState<GroupingContext | null>(null)
+  const [creatingFormationId, setCreatingFormationId] = useState<number | null>(null)
+  const [formationError, setFormationError] = useState<string | null>(null)
   const loading = loadedRequest?.contextId !== contextId || loadedRequest.retryKey !== retryKey
   const hasCurrentLoadError = loadError?.contextId === contextId && loadError.retryKey === retryKey
   const currentLoadError = hasCurrentLoadError ? loadError.error : null
@@ -147,6 +153,19 @@ function GroupsPage({ contextId }: GroupsPageProps) {
     }
   }
 
+  const handleCreateFormation = async (generationId: number) => {
+    setCreatingFormationId(generationId)
+    setFormationError(null)
+    try {
+      const formation = await api.createFormation(contextId, generationId)
+      navigate(`/contextos/${contextId}/formacoes/${formation.id}`)
+    } catch (error) {
+      setFormationError(error instanceof Error ? error.message : messages.grouping.generations.createFormationError)
+    } finally {
+      setCreatingFormationId(null)
+    }
+  }
+
   return (
     <section className="groups-page" aria-labelledby="groups-title">
       <header className="groups-page-heading">
@@ -178,6 +197,7 @@ function GroupsPage({ contextId }: GroupsPageProps) {
           if (selectedGenerationId !== null) void handleOpenGeneration(selectedGenerationId)
         }} />
       ) : null}
+      {formationError ? <p className="error-box" role="alert">{formationError}</p> : null}
 
       {!loading && !hasCurrentLoadError ? (
         <div className="groups-workspace">
@@ -190,15 +210,27 @@ function GroupsPage({ contextId }: GroupsPageProps) {
               <ul>
                 {generations.map((generation) => (
                   <li key={generation.id}>
-                    <button
-                      type="button"
-                      className="generation-history-item"
-                      aria-pressed={generation.id === selectedGenerationId}
-                      onClick={() => void handleOpenGeneration(generation.id)}
-                    >
-                      <strong>{formatGeneratedAt(generation.generatedAt)}</strong>
-                      <span>{generation.groupCount} groups · score {generation.score.toFixed(1)}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="generation-history-item min-w-0 flex-1"
+                        aria-pressed={generation.id === selectedGenerationId}
+                        onClick={() => void handleOpenGeneration(generation.id)}
+                      >
+                        <strong>{formatGeneratedAt(generation.generatedAt)}</strong>
+                        <span>{generation.groupCount} groups · score {generation.score.toFixed(1)}</span>
+                      </button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={creatingFormationId !== null}
+                        onClick={() => void handleCreateFormation(generation.id)}
+                      >
+                        {creatingFormationId === generation.id
+                          ? messages.grouping.generations.creatingFormation
+                          : messages.grouping.generations.createFormation}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>

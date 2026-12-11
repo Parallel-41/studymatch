@@ -59,7 +59,7 @@ describe('StudentList', () => {
     render(<StudentList />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable (503)')
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
     expect(await screen.findByRole('cell', { name: 'a20240001' })).toBeInTheDocument()
     expect(loadStudents).toHaveBeenCalledTimes(2)
