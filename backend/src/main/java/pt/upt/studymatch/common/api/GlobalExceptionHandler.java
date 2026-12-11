@@ -1,4 +1,3 @@
-
 package pt.upt.studymatch.common.api;
 
 import jakarta.validation.ConstraintViolationException;
@@ -15,7 +14,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
 import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
+import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
 import pt.upt.studymatch.auth.application.AccountLockedException;
 import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
@@ -95,6 +96,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
         StudentNotFoundException.class,
+        EnrolmentNotFoundException.class,
+        AttemptNotFoundException.class,
         CompetencyNotFoundException.class,
         GroupingContextNotFoundException.class,
         GroupingConstraintNotFoundException.class,
