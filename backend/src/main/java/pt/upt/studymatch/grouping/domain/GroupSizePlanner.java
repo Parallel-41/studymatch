@@ -17,15 +17,31 @@ public class GroupSizePlanner {
     public static final int MIN_GROUP_SIZE = 4;
     public static final int MAX_GROUP_SIZE = 5;
 
+    private final int minSize;
+    private final int maxSize;
+
+    public GroupSizePlanner() {
+        this(MIN_GROUP_SIZE, MAX_GROUP_SIZE);
+    }
+
+    /** Sizes of one context (#189); the defaults are the 4–5 of ADR-0004. */
+    public GroupSizePlanner(int minSize, int maxSize) {
+        if (minSize < 2 || maxSize < minSize) {
+            throw new IllegalArgumentException("Group sizes need 2 <= min <= max, got " + minSize + "-" + maxSize);
+        }
+        this.minSize = minSize;
+        this.maxSize = maxSize;
+    }
+
     public GroupPlan plan(int students) {
         if (students < 0) {
             throw new IllegalArgumentException("The number of students cannot be negative, got " + students);
         }
-        if (students < MIN_GROUP_SIZE) {
-            throw new NotEnoughStudentsException(students, MIN_GROUP_SIZE);
+        if (students < minSize) {
+            throw new NotEnoughStudentsException(students, minSize);
         }
 
-        int groups = (students + MAX_GROUP_SIZE - 1) / MAX_GROUP_SIZE;
+        int groups = (students + maxSize - 1) / maxSize;
         int base = students / groups;
         int larger = students % groups;
 
@@ -34,15 +50,16 @@ public class GroupSizePlanner {
             sizes.add(i < larger ? base + 1 : base);
         }
 
-        Optional<String> warning = base < MIN_GROUP_SIZE
+        Optional<String> warning = base < minSize
                 ? Optional.of(warningFor(students, sizes))
                 : Optional.empty();
         return new GroupPlan(sizes, warning);
     }
 
-    private static String warningFor(int students, List<Integer> sizes) {
+    private String warningFor(int students, List<Integer> sizes) {
         String split = sizes.stream().map(String::valueOf).collect(Collectors.joining("+"));
-        return "No split into groups of 4 or 5 exists for " + students
+        String range = maxSize == minSize + 1 ? minSize + " or " + maxSize : minSize + " to " + maxSize;
+        return "No split into groups of " + range + " exists for " + students
                 + " students; using the closest split " + split + ".";
     }
 }

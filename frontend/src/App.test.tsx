@@ -4,8 +4,10 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
+import type { Role } from './api/session'
 import { createQueryClient } from './app/queryClient'
 import { routes } from './app/routes'
+import { expectNoA11yViolations } from './test/a11y'
 import { signInAs } from './test/auth'
 
 function renderAt(path: string) {
@@ -104,5 +106,43 @@ describe('App shell and navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Saltar para o conteúdo' })).toHaveAttribute('href', '#conteudo')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo')
+  })
+})
+
+describe('App shell accessibility (axe, #211)', () => {
+  beforeEach(() => {
+    vi.spyOn(api, 'health').mockResolvedValue({ status: 'UP', service: 'studymatch-backend', timestamp: '' })
+    vi.spyOn(api, 'students').mockResolvedValue([])
+    vi.spyOn(api, 'groupingContexts').mockResolvedValue([])
+    vi.spyOn(api, 'groupingStudents').mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // The students and contexts pages need a role (#173): signed out, they would only show the sign-in page.
+  it.each<{ path: string; title: string; role?: Role }>([
+    { path: '/', title: 'Grupos de estudo que se completam' },
+    { path: '/alunos', title: 'Alunos', role: 'ADMIN' },
+    { path: '/contextos', title: 'Contextos de agrupamento', role: 'TEACHER' },
+    { path: '/nao-existe', title: 'Página não encontrada' },
+  ])('$path has no axe violations', async ({ path, title, role }) => {
+    if (role) signInAs(role)
+    renderAt(path)
+    expect(await screen.findByRole('heading', { level: 1, name: new RegExp(title) })).toBeInTheDocument()
+    await screen.findByText('API up')
+
+    await expectNoA11yViolations(document.body)
+  })
+
+  it('has no axe violations with the menu open on small screens', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+    await screen.findByText('API up')
+
+    await user.click(screen.getByRole('button', { name: 'Abrir o menu' }))
+
+    await expectNoA11yViolations(document.body)
   })
 })
