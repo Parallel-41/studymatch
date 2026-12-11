@@ -1,7 +1,7 @@
 /**
- * Every text of the interface, in Portuguese (Portugal), in one place (#180, replaces #184).
- * New pages take their texts from here; the v1.0 pages move here when they are restyled.
- * Code, comments and documentation stay in English.
+- Every text of the interface, in Portuguese (Portugal), in one place (#180, replaces #184).
+- New pages take their texts from here; the v1.0 pages move here when they are restyled.
+- Code, comments and documentation stay in English.
  */
 export const messages = {
   app: {
@@ -11,6 +11,9 @@ export const messages = {
   nav: {
     label: 'Navegação principal',
     home: 'Início',
+    dashboard: 'Painel',
+    profile: 'Perfil',
+    selfAssessment: 'Autoavaliação',
     students: 'Alunos',
     contexts: 'Contextos',
     openMenu: 'Abrir o menu',
@@ -23,6 +26,7 @@ export const messages = {
       'O StudyMatch calcula o perfil de competências de cada aluno a partir do percurso académico, forma grupos de 4 ou 5 em que os pontos fortes se completam e explica cada colocação.',
     openContexts: 'Formar grupos',
     openStudents: 'Ver alunos',
+    openStudentArea: 'Abrir o meu painel',
     stepsLabel: 'Como funciona',
     steps: [
       {
@@ -62,6 +66,107 @@ export const messages = {
   pages: {
     students: { kicker: 'Gestão', title: 'Alunos' },
     contexts: { kicker: 'Formação de grupos', title: 'Contextos de agrupamento' },
+    studentDashboard: {
+      kicker: 'Área do aluno',
+      title: 'O meu painel',
+      subtitle: 'Resumo do seu perfil de competências e estado da autoavaliação.',
+    },
+    studentProfile: {
+      kicker: 'Área do aluno',
+      title: 'O meu perfil de competências',
+      subtitle: 'Níveis calculados por área, confiança da evidência e explicação detalhada.',
+    },
+    studentSelfAssessment: {
+      kicker: 'Área do aluno',
+      title: 'Autoavaliação',
+      subtitle: 'Indique o seu nível de confiança (0 a 100) em cada área de competência.',
+    },
+  },
+  areas: {
+    PROG: 'Programação',
+    DB: 'Bases de Dados',
+    WEB: 'Desenvolvimento Web',
+    QUAL: 'Qualidade de Software',
+    MATH: 'Matemática e Lógica',
+    SOFT: 'Competências Transversais',
+  },
+  studentArea: {
+    loading: 'A carregar os seus dados…',
+    loadError: 'Não foi possível carregar os dados do aluno.',
+    noStudentLinked: 'A sua conta não está associada a nenhum registo de aluno.',
+    noData: 'Sem dados',
+    notSetYet: 'Ainda sem valor',
+    confidence: {
+      HIGH: 'Alta confiança',
+      MEDIUM: 'Média confiança',
+      LOW: 'Baixa confiança',
+      NONE: 'Sem evidência',
+    },
+    dashboard: {
+      averageLevel: 'Média global',
+      averageHint: 'Média das áreas com evidência',
+      areasWithData: 'Áreas com dados',
+      areasHint: 'De 6 áreas do catálogo',
+      selfAssessmentCount: 'Autoavaliação',
+      selfAssessmentHint: 'Áreas preenchidas por si',
+      profileSummaryTitle: 'Resumo por área de competência',
+      profileSummaryDescription: 'Nível atual (0–100) e grau de confiança calculado pelo sistema.',
+      openProfile: 'Ver perfil completo',
+      openSelfAssessment: 'Atualizar autoavaliação',
+      nextStepsTitle: 'Próximos passos',
+      nextStepsDescription: 'Como melhorar a precisão do seu perfil.',
+      coldStartNotice:
+        'Ainda não existem notas registadas para calcular o seu perfil. Preencha a autoavaliação para ajudar na formação de grupos.',
+      partialSelfAssessmentNotice:
+        'Preencha as restantes áreas da autoavaliação para complementar o seu perfil.',
+      completeNotice:
+        'O seu perfil tem evidência académica e autoavaliação registada. Pode rever o detalhe ou ajustar os valores a qualquer momento.',
+    },
+    profile: {
+      radarTitle: 'Radar por área de competência',
+      radarDescription: 'Distribuição dos níveis (0 a 100) com cor fixa por área.',
+      radarAriaLabel: 'Gráfico radar com o nível de 0 a 100 por área de competência',
+      radarNotEnoughData: 'São necessárias pelo menos 3 áreas com dados para apresentar o gráfico radar.',
+      radarMissingAreas: 'Sem dados em:',
+      barsTitle: 'Níveis e confiança por área',
+      barsDescription: 'Cada barra mostra o nível calculado e a confiança associada aos dados.',
+      confidencePercentage: 'Confiança',
+      competenciesTitle: 'Competências e explicação',
+      competenciesDescription: 'Selecione uma competência para ver o peso das unidades curriculares e da autoavaliação.',
+      tableHeaders: {
+        competency: 'Competência',
+        area: 'Área',
+        level: 'Nível',
+        confidence: 'Confiança',
+        action: 'Explicação',
+      },
+      explainButton: 'Explicar',
+      hideExplanationButton: 'Ocultar',
+      explanationTitle: 'Explicação de',
+      explanationLoading: 'A carregar explicação…',
+      explanationError: 'Não foi possível carregar a explicação desta competência.',
+      profileLevel: 'Nível calculado',
+      selfAssessmentShare: 'Peso da autoavaliação',
+      noContributions: 'Ainda não existem unidades curriculares avaliadas a contribuir para esta competência.',
+      contributionHeaders: {
+        courseUnit: 'Unidade curricular',
+        grade: 'Nota',
+        weight: 'Peso',
+        recency: 'Recência',
+        share: 'Contributo',
+      },
+    },
+    selfAssessment: {
+      formTitle: 'Níveis por área',
+      formDescription:
+        'Ajuste os seletores (0 a 100) nas áreas que pretende avaliar. As áreas não alteradas mantêm o estado atual.',
+      sliderHint: 'Valor selecionado',
+      saveButton: 'Guardar autoavaliação',
+      savingButton: 'A guardar…',
+      emptyError: 'Ajuste pelo menos uma área antes de guardar.',
+      saveError: 'Não foi possível guardar a autoavaliação.',
+      savedSuccess: 'Autoavaliação guardada com sucesso.',
+    },
   },
   notFound: {
     title: 'Página não encontrada',

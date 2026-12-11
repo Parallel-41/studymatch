@@ -126,7 +126,7 @@ curl -s -X POST http://localhost:8080/api/auth/login \
 # then send the token: -H "Authorization: Bearer <token>"
 ```
 
-Sign-in is in place but **not required yet**: `studymatch.security.enabled` is `false` in `application.yml` until #173 adds the access rules per role ([ADR-0005](docs/decisions/ADR-0005-authentication.md)). Set it to `true` to try the API with authentication on.
+Sign-in is **required**: every `/api` request except `GET /api/health` and `POST /api/auth/login` needs the token, and each role may do only what [ADR-0005](docs/decisions/ADR-0005-authentication.md) allows (`403` otherwise). Demo accounts (password `studymatch`): `admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt`, and every V10 student by e-mail (e.g. `v10.s01@upt.pt`). Set `studymatch.security.enabled` to `false` in `application.yml` only to try the API without signing in.
 
 ## Testing
 
@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (48 requests, 109 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (53 requests, 120 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 

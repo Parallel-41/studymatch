@@ -1,6 +1,7 @@
 package pt.upt.studymatch.competency.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pt.upt.studymatch.auth.api.AdminSession;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -32,6 +34,11 @@ class CompetencyAdminApiIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @BeforeEach
+    void signInAsAdmin() {
+        AdminSession.signIn(restTemplate);
+    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
