@@ -1698,6 +1698,368 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Group formations, student groups and settings (v1.1, #192, #189)",
+      "item": [
+        {
+          "name": "Use the 10 participants again",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/participants",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentIds\": {{participantIds}} }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the context settings → defaults",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/settings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('4–5 students, weights 1.0 and 0.5', () => pm.expect(pm.response.json()).to.include({ minGroupSize: 4, maxGroupSize: 5, coverageWeight: 1.0, balanceWeight: 0.5 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change the settings to 3–6 → 200",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/settings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"minGroupSize\": 3, \"maxGroupSize\": 6, \"coverageWeight\": 1.0, \"balanceWeight\": 0.5 }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('sizes saved', () => pm.expect(pm.response.json()).to.include({ minGroupSize: 3, maxGroupSize: 6 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Settings with max below min → 400",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/settings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"minGroupSize\": 6, \"maxGroupSize\": 5, \"coverageWeight\": 1.0, \"balanceWeight\": 0.5 }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate groups for the formation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/generations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"seed\": 2027 }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json();",
+                  "pm.test('groups keep 3–6 students', () => g.groups.forEach(x => pm.expect(x.members.length).to.be.within(3, 6)));",
+                  "pm.collectionVariables.set('formationGenerationId', g.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a formation from the generation → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/formations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"generationId\": {{formationGenerationId}} }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const f = pm.response.json();",
+                  "pm.test('copies the generation, not accepted yet', () => {",
+                  "    pm.expect(f.generationId).to.eql(Number(pm.collectionVariables.get('formationGenerationId')));",
+                  "    pm.expect(f.acceptedAt).to.be.null;",
+                  "});",
+                  "pm.collectionVariables.set('formationId', f.id);",
+                  "// move a student of the largest group to the smallest one: always inside 3–6",
+                  "const bySize = f.groups.map((g, i) => ({ n: i + 1, members: g.members })).sort((a, b) => b.members.length - a.members.length);",
+                  "pm.collectionVariables.set('moverId', bySize[0].members[0].studentId);",
+                  "pm.collectionVariables.set('toGroup', bySize[bySize.length - 1].n);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move to a group that does not exist → 422",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/formations/{{formationId}}/moves",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentId\": {{moverId}}, \"toGroup\": 99 }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move a student to another group → 200",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/formations/{{formationId}}/moves",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"studentId\": {{moverId}}, \"toGroup\": {{toGroup}} }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "const to = Number(pm.collectionVariables.get('toGroup'));",
+                  "pm.test('the student is in the new group', () => pm.expect(f.groups[to - 1].members.map(m => m.studentId)).to.include(Number(pm.collectionVariables.get('moverId'))));",
+                  "pm.test('score is recomputed', () => pm.expect(f.score).to.be.within(0, 100));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the formation back",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/formations/{{formationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('keeps the move', () => pm.expect(pm.response.json().groups[Number(pm.collectionVariables.get('toGroup')) - 1].members.map(m => m.studentId)).to.include(Number(pm.collectionVariables.get('moverId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark the context READY",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/ready"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept the formation → context PUBLISHED",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/formations/{{formationId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('acceptedAt is set', () => pm.expect(pm.response.json().acceptedAt).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The student's groups show the accepted group",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{moverId}}/groups"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const line = pm.response.json().find(x => x.contextId === Number(pm.collectionVariables.get('contextId')));",
+                  "pm.test('the context is listed as PUBLISHED', () => pm.expect(line.contextStatus).to.eql('PUBLISHED'));",
+                  "pm.test('in the group the student was moved to', () => pm.expect(line.groupNumber).to.eql(Number(pm.collectionVariables.get('toGroup'))));",
+                  "pm.test('group mates by name only, no levels', () => line.members.forEach(m => pm.expect(Object.keys(m).sort()).to.eql(['name', 'number', 'studentId'])));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change settings after publishing → 409",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/grouping-contexts/{{contextId}}/settings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"minGroupSize\": 4, \"maxGroupSize\": 5, \"coverageWeight\": 1.0, \"balanceWeight\": 0.5 }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Groups of an unknown student → 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/999999999/groups"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1750,6 +2112,10 @@
     { "key": "authToken", "value": "" },
     { "key": "adminToken", "value": "" },
     { "key": "studentToken", "value": "" },
-    { "key": "ownStudentId", "value": "" }
+    { "key": "ownStudentId", "value": "" },
+    { "key": "formationGenerationId", "value": "" },
+    { "key": "formationId", "value": "" },
+    { "key": "moverId", "value": "" },
+    { "key": "toGroup", "value": "" }
   ]
 }

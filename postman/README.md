@@ -13,6 +13,7 @@ The five minimum tests of brief §7.1, the manual security tests of brief §12.2
 | Security — manual API tests (brief §12.2) | unknown student → 404 without stack trace; SQLi/XSS string stored literally → 201; oversized context name (> 120 chars) → 400 |
 | Academic structure (v1.1, #175) | demo teachers listed; create a programme (201), same code again (409); create a course unit with a teacher (201), edit it (200), semester 3 (400), unknown unit (404). Codes are new on every run |
 | Accounts — sign-in and sessions (v1.1, #172) | demo teacher signs in → token; `me` returns the teacher; unknown e-mail → 401 with the same message as a wrong password; sign-out → 204; the old token → 401 |
+| Group formations, student groups and settings (v1.1, #192, #189) | back to 10 participants; settings start at 4–5 / 1.0 / 0.5, change to 3–6 (200), max below min (400); generate → formation (201); move to group 99 (422), move a student of the largest group to the smallest (200, kept on read); READY → accept; the student's groups show that group with the mates by name only; settings after publishing (409); unknown student (404) |
 
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
 
@@ -41,10 +42,10 @@ Expected end of the output (timings vary):
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
-│                requests │                53 │                0 │
-│            test-scripts │               102 │                0 │
+│                requests │                72 │                0 │
+│            test-scripts │               140 │                0 │
 │      prerequest-scripts │                 6 │                0 │
-│              assertions │               120 │                0 │
+│              assertions │               161 │                0 │
 └─────────────────────────┴───────────────────┴──────────────────┘
 ```
 
