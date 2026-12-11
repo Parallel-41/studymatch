@@ -27,4 +27,4 @@ One file per use case (`UC-XX-short-name.md`) using `UC-00-template.md`.
 | [UC-13](UC-13-define-grouping-constraints.md) | Define grouping constraints | Teacher | Grouping context | 3 |
 | [UC-14](UC-14-form-groups-automatically.md) | Form groups automatically | Teacher | Grouping context | 3 |
 | [UC-15](UC-15-explain-my-group.md) | Explain my group | Student, Teacher | Grouping context | 3 |
-| [UC-16](UC-16-review-teammates-soft-skills.md) | Review my teammates' soft skills | Student | Proposal | Deferred |
+| [UC-16](UC-16-review-teammates-soft-skills.md) | Review my teammates | Student | Grouping | v1.1 (#178) |

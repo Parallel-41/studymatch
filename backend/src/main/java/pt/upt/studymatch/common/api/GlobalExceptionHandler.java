@@ -28,9 +28,11 @@ import pt.upt.studymatch.grouping.application.GroupFormationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
+import pt.upt.studymatch.grouping.application.DuplicatePeerReviewException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
 import pt.upt.studymatch.grouping.domain.InvalidMoveException;
 import pt.upt.studymatch.grouping.domain.InvalidContextStateException;
+import pt.upt.studymatch.grouping.domain.InvalidPeerReviewException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
@@ -140,7 +142,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         NotEnoughStudentsException.class,
         UnsatisfiableConstraintsException.class,
-        InvalidMoveException.class
+        InvalidMoveException.class,
+        InvalidPeerReviewException.class
     })
     public ResponseEntity<ApiError> handleUnprocessable(
         RuntimeException exception,
@@ -215,9 +218,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(InvalidContextStateException.class)
+    @ExceptionHandler({InvalidContextStateException.class, DuplicatePeerReviewException.class})
     public ResponseEntity<ApiError> handleInvalidContextState(
-        InvalidContextStateException exception,
+        RuntimeException exception,
         WebRequest request
     ) {
         return response(

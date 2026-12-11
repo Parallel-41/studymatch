@@ -88,7 +88,7 @@ describe('sign-in, session and sidebar per role (#180 PR 2)', () => {
   it.each<[Role, string[]]>([
     ['ADMIN', ['Início', 'Alunos', 'Importar', 'Contextos']],
     ['TEACHER', ['Início', 'Contextos']],
-    ['STUDENT', ['Início', 'Painel', 'Perfil', 'Autoavaliação']],
+    ['STUDENT', ['Início', 'Painel', 'Perfil', 'Autoavaliação', 'Os meus grupos']],
   ])('shows the sidebar of a %s, with their name and role', async (role, links) => {
     const user = signInAs(role)
     renderAt('/')

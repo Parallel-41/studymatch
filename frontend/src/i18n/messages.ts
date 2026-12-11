@@ -14,6 +14,7 @@ export const messages = {
     dashboard: 'Painel',
     profile: 'Perfil',
     selfAssessment: 'Autoavaliação',
+    groups: 'Os meus grupos',
     students: 'Alunos',
     imports: 'Importar',
     contexts: 'Contextos',
@@ -86,6 +87,11 @@ export const messages = {
       kicker: 'Área do aluno',
       title: 'Autoavaliação',
       subtitle: 'Indique o seu nível de confiança (0 a 100) em cada área de competência.',
+    },
+    studentGroups: {
+      kicker: 'Área do aluno',
+      title: 'Os meus grupos',
+      subtitle: 'Os grupos que os docentes publicaram, com o motivo de cada colocação.',
     },
   },
   areas: {
@@ -172,6 +178,17 @@ export const messages = {
       emptyError: 'Ajuste pelo menos uma área antes de guardar.',
       saveError: 'Não foi possível guardar a autoavaliação.',
       savedSuccess: 'Autoavaliação guardada com sucesso.',
+    },
+    groups: {
+      empty: 'Ainda não tens grupos publicados.',
+      emptyHint: 'Quando um docente aceitar a formação de um contexto em que participas, o teu grupo aparece aqui.',
+      group: 'Grupo',
+      acceptedOn: 'Publicado a',
+      status: { PUBLISHED: 'Publicado', CLOSED: 'Encerrado' },
+      aboutGroup: 'Sobre o grupo',
+      whyMe: 'Porque estás neste grupo',
+      members: 'Membros',
+      you: 'Tu',
     },
   },
   imports: {
