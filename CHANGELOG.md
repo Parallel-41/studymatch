@@ -32,7 +32,7 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
   - a context can belong to a course unit, and `GET /api/grouping-contexts/{id}/eligible-students` lists the students enrolled in it (or every student, without a course unit).
 - **Formations** (#192, PRs #240, #241):
   - a formation is an editable copy of a generation: the teacher moves students between groups, and the score and the explanations are recomputed (V20);
-  - a move is refused (`422`) only if it leaves a group further outside the size range of the context than the worse of the two groups was before (with 4–5 students, 4+3 → 3+4 is allowed), or if it breaks a teacher constraint;
+  - a move is refused (`422`) only if it leaves a group further outside the size range of the context than the worse of the two groups was before (with the default 4–5 range and 7 students, 4+3 → 3+4 is allowed), or if it breaks a teacher constraint;
   - accepting a formation publishes its context, and `GET /api/students/{id}/groups` then gives each student their group, its explanation and the names of the group mates.
 - **Group sizes and score weights per context** (#189, PR #242): `GET` and `PUT /api/grouping-contexts/{id}/settings` (V21). Groups of 2 to 10 students, a coverage weight above 0 and up to 1, and a balance weight from 0 to 1; they change only in `DRAFT` or `READY` (`409` otherwise). The defaults keep the rules of v1.0: 4–5 students, weights 1 and 0.5. The form on the context page is not in yet.
 - **Student area** (#182, part 1, PR #237): dashboard, competency profile with a radar and the explanation of each competency, and self-assessment. The "my groups" page is not in yet.
