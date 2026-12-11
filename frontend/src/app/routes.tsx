@@ -8,6 +8,7 @@ import {
   ContextsPage,
   NotFoundPage,
   StudentDashboardPage,
+  StudentGroupsPage,
   StudentProfilePage,
   StudentSelfAssessmentPage,
   StudentsPage,
@@ -41,6 +42,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAuth roles={PAGE_ROLES.studentArea}>
             <StudentSelfAssessmentPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: 'grupos',
+        element: (
+          <RequireAuth roles={PAGE_ROLES.studentArea}>
+            <StudentGroupsPage />
           </RequireAuth>
         ),
       },
