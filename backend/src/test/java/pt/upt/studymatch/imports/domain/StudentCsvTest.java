@@ -49,7 +49,7 @@ class StudentCsvTest {
 
     @Test
     void acceptsSemicolonsWindowsLinesAndTheByteOrderMarkOfExcel() {
-        String excel = "﻿" + (HEADER + ANA + "\n").replace(',', ';').replace("\n", "\r\n");
+        String excel = "\uFEFF" + (HEADER + ANA + "\n").replace(',', ';').replace("\n", "\r\n");
 
         assertEquals(List.of(new StudentCsv.Row(2, ANA_CELLS)), read(excel));
     }
@@ -65,6 +65,14 @@ class StudentCsvTest {
 
         assertEquals("Reis, \"Ana\"\nMaria", rows.get(0).cells().get(1));
         assertEquals(4, rows.get(1).line(), "a line break inside quotes counts for the next line number");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\n", "\r\n", "\r"})
+    void everyKindOfLineBreakInsideQuotesCountsAsOneLine(String lineBreak) {
+        List<StudentCsv.Row> rows = read(HEADER + "a1,\"Ana" + lineBreak + "Maria\",ana@upt.pt,2024,LEI\n" + ANA);
+
+        assertEquals(4, rows.get(1).line());
     }
 
     @Test
@@ -90,7 +98,7 @@ class StudentCsvTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "  \n ", "﻿", HEADER, HEADER + "\n\n"})
+    @ValueSource(strings = {"", "  \n ", "\uFEFF", HEADER, HEADER + "\n\n"})
     void refusesAFileWithoutStudents(String text) {
         assertEquals(ImportError.Code.EMPTY_FILE, fileErrorOf(text).code());
     }
