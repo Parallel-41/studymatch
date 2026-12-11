@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
+import { StudentImport } from '../features/imports/StudentImport'
 import { StudentAreaProfile } from '../features/student-area/StudentAreaProfile'
 import { StudentDashboard } from '../features/student-area/StudentDashboard'
 import { StudentSelfAssessment } from '../features/student-area/StudentSelfAssessment'
@@ -44,6 +45,16 @@ export function StudentsPage() {
       <PageHeader kicker={messages.pages.students.kicker} title={messages.pages.students.title} />
       <StudentList />
     </>
+  )
+}
+
+export function StudentImportPage() {
+  const page = messages.pages.imports
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentImport />
+    </div>
   )
 }
 

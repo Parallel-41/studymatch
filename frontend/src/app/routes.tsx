@@ -8,6 +8,7 @@ import {
   ContextsPage,
   NotFoundPage,
   StudentDashboardPage,
+  StudentImportPage,
   StudentProfilePage,
   StudentSelfAssessmentPage,
   StudentsPage,
@@ -49,6 +50,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAuth roles={PAGE_ROLES.students}>
             <StudentsPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: 'importar',
+        element: (
+          <RequireAuth roles={PAGE_ROLES.imports}>
+            <StudentImportPage />
           </RequireAuth>
         ),
       },
