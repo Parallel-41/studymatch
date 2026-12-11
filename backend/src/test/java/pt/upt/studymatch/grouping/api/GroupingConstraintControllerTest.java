@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.domain.Role;
 import pt.upt.studymatch.common.api.GlobalExceptionHandler;
 import pt.upt.studymatch.common.config.ClockConfig;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
@@ -38,6 +40,9 @@ import static pt.upt.studymatch.grouping.domain.MatchingConstraint.together;
 @Import({GlobalExceptionHandler.class, ClockConfig.class})
 class GroupingConstraintControllerTest {
 
+    private static final AuthenticatedUser TEACHER_1 =
+        new AuthenticatedUser(2L, "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null);
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -52,12 +57,12 @@ class GroupingConstraintControllerTest {
 
     @Test
     void getListsConstraintsWithExpectedContractShape() throws Exception {
-        when(constraintService.findAllByContext(1L)).thenReturn(List.of(
+        when(constraintService.findAllByContext(1L, TEACHER_1)).thenReturn(List.of(
             constraint(10L, 1L, together(3L, 1L)),
             constraint(11L, 1L, apart(2L, 4L))
         ));
 
-        mockMvc.perform(get("/api/grouping-contexts/1/constraints"))
+        mockMvc.perform(get("/api/grouping-contexts/1/constraints").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].id").value(10))
@@ -69,10 +74,11 @@ class GroupingConstraintControllerTest {
 
     @Test
     void postCreatesConstraintAndReturns201WithLocation() throws Exception {
-        when(constraintService.add(eq(1L), eq(MatchingConstraint.Type.TOGETHER), anyList()))
+        when(constraintService.add(eq(1L), eq(MatchingConstraint.Type.TOGETHER), anyList(), eq(TEACHER_1)))
             .thenReturn(constraint(10L, 1L, together(1L, 2L)));
 
         mockMvc.perform(post("/api/grouping-contexts/1/constraints")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"TOGETHER\",\"studentIds\":[1,2]}"))
             .andExpect(status().isCreated())
@@ -86,6 +92,7 @@ class GroupingConstraintControllerTest {
     @Test
     void postWithoutTypeOrStudentsReturns400WithoutCallingService() throws Exception {
         mockMvc.perform(post("/api/grouping-contexts/1/constraints")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"studentIds\":[]}"))
             .andExpect(status().isBadRequest())
@@ -96,10 +103,11 @@ class GroupingConstraintControllerTest {
 
     @Test
     void postContradictoryOrInvalidConstraintReturns400() throws Exception {
-        when(constraintService.add(eq(1L), eq(MatchingConstraint.Type.APART), anyList()))
+        when(constraintService.add(eq(1L), eq(MatchingConstraint.Type.APART), anyList(), eq(TEACHER_1)))
             .thenThrow(new IllegalArgumentException("Students 1 and 2 must be both together and apart"));
 
         mockMvc.perform(post("/api/grouping-contexts/1/constraints")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"APART\",\"studentIds\":[1,2]}"))
             .andExpect(status().isBadRequest())
@@ -108,10 +116,11 @@ class GroupingConstraintControllerTest {
 
     @Test
     void postOnUnknownContextReturns404() throws Exception {
-        when(constraintService.add(eq(99L), eq(MatchingConstraint.Type.TOGETHER), anyList()))
+        when(constraintService.add(eq(99L), eq(MatchingConstraint.Type.TOGETHER), anyList(), eq(TEACHER_1)))
             .thenThrow(new GroupingContextNotFoundException(99L));
 
         mockMvc.perform(post("/api/grouping-contexts/99/constraints")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"TOGETHER\",\"studentIds\":[1,2]}"))
             .andExpect(status().isNotFound())
@@ -120,17 +129,17 @@ class GroupingConstraintControllerTest {
 
     @Test
     void deleteRemovesConstraintAndReturns204() throws Exception {
-        doNothing().when(constraintService).delete(1L, 10L);
+        doNothing().when(constraintService).delete(1L, 10L, TEACHER_1);
 
-        mockMvc.perform(delete("/api/grouping-contexts/1/constraints/10"))
+        mockMvc.perform(delete("/api/grouping-contexts/1/constraints/10").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isNoContent());
     }
 
     @Test
     void deleteUnknownConstraintReturns404() throws Exception {
-        doThrow(new GroupingConstraintNotFoundException(99L)).when(constraintService).delete(1L, 99L);
+        doThrow(new GroupingConstraintNotFoundException(99L)).when(constraintService).delete(1L, 99L, TEACHER_1);
 
-        mockMvc.perform(delete("/api/grouping-contexts/1/constraints/99"))
+        mockMvc.perform(delete("/api/grouping-contexts/1/constraints/99").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.message").value("Grouping constraint with id 99 not found"));
     }

@@ -57,6 +57,9 @@ export type ProfileArea = {
   confidence?: number
 }
 
+/** The six competency areas of the catalogue (ADR-0003). The API sends them as plain strings. */
+export type AreaCode = 'PROG' | 'DB' | 'WEB' | 'QUAL' | 'MATH' | 'SOFT'
+
 export type ProfileCompetency = {
   code: string
   name: string
@@ -72,6 +75,19 @@ export type StudentProfileData = {
 
 export type SelfAssessmentData = {
   levels: Record<string, number>
+}
+
+/** One line of GET /api/students/{id}/groups (#192): the group mates come by name only. */
+export type StudentGroup = {
+  contextId: number
+  contextName: string
+  contextStatus: 'PUBLISHED' | 'CLOSED'
+  formationId: number
+  acceptedAt: string
+  groupNumber: number
+  groupExplanation: string
+  explanation: string
+  members: { studentId: number; number: string; name: string }[]
 }
 
 export type GroupingContext = {

@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.domain.Role;
 import pt.upt.studymatch.common.api.GlobalExceptionHandler;
 import pt.upt.studymatch.common.config.ClockConfig;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
@@ -24,6 +26,7 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,6 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class GroupingContextControllerTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-23T10:00:00Z"), ZoneOffset.UTC);
+    private static final AuthenticatedUser TEACHER_1 =
+        new AuthenticatedUser(2L, "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -47,7 +52,7 @@ class GroupingContextControllerTest {
 
     private static GroupingContext context(long id, List<Long> studentIds) {
         GroupingContext context = new GroupingContext(
-            "Software project teams", "Form balanced groups for the semester project.", null, CLOCK
+            "Software project teams", "Form balanced groups for the semester project.", null, 2L, CLOCK
         );
         ReflectionTestUtils.setField(context, "id", id);
         context.replaceParticipants(studentIds);
@@ -55,10 +60,20 @@ class GroupingContextControllerTest {
     }
 
     @Test
+    void unauthenticatedRequestReturns401() throws Exception {
+        mockMvc.perform(get("/api/grouping-contexts"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.status").value(401));
+
+        verifyNoInteractions(contextService);
+    }
+
+    @Test
     void postCreatesContextAndReturns201WithLocationAndContractShape() throws Exception {
-        when(contextService.create(any(), any())).thenReturn(context(1L, List.of()));
+        when(contextService.create(any(), any(), isNull(), eq(TEACHER_1))).thenReturn(context(1L, List.of()));
 
         mockMvc.perform(post("/api/grouping-contexts")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Software project teams\",\"description\":\"Form balanced groups.\"}"))
             .andExpect(status().isCreated())
@@ -72,6 +87,7 @@ class GroupingContextControllerTest {
     @Test
     void postWithBlankNameReturns400WithoutCallingService() throws Exception {
         mockMvc.perform(post("/api/grouping-contexts")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"  \"}"))
             .andExpect(status().isBadRequest())
@@ -83,6 +99,7 @@ class GroupingContextControllerTest {
     @Test
     void postWithTooLongNameReturns400() throws Exception {
         mockMvc.perform(post("/api/grouping-contexts")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"" + "a".repeat(121) + "\"}"))
             .andExpect(status().isBadRequest());
@@ -92,9 +109,9 @@ class GroupingContextControllerTest {
 
     @Test
     void getListsContextsWithTheirStudentIds() throws Exception {
-        when(contextService.findAll()).thenReturn(List.of(context(2L, List.of(3L, 1L)), context(1L, List.of())));
+        when(contextService.findAll(TEACHER_1)).thenReturn(List.of(context(2L, List.of(3L, 1L)), context(1L, List.of())));
 
-        mockMvc.perform(get("/api/grouping-contexts"))
+        mockMvc.perform(get("/api/grouping-contexts").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].id").value(2))
             .andExpect(jsonPath("$[0].studentIds[0]").value(1))
@@ -104,9 +121,9 @@ class GroupingContextControllerTest {
 
     @Test
     void getUnknownContextReturns404() throws Exception {
-        when(contextService.findById(99L)).thenThrow(new GroupingContextNotFoundException(99L));
+        when(contextService.findById(99L, TEACHER_1)).thenThrow(new GroupingContextNotFoundException(99L));
 
-        mockMvc.perform(get("/api/grouping-contexts/99"))
+        mockMvc.perform(get("/api/grouping-contexts/99").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.message").value("Grouping context with id 99 not found"));
@@ -114,9 +131,10 @@ class GroupingContextControllerTest {
 
     @Test
     void putParticipantsReturnsUpdatedContext() throws Exception {
-        when(contextService.replaceParticipants(eq(1L), anyList())).thenReturn(context(1L, List.of(1L, 2L)));
+        when(contextService.replaceParticipants(eq(1L), anyList(), eq(TEACHER_1))).thenReturn(context(1L, List.of(1L, 2L)));
 
         mockMvc.perform(put("/api/grouping-contexts/1/participants")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"studentIds\":[1,2]}"))
             .andExpect(status().isOk())
@@ -126,6 +144,7 @@ class GroupingContextControllerTest {
     @Test
     void putParticipantsWithoutListReturns400() throws Exception {
         mockMvc.perform(put("/api/grouping-contexts/1/participants")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isBadRequest());
@@ -135,10 +154,11 @@ class GroupingContextControllerTest {
 
     @Test
     void putParticipantsWithDuplicateReturns400() throws Exception {
-        when(contextService.replaceParticipants(eq(1L), anyList()))
+        when(contextService.replaceParticipants(eq(1L), anyList(), eq(TEACHER_1)))
             .thenThrow(new IllegalArgumentException("Student 2 appears more than once."));
 
         mockMvc.perform(put("/api/grouping-contexts/1/participants")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"studentIds\":[2,2]}"))
             .andExpect(status().isBadRequest())
@@ -147,9 +167,10 @@ class GroupingContextControllerTest {
 
     @Test
     void putParticipantsWithUnknownStudentReturns404() throws Exception {
-        when(contextService.replaceParticipants(eq(1L), anyList())).thenThrow(new StudentNotFoundException(42L));
+        when(contextService.replaceParticipants(eq(1L), anyList(), eq(TEACHER_1))).thenThrow(new StudentNotFoundException(42L));
 
         mockMvc.perform(put("/api/grouping-contexts/1/participants")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"studentIds\":[42]}"))
             .andExpect(status().isNotFound())
@@ -159,6 +180,7 @@ class GroupingContextControllerTest {
     @Test
     void malformedJsonReturns400() throws Exception {
         mockMvc.perform(put("/api/grouping-contexts/1/participants")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"studentIds\":[1,"))
             .andExpect(status().isBadRequest());

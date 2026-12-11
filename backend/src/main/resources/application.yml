@@ -11,3 +11,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+studymatch:
+  security:
+    # ADR-0005, on since #173: /api needs "Authorization: Bearer <token>" except GET /api/health and
+    # POST /api/auth/login, and each role may do only what AccessRules allows (403 otherwise).
+    enabled: true
+    session-duration: 8h

@@ -1,0 +1,3 @@
+#
+no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ any\ package\ ['..api..',\ '..application..',\ '..infrastructure..'],\ because\ dependencies\ point\ inwards\ and\ the\ domain\ is\ pure\ Java\ logic=eda723f3-ab67-480b-bd66-60a56744413a
+slices\ matching\ 'pt.upt.studymatch.(*)..'\ that\ are\ feature\ packages\ [student,\ academic,\ competency,\ profile,\ grouping,\ auth]\ should\ be\ free\ of\ cycles,\ because\ a\ feature\ must\ be\ changeable\ without\ changing\ the\ features\ it\ is\ used\ by=94a884cb-1e96-4cb6-9c3a-f8c410d423b8

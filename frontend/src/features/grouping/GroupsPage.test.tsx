@@ -90,7 +90,6 @@ describe('GroupsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
   })
-
   it('retries a failed load and displays the groups', async () => {
     const user = userEvent.setup()
     const generation = createDemoGeneration(2, '2026-11-08T10:35:00Z')

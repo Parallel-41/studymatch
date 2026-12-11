@@ -16,13 +16,13 @@ The product evolves sprint by sprint; requirements are released incrementally.
 
 ## Team
 
-| Member | GitHub | Sprint 2 role |
+| Member | GitHub | Sprint 3 role |
 |---|---|---|
-| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, competency profile, CI |
-| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: students and academic history |
-| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend |
-| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Competency catalogue, demo data, use cases |
-| Diego | [@MrNerga](https://github.com/MrNerga) | Domain model, self-assessment and cold start |
+| Daniel | [@DanielRodrigues871](https://github.com/DanielRodrigues871) | Coordination, matching strategy and algorithm (ADR-0004), quality metrics, release |
+| Guilherme | [@GuilhermeAla123321](https://github.com/GuilhermeAla123321) | Backend: grouping contexts and generations; Postman and Newman |
+| Erzhan | [@eerrzhan](https://github.com/eerrzhan) | Frontend: contexts, groups and constraints pages |
+| Hugo | [@HugoGonzalez1](https://github.com/HugoGonzalez1) | Demo dataset, JMeter, test coverage improvement, use cases |
+| Diego | [@MrNerga](https://github.com/MrNerga) | Teacher constraints, domain model v3, security tests |
 
 ## Tech stack
 
@@ -75,7 +75,7 @@ cd studymatch
 ### 2. Start the database
 
 ```bash
-cp .env.example .env          # optional: change the passwords
+cp .env.example .env          # optional: change the passwords (PowerShell: Copy-Item .env.example .env)
 docker compose up -d
 docker compose ps             # mysql must be "healthy"
 ```
@@ -88,6 +88,8 @@ MySQL listens on `localhost:3306`, database `studymatch`, user `studymatch`. The
 cd backend
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
+
+To build and test without running it (same as on a clean clone): `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`), which writes `backend/target/studymatch-1.1.0.jar` and the JaCoCo coverage report in `backend/target/site/jacoco/` (open `index.html`).
 
 On start-up Flyway creates the schema and the demo data. The API runs on **http://localhost:8080**. Check it with:
 
@@ -106,6 +108,25 @@ npm run dev
 ```
 
 Open **http://localhost:5173**. Vite forwards every `/api` request to the backend on port 8080, so there is no CORS setup. If the backend is not running, the pages fall back to the mock data in `src/api/examples/`.
+
+### 5. Demo accounts
+
+Every demo account uses the password **`studymatch`** (development and demo only, created by migration V13):
+
+| Role | E-mail |
+|---|---|
+| Admin | `admin@upt.pt` |
+| Teacher | `teacher1@upt.pt`, `teacher2@upt.pt` |
+| Student | the student's own e-mail, e.g. `v10.s01@upt.pt` (Beatriz Almeida) — one account per demo student |
+
+```bash
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "teacher1@upt.pt", "password": "studymatch"}'
+# then send the token: -H "Authorization: Bearer <token>"
+```
+
+Sign-in is **required**: every `/api` request except `GET /api/health` and `POST /api/auth/login` needs the token, and each role may do only what [ADR-0005](docs/decisions/ADR-0005-authentication.md) allows (`403` otherwise). Demo accounts (password `studymatch`): `admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt`, and every V10 student by e-mail (e.g. `v10.s01@upt.pt`). Set `studymatch.security.enabled` to `false` in `application.yml` only to try the API without signing in.
 
 ## Testing
 
@@ -137,7 +158,25 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1 (25 requests, 56 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (81 requests, 178 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+
+### Performance (JMeter)
+
+Needs [Apache JMeter 5.6+](https://jmeter.apache.org/download_jmeter.cgi) (macOS: `brew install jmeter`; Windows: extract the binary zip and use `bin\jmeter.bat`, or add `bin` to `PATH`). With the database and the backend running:
+
+```bash
+jmeter -n -t performance/studymatch-load-plan.jmx -l performance/results.jtl -e -o performance/report
+```
+
+Open `performance/report/index.html`. Scenarios and the baseline vs load results: [`performance/README.md`](performance/README.md).
+
+### Code quality (SonarQube + JaCoCo)
+
+Coverage, complexity, duplication and maintainability issues. Setup, token and scanner command: [`docs/quality/sonarqube.md`](docs/quality/sonarqube.md).
+
+### Security (OWASP ZAP)
+
+Baseline passive scan of the running API with the official ZAP Docker image. Command, report and findings: [`docs/quality/security.md`](docs/quality/security.md) (#128).
 
 ### Continuous integration
 
@@ -148,17 +187,44 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/health` | Service status |
+| POST | `/api/auth/login` | Sign in with `{ "email", "password" }`; returns a session token ([ADR-0005](docs/decisions/ADR-0005-authentication.md)) |
+| GET | `/api/auth/me` | The signed-in user (`Authorization: Bearer <token>`) |
+| POST | `/api/auth/logout` | End the session (204) |
 | GET | `/api/students` | List students |
 | GET | `/api/students/{id}` | One student |
 | POST | `/api/students` | Create a student (body: `frontend/src/api/examples/student-request.json`) |
 | PUT | `/api/students/{id}` | Update a student |
 | GET | `/api/students/{id}/history` | Academic history grouped by academic year and semester |
 | POST | `/api/students/{id}/attempts` | Register an assessment attempt |
-| GET | `/api/course-units` | Course units |
-| GET | `/api/competencies` | Competency catalogue grouped by area |
+| GET | `/api/course-units` | Course units, with their programme and teachers |
+| POST / PUT | `/api/course-units` · `/api/course-units/{id}` | Create / edit a course unit (code, year, semester, ECTS, `programmeId`, `teacherIds`) |
+| GET / PUT | `/api/course-units/{id}/competencies` | Competency weights of a course unit; PUT replaces them all (each weight in ]0, 1], each competency once) |
+| GET / POST | `/api/programmes` | List / create degree programmes |
+| PUT | `/api/programmes/{id}` | Edit a programme |
+| GET | `/api/teachers` | Teachers |
+| GET | `/api/competencies` | Competency catalogue grouped by area, with ids |
+| PUT | `/api/competency-areas/{id}` | Rename an area (the code is fixed) |
+| POST / PUT / DELETE | `/api/competencies` · `/api/competencies/{id}` | Create / edit / delete a competency (`code`, `name`, `areaCode`); 409 while course units weigh it |
 | GET | `/api/students/{id}/profile` | Competency profile, computed on every request ([ADR-0003](docs/decisions/ADR-0003-profile-and-cold-start.md)) |
+| GET | `/api/students/{id}/profile/competencies/{code}/explanation` | How one competency level was computed |
+| GET / PUT | `/api/students/{id}/self-assessment` | Self-assessment used for the cold start |
+| GET / POST | `/api/grouping-contexts` | List / create grouping contexts |
+| GET | `/api/grouping-contexts/{id}` | One context with its participants |
+| PUT | `/api/grouping-contexts/{id}/participants` | Replace the participants |
+| GET / POST | `/api/grouping-contexts/{id}/constraints` | Teacher constraints (`TOGETHER` / `APART`) |
+| DELETE | `/api/grouping-contexts/{id}/constraints/{constraintId}` | Remove a constraint (204) |
+| POST | `/api/grouping-contexts/{id}/generations` | Generate groups, optional `{ "seed": n }` ([ADR-0004](docs/decisions/ADR-0004-matching-strategy.md)) |
+| GET | `/api/grouping-contexts/{id}/generations` | Generation history, newest first |
+| GET | `/api/grouping-contexts/{id}/generations/{generationId}` | One stored generation with groups and explanations |
+| GET / PUT | `/api/grouping-contexts/{id}/settings` | Group sizes and score weights of the context (`minGroupSize`, `maxGroupSize`, `coverageWeight`, `balanceWeight`; defaults 4, 5, 1, 0.5); PUT only while `DRAFT`/`READY` (#189) |
+| POST / GET | `/api/grouping-contexts/{id}/formations` · `.../formations/{formationId}` | Copy a generation into an editable formation `{ "generationId": n }` / read it, with scores and explanations recomputed (#192) |
+| POST | `/api/grouping-contexts/{id}/formations/{formationId}/moves` | Move a student `{ "studentId": n, "toGroup": g }`; 422 when a group would leave 4–5 students or a constraint would break |
+| POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |
+| GET | `/api/students/{id}/groups` | The student's groups: per published or closed context, their group in the latest accepted formation: the group and own explanation, and the group mates by name only (no levels) |
+| POST / GET | `/api/students/{id}/peer-reviews` | Review a group mate of the accepted formation of a published context `{ "formationId": f, "revieweeId": s, "score": 1-5, "comment": "..." }` (`201`; `409` repeated or context not published, `422` not a group mate, oneself or score outside 1–5), and list the reviews the student made. Only the student themselves (#178) |
+| GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments (owner or admin, #178) |
 
-Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` conflict. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
+Errors use one format (`ApiError`): `400` invalid data, `401` not signed in or wrong e-mail/password, `404` not found, `409` conflict, `422` groups cannot be formed (fewer than 4 students or impossible constraints), `429` account locked for 5 minutes after 5 wrong passwords in a row. Example responses for every endpoint live in [`frontend/src/api/examples/`](frontend/src/api/examples/).
 
 ## Troubleshooting
 
@@ -169,6 +235,10 @@ Errors use one format (`ApiError`): `400` invalid data, `404` not found, `409` c
 | Port `3306` already in use | Stop the local MySQL service, or change the host port in `docker-compose.yml` and in `spring.datasource.url` (`backend/src/main/resources/application.yml`) |
 | Testcontainers: `Could not find a valid Docker environment` | Start Docker Desktop / OrbStack and run the tests again |
 | Newman: `connect ECONNREFUSED 127.0.0.1:8080` | Start the backend first (`./mvnw spring-boot:run`) |
+| `Port 8080 was already in use` | Another backend is still running: stop it (Windows: `Get-NetTCPConnection -LocalPort 8080` shows the process id) |
+| `cp` is not recognised (Windows PowerShell) | `Copy-Item .env.example .env` |
+| `jmeter` is not recognised | Use the full path to `bin\jmeter.bat` (Windows) or add JMeter's `bin` folder to `PATH` |
+| JMeter: `Cannot write to '…performance/report' as folder is not empty` | Delete `performance/report` first, or add `-f` to the command to overwrite the previous results |
 | Backend starts but the frontend shows mock data | Check that the backend is on port 8080 and `curl http://localhost:8080/api/health` answers |
 
 ## How we work
@@ -181,10 +251,15 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 - [Contributing / workflow](CONTRIBUTING.md)
 - [Definition of Done](docs/DEFINITION_OF_DONE.md)
 - [Coding conventions](docs/CODING_CONVENTIONS.md)
-- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start
+- [Architecture decisions](docs/decisions/) — ADR-0001 stack, ADR-0003 profile and cold start, ADR-0004 matching strategy, ADR-0005 authentication
+- [Integration tests (Postman / Newman)](postman/README.md)
+- [Performance tests (JMeter)](performance/README.md)
+- [Code quality (SonarQube)](docs/quality/sonarqube.md)
+- [Quality reports](docs/quality/): quality summary, improvements before and after, security
 - [Use-case model](docs/use-cases/)
 - [Domain model](docs/domain/)
 - [Architecture](docs/architecture/)
+- [Sprint reviews and demo scripts](docs/sprint-reviews/)
 
 ## Sprint status
 
@@ -192,3 +267,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening your first branch.
 |---|---|---|
 | 1 | Project foundation — workflow, use cases, domain, architecture, full-stack skeleton | `Sprint 1` |
 | 2 | Academic history, competency profile, cold start, profile explanation, CI | `Sprint 2` |
+| 3 | Grouping contexts, group matching with constraints and explanations, Postman, JMeter, SonarQube, ZAP | `Sprint 3` |

@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
+import pt.upt.studymatch.auth.domain.Role;
 import pt.upt.studymatch.common.api.GlobalExceptionHandler;
 import pt.upt.studymatch.common.config.ClockConfig;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
@@ -38,6 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({GlobalExceptionHandler.class, ClockConfig.class})
 class GroupGenerationControllerTest {
 
+    private static final AuthenticatedUser TEACHER_1 =
+        new AuthenticatedUser(2L, "teacher1@upt.pt", "Demo Teacher 1", Role.TEACHER, null);
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -54,9 +59,10 @@ class GroupGenerationControllerTest {
 
     @Test
     void postGeneratesAndReturns201WithLocationAndContractShape() throws Exception {
-        when(generationService.generate(eq(7L), eq(42L))).thenReturn(generation());
+        when(generationService.generate(eq(7L), eq(42L), eq(TEACHER_1))).thenReturn(generation());
 
         mockMvc.perform(post("/api/grouping-contexts/7/generations")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"seed\":42}"))
             .andExpect(status().isCreated())
@@ -73,15 +79,16 @@ class GroupGenerationControllerTest {
 
     @Test
     void postWithoutBodyUsesARandomSeed() throws Exception {
-        when(generationService.generate(eq(7L), isNull())).thenReturn(generation());
+        when(generationService.generate(eq(7L), isNull(), eq(TEACHER_1))).thenReturn(generation());
 
-        mockMvc.perform(post("/api/grouping-contexts/7/generations"))
+        mockMvc.perform(post("/api/grouping-contexts/7/generations").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isCreated());
     }
 
     @Test
     void negativeSeedReturns400() throws Exception {
         mockMvc.perform(post("/api/grouping-contexts/7/generations")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"seed\":-1}"))
             .andExpect(status().isBadRequest());
@@ -91,9 +98,10 @@ class GroupGenerationControllerTest {
 
     @Test
     void tooFewStudentsReturns422() throws Exception {
-        when(generationService.generate(eq(7L), isNull())).thenThrow(new NotEnoughStudentsException(3, 4));
+        when(generationService.generate(eq(7L), isNull(), eq(TEACHER_1))).thenThrow(new NotEnoughStudentsException(3, 4));
 
         mockMvc.perform(post("/api/grouping-contexts/7/generations")
+                .requestAttr("studymatch.user", TEACHER_1)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isUnprocessableEntity())
@@ -103,20 +111,20 @@ class GroupGenerationControllerTest {
 
     @Test
     void unknownContextReturns404() throws Exception {
-        when(generationService.generate(eq(99L), isNull())).thenThrow(new GroupingContextNotFoundException(99L));
+        when(generationService.generate(eq(99L), isNull(), eq(TEACHER_1))).thenThrow(new GroupingContextNotFoundException(99L));
 
-        mockMvc.perform(post("/api/grouping-contexts/99/generations"))
+        mockMvc.perform(post("/api/grouping-contexts/99/generations").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isNotFound());
     }
 
     @Test
     void historyListsSummariesNewestFirst() throws Exception {
-        when(generationService.history(7L)).thenReturn(List.of(
+        when(generationService.history(7L, TEACHER_1)).thenReturn(List.of(
             new Summary(2L, Instant.parse("2026-11-24T10:00:00Z"), 71.0, 2, "Closest split used."),
             new Summary(1L, Instant.parse("2026-11-23T10:00:00Z"), 76.4, 5, null)
         ));
 
-        mockMvc.perform(get("/api/grouping-contexts/7/generations"))
+        mockMvc.perform(get("/api/grouping-contexts/7/generations").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].id").value(2))
             .andExpect(jsonPath("$[0].groupCount").value(2))
@@ -126,9 +134,9 @@ class GroupGenerationControllerTest {
 
     @Test
     void unknownGenerationReturns404() throws Exception {
-        when(generationService.find(7L, 5L)).thenThrow(new GroupGenerationNotFoundException(7L, 5L));
+        when(generationService.find(7L, 5L, TEACHER_1)).thenThrow(new GroupGenerationNotFoundException(7L, 5L));
 
-        mockMvc.perform(get("/api/grouping-contexts/7/generations/5"))
+        mockMvc.perform(get("/api/grouping-contexts/7/generations/5").requestAttr("studymatch.user", TEACHER_1))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.message").value("Generation 5 not found in grouping context 7"));
     }
