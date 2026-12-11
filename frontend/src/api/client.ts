@@ -46,6 +46,11 @@ export type GroupingConstraint = {
 
 export type GroupingConstraintDraft = Omit<GroupingConstraint, 'id'>
 
+/** One problem of an import file (#179); `field` is null when it is the whole line or file. */
+export type ImportError = { line: number; field: string | null; code: string; message: string }
+
+export type ImportReport = { rows: number; valid: number; errors: ImportError[] }
+
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
 const draftToStudent = (id: number, draft: StudentDraft): Student => ({
@@ -223,6 +228,28 @@ async function sendJson<T>(
   }
 }
 
+/** Sends a file as a form. A 400 with a list of errors keeps it in `details`. */
+async function sendFile<T>(path: string, file: File, errorMessage: string): Promise<T> {
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await apiFetch(path, { method: 'POST', body: form })
+    const payload = (await response.json().catch(() => null)) as
+      | (T & Partial<ImportReport> & { message?: string })
+      | null
+
+    if (!response.ok) {
+      const details = payload?.errors && { rows: payload.rows, valid: payload.valid, errors: payload.errors }
+      throw new ApiError(payload?.message ?? errorMessage, response.status, undefined, details)
+    }
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 async function sendDelete(path: string, errorMessage: string): Promise<void> {
   try {
     const response = await apiFetch(path, { method: 'DELETE' })
@@ -311,6 +338,10 @@ export const api = {
       return payload
     }
   },
+  previewStudentImport: (file: File) =>
+    sendFile<ImportReport>('/api/imports/students/preview', file, 'Unable to check the file.'),
+  importStudents: (file: File) =>
+    sendFile<{ created: number }>('/api/imports/students', file, 'Unable to import the file.'),
   courseUnits: () => getJson<CourseUnit[]>('/api/course-units', mockCourseUnits),
   studentAttempts: async (studentId: number) => {
     const history = await getJson<BackendHistory | null>(`/api/students/${studentId}/history`, null)
