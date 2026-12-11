@@ -12,7 +12,7 @@
 2. Student rates a group mate from 1 to 5 and may add a comment (up to 500 characters).
 3. Student submits (`POST /api/students/{id}/peer-reviews`).
 4. System stores the review; the group mate is shown as already reviewed (`GET /api/students/{id}/peer-reviews`).
-5. The owner of the context (or an admin) reads the average and the number of reviews per student (`GET /api/grouping-contexts/{id}/peer-reviews/summary`).
+5. The owner of the context (or an admin) reads the number of reviews per student and, from two reviews, the average (`GET /api/grouping-contexts/{id}/peer-reviews/summary`).
 
 ## Alternative / exceptional flows
 * **2a.** Student tries to review themselves or someone outside their group → rejected (`422`).
@@ -23,7 +23,8 @@
 
 ## Business rules / constraints
 * **BR-16-1:** Only members of the same group in the accepted formation, never oneself, once per (formation, reviewer, reviewee).
-* **BR-16-2:** Individual reviews are never shown to the reviewee or the teacher, only the average and the count.
+* **BR-16-2:** Individual reviews are never shown to the reviewee, the other group mates or the teacher, only the average and the count. They are anonymous to them, not to the admin: an admin can list the reviews a student made (`GET /api/students/{id}/peer-reviews`), as with any other data.
+* **BR-16-5:** The average is shown only from two reviews of a student; with one, the summary gives the count and no average, because in a small group the teacher could tell who wrote it.
 * **BR-16-3:** Reviews are open only while the context is `PUBLISHED`.
 * **BR-16-4:** Reviews do not change the competency profile. Using them as evidence for the Soft skills area is left for a later version.
 

@@ -14,7 +14,7 @@ The five minimum tests of brief §7.1, the manual security tests of brief §12.2
 | Academic structure (v1.1, #175) | demo teachers listed; create a programme (201), same code again (409); create a course unit with a teacher (201), edit it (200), semester 3 (400), unknown unit (404). Codes are new on every run |
 | Accounts — sign-in and sessions (v1.1, #172) | demo teacher signs in → token; `me` returns the teacher; unknown e-mail → 401 with the same message as a wrong password; sign-out → 204; the old token → 401 |
 | Group formations, student groups and settings (v1.1, #192, #189) | back to 10 participants; settings start at 4–5 / 1.0 / 0.5, change to 3–6 (200), max below min (400); generate → formation (201); move to group 99 (422), move a student of the largest group to the smallest (200, kept on read); READY → accept; the student's groups show that group with the mates by name only; settings after publishing (409); unknown student (404) |
-| Peer review inside groups (v1.1, #178) | the student moved in the previous folder signs in; reviews a group mate (201), the same mate again (409), score 6 (422), oneself (422); lists their review; the summary shows the mate with average 4 from one review, without reviewer or comment |
+| Peer review inside groups (v1.1, #178) | the student moved in the previous folder signs in; reviews a group mate (201), the same mate again (409), score 6 (422), oneself (422); lists their review; the summary shows the mate with one review and no average (it needs two), without reviewer or comment |
 
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
 
