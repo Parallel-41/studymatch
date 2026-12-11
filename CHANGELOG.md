@@ -35,6 +35,7 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
   - a move is refused (`422`) only if it leaves a group further outside the size range of the context than the worse of the two groups was before (with the default 4–5 range and 7 students, 4+3 → 3+4 is allowed), or if it breaks a teacher constraint;
   - accepting a formation publishes its context, and `GET /api/students/{id}/groups` then gives each student their group, its explanation and the names of the group mates.
 - **Group sizes and score weights per context** (#189, PR #242): `GET` and `PUT /api/grouping-contexts/{id}/settings` (V21). Groups of 2 to 10 students, a coverage weight above 0 and up to 1, and a balance weight from 0 to 1; they change only in `DRAFT` or `READY` (`409` otherwise). The defaults keep the rules of v1.0: 4–5 students, weights 1 and 0.5. The form on the context page is not in yet.
+- **Student import from CSV** (#179, PRs #253, #256, #257): on the page "Importar", an admin checks a file and sees every error by line and column before saving anything; then all the students are created or none. Up to 1 MB and 1000 students, in UTF-8, with `,` or `;`; cells that a spreadsheet would run as a formula are refused.
 - **Student area** (#182, part 1, PR #237): dashboard, competency profile with a radar and the explanation of each competency, and self-assessment. The "my groups" page is not in yet.
 
 ### Quality
@@ -44,7 +45,7 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
 - Parameterized tables for the group sizes (0–30 and 100 students) and for the sign-in lock, with their partitions and boundary values (#206, PRs #216, #223).
 - Dependabot: weekly, grouped dependency updates; the two high-severity `npm audit` advisories of v1.0.0 are closed (#210, PR #217).
 - Accessibility checks with axe (WCAG 2.1 A and AA) on the application shell and the base components; they found #225 (#211, PR #226).
-- Security assessment with authentication on: OWASP ZAP baseline scan with no high or medium alerts, and tests of requests without a token, per role, with another student's id, with changed or signed-out tokens, and of the sign-in lock; the CSV import tests wait for the import (#185, PR #235).
+- Security assessment with authentication on: OWASP ZAP baseline scan with no high or medium alerts, and tests of requests without a token, per role, with another student's id, with changed or signed-out tokens, of the sign-in lock and of the CSV import (#185, PRs #235, #256).
 - The Postman collection, the JMeter plan and the API integration tests sign in first (#173, PR #233).
 
 ### Fixed
