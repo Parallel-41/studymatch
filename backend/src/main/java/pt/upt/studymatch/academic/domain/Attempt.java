@@ -17,10 +17,10 @@ import pt.upt.studymatch.academic.infrastructure.GradeAttributeConverter;
 import pt.upt.studymatch.common.domain.Grade;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "attempt")
-// Representa uma tentativa de avaliação de uma inscrição numa unidade curricular.
 public class Attempt {
 
     @Id
@@ -55,9 +55,15 @@ public class Attempt {
         LocalDate date
     ) {
         this.enrolment = enrolment;
-        this.season = season;
+        this.season = Objects.requireNonNull(season, "season");
         this.grade = grade;
-        this.date = date;
+        this.date = Objects.requireNonNull(date, "date");
+    }
+
+    public void update(AssessmentSeason season, Grade grade, LocalDate date) {
+        this.season = Objects.requireNonNull(season, "season");
+        this.grade = grade;
+        this.date = Objects.requireNonNull(date, "date");
     }
 
     public Long getId() {
