@@ -90,10 +90,23 @@ export type StudentGroup = {
   members: { studentId: number; number: string; name: string }[]
 }
 
+/** A review the student made of a group mate (#178). */
+export type PeerReview = {
+  id: number
+  formationId: number
+  revieweeId: number
+  score: number
+  comment: string | null
+  createdAt: string
+}
+
+export type PeerReviewDraft = Pick<PeerReview, 'formationId' | 'revieweeId' | 'score'> & { comment: string }
+
 export type GroupingContext = {
   id: number
   name: string
   description: string
+  status: 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
   createdAt: string
   studentIds: number[]
 }
