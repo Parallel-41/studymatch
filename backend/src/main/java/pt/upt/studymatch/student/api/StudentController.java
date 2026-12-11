@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.upt.studymatch.student.application.StudentService;
+import pt.upt.studymatch.student.application.StudentService.CreatedStudent;
 import pt.upt.studymatch.student.domain.Student;
 
 import java.net.URI;
@@ -54,13 +55,13 @@ public class StudentController {
     public ResponseEntity<StudentResponse> createStudent(
         @Valid @RequestBody StudentRequest request
     ) {
-        Student saved = studentService.create(request.toCommand());
+        CreatedStudent created = studentService.createWithInitialPassword(request.toCommand());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(saved.getId())
+            .buildAndExpand(created.student().getId())
             .toUri();
         return ResponseEntity.created(location)
-            .body(StudentResponse.from(saved, clock));
+            .body(StudentResponse.created(created.student(), clock, created.initialPassword()));
     }
 
     @PutMapping("/{id}")

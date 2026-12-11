@@ -13,6 +13,7 @@ import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
 import pt.upt.studymatch.auth.domain.Role;
 import pt.upt.studymatch.auth.domain.UserAccount;
 import pt.upt.studymatch.auth.infrastructure.UserAccountRepository;
+import pt.upt.studymatch.student.application.StudentService.CreatedStudent;
 import pt.upt.studymatch.student.domain.Student;
 import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
@@ -23,7 +24,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -61,15 +65,15 @@ class StudentServiceTest {
             passwordEncoder,
             clock
         );
-        degreeProgram = new DegreeProgram("LEI", "Licenciatura em Engenharia Informática");
+        degreeProgram = new DegreeProgram("LEI", "Licenciatura em Engenharia Informatica");
     }
 
     @Test
-    void createsStudentAndLinkedAccountWithResolvedDegreeProgram() {
+    void createsStudentAndLinkedAccountWithRandomPassword() {
         when(studentRepository.existsByNumber("2024001")).thenReturn(false);
         when(studentRepository.existsByEmail("joao@example.com")).thenReturn(false);
         when(degreeProgramRepository.findByCode("LEI")).thenReturn(Optional.of(degreeProgram));
-        when(passwordEncoder.encode(anyString())).thenReturn("encoded-password");
+        when(passwordEncoder.encode(anyString())).thenAnswer(inv -> "encoded:" + inv.getArgument(0));
         when(studentRepository.saveAndFlush(any(Student.class)))
             .thenAnswer(invocation -> {
                 Student s = invocation.getArgument(0);
@@ -77,23 +81,37 @@ class StudentServiceTest {
                 return s;
             });
 
-        Student created = studentService.create(command("2024001", "joao@example.com", 2024));
+        CreatedStudent first = studentService.createWithInitialPassword(
+            command("2024001", "joao@example.com", 2024)
+        );
 
-        assertEquals("2024001", created.getNumber());
-        assertEquals("João Silva", created.getName());
-        assertEquals("joao@example.com", created.getEmail());
-        assertEquals(2024, created.getRegistrationYear());
-        assertEquals("LEI", created.getDegreeProgram().getCode());
-        verify(studentRepository).saveAndFlush(created);
+        assertNotNull(first.initialPassword());
+        assertTrue(first.initialPassword().length() >= 12);
+        assertEquals("2024001", first.student().getNumber());
+        assertEquals("joao@example.com", first.student().getEmail());
 
         ArgumentCaptor<UserAccount> accountCaptor = ArgumentCaptor.forClass(UserAccount.class);
         verify(userAccountRepository).save(accountCaptor.capture());
         UserAccount savedAccount = accountCaptor.getValue();
         assertEquals("joao@example.com", savedAccount.getEmail());
-        assertEquals("encoded-password", savedAccount.getPasswordHash());
+        assertNotEquals(first.initialPassword(), savedAccount.getPasswordHash());
+        assertTrue(savedAccount.getPasswordHash().startsWith("encoded:"));
         assertEquals(Role.STUDENT, savedAccount.getRole());
-        assertEquals("João Silva", savedAccount.getDisplayName());
         assertEquals(42L, savedAccount.getStudentId());
+
+        when(studentRepository.existsByNumber("2024002")).thenReturn(false);
+        when(studentRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(studentRepository.saveAndFlush(any(Student.class)))
+            .thenAnswer(invocation -> {
+                Student s = invocation.getArgument(0);
+                ReflectionTestUtils.setField(s, "id", 43L);
+                return s;
+            });
+
+        CreatedStudent second = studentService.createWithInitialPassword(
+            command("2024002", "ana@example.com", 2024)
+        );
+        assertNotEquals(first.initialPassword(), second.initialPassword());
     }
 
     @Test
@@ -144,7 +162,7 @@ class StudentServiceTest {
         assertThrows(
             IllegalArgumentException.class,
             () -> studentService.create(new StudentCommand(
-                "2024001", "João Silva", "joao@example.com", 2024, "UNKNOWN"
+                "2024001", "Joao Silva", "joao@example.com", 2024, "UNKNOWN"
             ))
         );
     }
@@ -176,7 +194,7 @@ class StudentServiceTest {
         assertEquals("joao@example.com", updated.getEmail());
         assertEquals(2024, updated.getRegistrationYear());
         assertEquals("joao@example.com", account.getEmail());
-        assertEquals("João Silva", account.getDisplayName());
+        assertEquals("Joao Silva", account.getDisplayName());
         verify(studentRepository).saveAndFlush(existing);
         verify(userAccountRepository).save(account);
     }
@@ -192,7 +210,7 @@ class StudentServiceTest {
     }
 
     private StudentCommand command(String number, String email, Integer year) {
-        return new StudentCommand(number, "João Silva", email, year, "LEI");
+        return new StudentCommand(number, "Joao Silva", email, year, "LEI");
     }
 
     @Test

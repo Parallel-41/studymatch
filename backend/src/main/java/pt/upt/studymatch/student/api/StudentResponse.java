@@ -1,10 +1,12 @@
 package pt.upt.studymatch.student.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import pt.upt.studymatch.student.domain.Student;
 
 import java.time.Clock;
 
 /** Explicit JSON contract for a student, independent of the JPA entity graph. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record StudentResponse(
     Long id,
     String number,
@@ -12,7 +14,8 @@ public record StudentResponse(
     String email,
     Integer registrationYear,
     int currentYear,
-    DegreeProgramResponse degreeProgram
+    DegreeProgramResponse degreeProgram,
+    String initialPassword
 ) {
 
     public static StudentResponse from(Student student, Clock clock) {
@@ -26,7 +29,28 @@ public record StudentResponse(
             new DegreeProgramResponse(
                 student.getDegreeProgram().getCode(),
                 student.getDegreeProgram().getName()
-            )
+            ),
+            null
+        );
+    }
+
+    public static StudentResponse created(
+        Student student,
+        Clock clock,
+        String initialPassword
+    ) {
+        return new StudentResponse(
+            student.getId(),
+            student.getNumber(),
+            student.getName(),
+            student.getEmail(),
+            student.getRegistrationYear(),
+            student.currentYear(clock),
+            new DegreeProgramResponse(
+                student.getDegreeProgram().getCode(),
+                student.getDegreeProgram().getName()
+            ),
+            initialPassword
         );
     }
 
