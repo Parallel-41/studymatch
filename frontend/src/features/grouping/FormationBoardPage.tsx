@@ -50,6 +50,7 @@ export function FormationBoardPage() {
   const members = currentFormation?.groups.flatMap((group) =>
     group.members.map((member) => ({ ...member, groupNumber: group.number })),
   ) ?? []
+  const formationAccepted = currentFormation?.acceptedAt !== null
 
   const handleMove = async () => {
     if (!studentId || !destination) return
@@ -117,7 +118,7 @@ export function FormationBoardPage() {
           <section aria-label={copy.moveTitle} className="mb-6 flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm">
               {copy.student}
-              <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+              <select disabled={formationAccepted} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
                 <option value="">{copy.selectStudent}</option>
                 {members.map((member) => (
                   <option key={member.studentId} value={member.studentId}>
@@ -128,14 +129,14 @@ export function FormationBoardPage() {
             </label>
             <label className="grid gap-1 text-sm">
               {copy.destination}
-              <select value={destination} onChange={(event) => setDestination(event.target.value)}>
+              <select disabled={formationAccepted} value={destination} onChange={(event) => setDestination(event.target.value)}>
                 <option value="">{copy.selectDestination}</option>
                 {currentFormation.groups.map((group) => (
                   <option key={group.number} value={group.number}>{copy.group} {group.number}</option>
                 ))}
               </select>
             </label>
-            <Button disabled={!studentId || !destination || moving} onClick={() => void handleMove()}>
+            <Button disabled={formationAccepted || !studentId || !destination || moving} onClick={() => void handleMove()}>
               {moving ? copy.moving : copy.move}
             </Button>
           </section>

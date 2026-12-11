@@ -80,6 +80,15 @@ describe('FormationBoardPage', () => {
     expect(screen.getByText('84.2 / 100')).toBeInTheDocument()
   })
 
+  it('disables move controls after the formation is accepted', async () => {
+    vi.spyOn(api, 'groupFormation').mockResolvedValue({ ...formation, acceptedAt: '2026-12-11T10:05:00Z' })
+    renderPage()
+
+    expect(await screen.findByRole('combobox', { name: messages.grouping.formationBoard.student })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: messages.grouping.formationBoard.destination })).toBeDisabled()
+    expect(screen.getByRole('button', { name: messages.grouping.formationBoard.move })).toBeDisabled()
+  })
+
   it('offers to mark the context ready after a 409 and accepts after readiness', async () => {
     const user = userEvent.setup()
     const accept = vi.spyOn(api, 'acceptFormation')
@@ -91,6 +100,7 @@ describe('FormationBoardPage', () => {
       description: '',
       createdAt: formation.createdAt,
       studentIds: [12, 13],
+      status: 'DRAFT',
     })
     renderPage()
 
