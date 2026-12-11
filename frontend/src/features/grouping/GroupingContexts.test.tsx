@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { GroupingEligibleStudent } from '../../api/types'
@@ -37,7 +38,7 @@ describe('GroupingContexts', () => {
     vi.spyOn(api, 'groupingContext').mockResolvedValue(context)
     vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
 
-    render(<GroupingContexts />)
+    render(<MemoryRouter><GroupingContexts /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: context.name })).toBeInTheDocument()
     expect(screen.getByText('Cold start')).toBeInTheDocument()
@@ -51,7 +52,7 @@ describe('GroupingContexts', () => {
     vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
     const getGenerations = vi.spyOn(api, 'groupGenerations').mockResolvedValue([])
 
-    render(<GroupingContexts />)
+    render(<MemoryRouter><GroupingContexts /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: context.name, level: 2 })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Design studio teams/ }))
@@ -64,7 +65,7 @@ describe('GroupingContexts', () => {
     vi.spyOn(api, 'groupingContexts').mockRejectedValue(new Error('Contexts unavailable.'))
     vi.spyOn(api, 'groupingStudents').mockResolvedValue([student])
 
-    render(<GroupingContexts />)
+    render(<MemoryRouter><GroupingContexts /></MemoryRouter>)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Contexts unavailable.')
     expect(screen.queryByText('Loading contexts...')).not.toBeInTheDocument()
@@ -75,7 +76,7 @@ describe('GroupingContexts', () => {
     vi.spyOn(api, 'groupingContext').mockResolvedValue(context)
     vi.spyOn(api, 'groupingStudents').mockRejectedValue(new Error('Backend unavailable'))
 
-    render(<GroupingContexts />)
+    render(<MemoryRouter><GroupingContexts /></MemoryRouter>)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Backend unavailable')
     expect(screen.queryByRole('checkbox', { name: 'Select Ana Ribeiro' })).not.toBeInTheDocument()
@@ -88,7 +89,7 @@ describe('GroupingContexts', () => {
     const create = vi.spyOn(api, 'createGroupingContext').mockResolvedValue(context)
     const save = vi.spyOn(api, 'saveGroupingParticipants').mockResolvedValue({ ...context, studentIds: [8] })
 
-    render(<GroupingContexts />)
+    render(<MemoryRouter><GroupingContexts /></MemoryRouter>)
 
     await user.click(await screen.findByRole('button', { name: 'New context' }))
     await user.type(screen.getByLabelText('Context name'), context.name)
