@@ -71,6 +71,11 @@ class PeerReviewApiIntegrationTest {
             + ",\"comment\":\"Did their part.\"}";
     }
 
+    private static JsonNode line(JsonNode summary, long studentId) {
+        return StreamSupport.stream(summary.spliterator(), false)
+            .filter(line -> line.get("studentId").asLong() == studentId).findFirst().orElseThrow();
+    }
+
     @Test
     void groupMatesReviewEachOtherOnceWhileTheContextIsPublished() {
         // nine students with a demo account (V13): a group of 5 and a group of 4
@@ -131,20 +136,26 @@ class PeerReviewApiIntegrationTest {
         assertEquals(formationId, mine.get(0).get("formationId").asLong());
         assertEquals(mate, mine.get(0).get("revieweeId").asLong());
 
-        // the owner reads the average per student, without who reviewed or the comments
+        // the owner reads the average per student, without who reviewed or the comments,
+        // and only from two reviews: one alone would be what that mate wrote
         assertEquals(201, call(mateToken, HttpMethod.POST, "/api/students/" + mate + "/peer-reviews",
             review(formationId, reviewer, 2)).getStatusCode().value());
+        String otherMateToken = login(accounts.get(ids.indexOf(otherMate)).get("email").toString());
+        assertEquals(201, call(otherMateToken, HttpMethod.POST, "/api/students/" + otherMate + "/peer-reviews",
+            review(formationId, mate, 5)).getStatusCode().value());
         ResponseEntity<JsonNode> summary = call(teacher, HttpMethod.GET, context + "/peer-reviews/summary", null);
         assertEquals(200, summary.getStatusCode().value());
         assertEquals(2, summary.getBody().size());
         summary.getBody().forEach(line -> {
-            assertEquals(1, line.get("reviews").asLong());
             assertFalse(line.has("reviewerId"));
             assertFalse(line.has("comment"));
         });
-        JsonNode mateLine = StreamSupport.stream(summary.getBody().spliterator(), false)
-            .filter(line -> line.get("studentId").asLong() == mate).findFirst().orElseThrow();
-        assertEquals(4.0, mateLine.get("averageScore").asDouble());
+        JsonNode mateLine = line(summary.getBody(), mate);
+        assertEquals(2, mateLine.get("reviews").asLong());
+        assertEquals(4.5, mateLine.get("averageScore").asDouble());
+        JsonNode reviewerLine = line(summary.getBody(), reviewer);
+        assertEquals(1, reviewerLine.get("reviews").asLong());
+        assertTrue(reviewerLine.get("averageScore").isNull());
         assertEquals(403, call(login("teacher2@upt.pt"), HttpMethod.GET, context + "/peer-reviews/summary", null)
             .getStatusCode().value());
 

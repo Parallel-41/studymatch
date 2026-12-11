@@ -1,4 +1,6 @@
-import { Home, LayoutDashboard, Network, Radar, SlidersHorizontal, Users, UsersRound, type LucideIcon } from 'lucide-react'
+import {
+  Home, LayoutDashboard, Network, Radar, SlidersHorizontal, Upload, Users, UsersRound, type LucideIcon,
+} from 'lucide-react'
 import type { Role } from '../api/session'
 import { messages } from '../i18n/messages'
 
@@ -8,6 +10,7 @@ import { messages } from '../i18n/messages'
  */
 export const PAGE_ROLES = {
   students: ['ADMIN'],
+  imports: ['ADMIN'],
   contexts: ['TEACHER', 'ADMIN'],
   studentArea: ['STUDENT'],
 } as const satisfies Record<string, readonly Role[]>
@@ -28,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/autoavaliacao', label: messages.nav.selfAssessment, icon: SlidersHorizontal, roles: PAGE_ROLES.studentArea },
   { to: '/grupos', label: messages.nav.groups, icon: UsersRound, roles: PAGE_ROLES.studentArea },
   { to: '/alunos', label: messages.nav.students, icon: Users, roles: PAGE_ROLES.students },
+  { to: '/importar', label: messages.nav.imports, icon: Upload, roles: PAGE_ROLES.imports },
   { to: '/contextos', label: messages.nav.contexts, icon: Network, roles: PAGE_ROLES.contexts },
 ]
 

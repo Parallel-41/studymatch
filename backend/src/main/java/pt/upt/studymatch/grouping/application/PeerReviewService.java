@@ -95,6 +95,9 @@ public class PeerReviewService {
             .toList();
     }
 
+    /** Below this many reviews the average is not shown: in a small group it would tell who wrote it. */
+    public static final int MIN_REVIEWS = 2;
+
     /** Average and number of reviews per reviewed student, for the owner of the context or an admin. */
     public List<PeerReviewSummaryView> summary(Long contextId, AuthenticatedUser actor) {
         contextService.findById(contextId, actor);
@@ -105,9 +108,10 @@ public class PeerReviewService {
         return rows.stream()
             .map(row -> {
                 Student student = students.get((Long) row[0]);
-                double average = Math.round((Double) row[1] * 100.0) / 100.0;
+                long reviews = (Long) row[2];
+                Double average = reviews < MIN_REVIEWS ? null : Math.round((Double) row[1] * 100.0) / 100.0;
                 return new PeerReviewSummaryView(student.getId(), student.getNumber(), student.getName(), average,
-                    (Long) row[2]);
+                    reviews);
             })
             .sorted(Comparator.comparing(PeerReviewSummaryView::name))
             .toList();
