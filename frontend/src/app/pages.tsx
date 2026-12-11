@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
 import { StudentImport } from '../features/imports/StudentImport'
 import { StudentAreaProfile } from '../features/student-area/StudentAreaProfile'
@@ -71,10 +71,12 @@ export function StudentImportPage() {
 
 /** The v1.0 contexts page inside the new shell; it moves to the new components with F2 (#181). */
 export function ContextsPage() {
+  const { contextId } = useParams()
+
   return (
     <>
       <PageHeader kicker={messages.pages.contexts.kicker} title={messages.pages.contexts.title} />
-      <GroupingContexts />
+      <GroupingContexts initialContextId={contextId ? Number(contextId) : undefined} />
     </>
   )
 }

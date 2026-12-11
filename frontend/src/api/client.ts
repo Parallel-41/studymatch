@@ -10,8 +10,11 @@ import type {
   StudentAttemptDraft,
   GroupGeneration,
   GroupGenerationHistoryItem,
+  GroupFormation,
   SelfAssessmentData,
   StudentGroup,
+  PeerReview,
+  PeerReviewDraft,
 } from './types'
 import {
   fromBackendExplanation,
@@ -404,6 +407,9 @@ export const api = {
     }
   },
   studentGroups: (studentId: number) => getRequiredJson<StudentGroup[]>(`/api/students/${studentId}/groups`),
+  peerReviews: (studentId: number) => getRequiredJson<PeerReview[]>(`/api/students/${studentId}/peer-reviews`),
+  reviewPeer: (studentId: number, draft: PeerReviewDraft) =>
+    sendJson<PeerReview>('POST', `/api/students/${studentId}/peer-reviews`, draft, 'Não foi possível enviar a avaliação.'),
   getSelfAssessment: (studentId: number) =>
     getRequiredJson<SelfAssessmentData>(`/api/students/${studentId}/self-assessment`),
   saveSelfAssessment: (studentId: number, data: SelfAssessmentData) =>
@@ -424,6 +430,36 @@ export const api = {
     getRequiredJson<GroupGenerationHistoryItem[]>(`/api/grouping-contexts/${contextId}/generations`),
   groupGeneration: (contextId: number, generationId: number) =>
     getRequiredJson<GroupGeneration>(`/api/grouping-contexts/${contextId}/generations/${generationId}`),
+  createFormation: (contextId: number, generationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations`,
+      { generationId },
+      'Unable to create a formation.',
+    ),
+  groupFormation: (contextId: number, formationId: number) =>
+    getRequiredJson<GroupFormation>(`/api/grouping-contexts/${contextId}/formations/${formationId}`),
+  moveFormationStudent: (contextId: number, formationId: number, studentId: number, toGroup: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/moves`,
+      { studentId, toGroup },
+      'Unable to move the student.',
+    ),
+  markGroupingContextReady: (contextId: number) =>
+    sendJson<GroupingContext>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/ready`,
+      {},
+      'Unable to mark the context as ready.',
+    ),
+  acceptFormation: (contextId: number, formationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/accept`,
+      {},
+      'Unable to accept the formation.',
+    ),
   generateGroups: async (contextId: number) => {
     try {
       const response = await apiFetch(`/api/grouping-contexts/${contextId}/generations`, {
