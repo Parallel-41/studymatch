@@ -90,10 +90,23 @@ export type StudentGroup = {
   members: { studentId: number; number: string; name: string }[]
 }
 
+/** A review the student made of a group mate (#178). */
+export type PeerReview = {
+  id: number
+  formationId: number
+  revieweeId: number
+  score: number
+  comment: string | null
+  createdAt: string
+}
+
+export type PeerReviewDraft = Pick<PeerReview, 'formationId' | 'revieweeId' | 'score'> & { comment: string }
+
 export type GroupingContext = {
   id: number
   name: string
   description: string
+  status: 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
   createdAt: string
   studentIds: number[]
 }
@@ -151,3 +164,15 @@ export type QuizQuestion = { id: number; prompt: string; options: QuizOption[] }
 export type Quiz = { id: number; title: string; areaCode: string; questions: QuizQuestion[] }
 export type QuizAttemptResult = { quizId: number; areaCode: string; score: number; correctAnswers: number; totalQuestions: number }
 export type QuizScore = { quizId: number; title: string; areaCode: string; score: number; attemptedAt: string }
+
+export type GroupFormationGroup = Omit<GeneratedGroup, 'id'> & { id: number | null }
+
+export type GroupFormation = {
+  id: number
+  contextId: number
+  generationId: number
+  createdAt: string
+  acceptedAt: string | null
+  score: number
+  groups: GroupFormationGroup[]
+}

@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import pt.upt.studymatch.academic.application.AttemptNotFoundException;
 import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
 import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
@@ -74,7 +76,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         HttpMessageNotReadableException.class,
         ConstraintViolationException.class,
-        MethodArgumentTypeMismatchException.class
+        MethodArgumentTypeMismatchException.class,
+        MultipartException.class
     })
     public ResponseEntity<ApiError> handleMalformedRequest(
         Exception exception,
@@ -83,6 +86,19 @@ public class GlobalExceptionHandler {
         return response(
             HttpStatus.BAD_REQUEST,
             "Invalid request data.",
+            request
+        );
+    }
+
+    /** A file larger than {@code spring.servlet.multipart.max-file-size} (#179). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleFileTooLarge(
+        MaxUploadSizeExceededException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.BAD_REQUEST,
+            "The file must not be larger than 1 MB.",
             request
         );
     }
