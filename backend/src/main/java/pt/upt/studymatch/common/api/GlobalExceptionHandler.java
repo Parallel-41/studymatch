@@ -1,7 +1,5 @@
 package pt.upt.studymatch.common.api;
 
-import pt.upt.studymatch.academic.application.AttemptNotFoundException;
-import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +14,17 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
+import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
+import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
+import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
+import pt.upt.studymatch.auth.application.AccountLockedException;
+import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
+import pt.upt.studymatch.auth.application.InvalidCredentialsException;
+import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupFormationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
 import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
@@ -106,6 +115,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
+        StudentNotFoundException.class,
+        EnrolmentNotFoundException.class,
+        AttemptNotFoundException.class,
+        CompetencyNotFoundException.class,
+        GroupingContextNotFoundException.class,
+        GroupingConstraintNotFoundException.class,
+        GroupGenerationNotFoundException.class,
+        GroupFormationNotFoundException.class,
+        ProgrammeNotFoundException.class,
+        CourseUnitNotFoundException.class,
+        CatalogueEntryNotFoundException.class
+    })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,
         WebRequest request
