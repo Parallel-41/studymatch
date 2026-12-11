@@ -177,6 +177,48 @@ class GroupFormationApiIntegrationTest {
 
         Long mover = formation.groups().get(0).members().get(0).studentId();
         assertEquals(409, post(token, base + "/moves", moveBody(mover, 2), String.class).getStatusCode().value());
+
+        // the student now sees the accepted group, with the explanation
+        JsonNode mine = groupLine(token, mover, formation.contextId());
+        assertNotNull(mine, "the published context is listed");
+        assertEquals(formation.id().longValue(), mine.get("formationId").asLong());
+        assertEquals(1, mine.get("groupNumber").asInt());
+        assertTrue(mine.get("groupExplanation").asText().startsWith("Covers"));
+        assertTrue(mine.hasNonNull("explanation"));
+        // group mates: name only, no levels or explanations (#241 review)
+        assertEquals(List.of("name", "number", "studentId"),
+            sortedFields(mine.get("members").get(0)));
+
+        assertEquals(404, restTemplate.exchange("/api/students/999999/groups", HttpMethod.GET, bearerOnly(token),
+            String.class).getStatusCode().value());
+
+        // unpublished: hidden; accepted again: only the newer formation counts
+        assertEquals(200, post(token, context + "/unpublish", "", String.class).getStatusCode().value());
+        assertEquals(null, groupLine(token, mover, formation.contextId()));
+        Long second = post(token, context + "/formations", "{\"generationId\":" + formation.generationId() + "}",
+            GroupFormationView.class).getBody().id();
+        assertEquals(200, post(token, context + "/formations/" + second + "/accept", "", String.class)
+            .getStatusCode().value());
+        assertEquals(second.longValue(), groupLine(token, mover, formation.contextId()).get("formationId").asLong());
+    }
+
+    private static List<String> sortedFields(JsonNode node) {
+        List<String> names = new java.util.ArrayList<>();
+        node.fieldNames().forEachRemaining(names::add);
+        return names.stream().sorted().toList();
+    }
+
+    private JsonNode groupLine(String token, Long studentId, Long contextId) {
+        JsonNode groups = restTemplate.exchange("/api/students/" + studentId + "/groups", HttpMethod.GET,
+            bearerOnly(token), JsonNode.class).getBody();
+        JsonNode found = null;
+        for (JsonNode line : groups) {
+            if (line.get("contextId").asLong() == contextId) {
+                assertEquals(null, found, "one line per context");
+                found = line;
+            }
+        }
+        return found;
     }
 
     @Test

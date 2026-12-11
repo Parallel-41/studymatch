@@ -39,7 +39,7 @@ Forces:
   |---|---|
   | ADMIN | everything |
   | TEACHER | read students, their trajectories, profiles and quiz scores; read the catalogue (course units, competencies, programmes, teachers, quizzes); work on grouping contexts (owning a context is checked by #174) |
-  | STUDENT | read their own student record, history and trajectory (`/history`, `/trajectory`), profile, explanations, self-assessment and quiz scores (`/quiz-scores`); answer their own self-assessment and quizzes (`POST /quiz-attempts`); read the catalogue and the quizzes |
+  | STUDENT | read their own student record, history and trajectory (`/history`, `/trajectory`), profile, explanations, self-assessment, quiz scores (`/quiz-scores`) and groups (`/groups`, #192: the group mates by name only, without their levels); answer their own self-assessment and quizzes (`POST /quiz-attempts`); read the catalogue and the quizzes |
   | every role | `/api/auth/me`, `/api/auth/logout` |
 - **Demo accounts** (V13, password `studymatch`): `admin@upt.pt`, `teacher1@upt.pt`, `teacher2@upt.pt` and one student account per student that exists at that migration, with the student's e-mail. They are for development and the demo only.
 

@@ -20,7 +20,7 @@ public final class AccessRules {
 
     /** What a student may read about themselves. */
     private static final Pattern OWN_READABLE = Pattern.compile(
-        "(/history|/trajectory|/profile(/competencies/[^/]+/explanation)?|/self-assessment|/quiz-scores)?");
+        "(/history|/trajectory|/profile(/competencies/[^/]+/explanation)?|/self-assessment|/quiz-scores|/groups)?");
 
     private static final Pattern GROUPING = Pattern.compile("/api/grouping-contexts(/.*)?");
 
@@ -55,7 +55,7 @@ public final class AccessRules {
         return studentId != null && studentId.toString().equals(pathId);
     }
 
-    /** A student reads their trajectory, profile, self-assessment and quiz scores, and answers both. */
+    /** A student reads their trajectory, profile, self-assessment, quiz scores and groups, and answers the self-assessment and quizzes. */
     private static boolean studentMay(String method, String rest) {
         return (READ.contains(method) && OWN_READABLE.matcher(rest).matches())
             || ("PUT".equals(method) && "/self-assessment".equals(rest))
