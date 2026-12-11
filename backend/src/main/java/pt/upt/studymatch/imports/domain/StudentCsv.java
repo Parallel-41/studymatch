@@ -17,6 +17,9 @@ public final class StudentCsv {
 
     public static final int MAX_ROWS = 1000;
 
+    /** Excel writes it at the start of a UTF-8 CSV file. */
+    private static final String BYTE_ORDER_MARK = "\uFEFF";
+
     /** The cells of one student, as written, and the line where they start. */
     public record Row(int line, List<String> cells) {
 
@@ -60,7 +63,7 @@ public final class StudentCsv {
     private static String decode(byte[] file) {
         try {
             String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(file)).toString();
-            return text.startsWith("﻿") ? text.substring(1) : text;
+            return text.startsWith(BYTE_ORDER_MARK) ? text.substring(1) : text;
         } catch (CharacterCodingException e) {
             throw fileError(1, ImportError.Code.NOT_UTF8, "The file must be a text file in UTF-8.");
         }
@@ -102,7 +105,8 @@ public final class StudentCsv {
             char c = text.charAt(i);
             if (c != '"') {
                 cell.append(c);
-                line += c == '\n' ? 1 : 0;
+                // \r\n, \n and a lone \r each start a new line of the file
+                line += c == '\n' || (c == '\r' && !text.startsWith("\r\n", i)) ? 1 : 0;
                 i++;
             } else if (text.startsWith("\"\"", i)) {
                 cell.append('"');
