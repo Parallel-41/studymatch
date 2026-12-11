@@ -150,6 +150,30 @@ class GroupFormationApiIntegrationTest {
     }
 
     @Test
+    void theSettingsOfAContextShapeItsNextGeneration() {
+        String token = loginTeacher();
+        Long contextId = contextWith(token, 9);
+        String settings = "/api/grouping-contexts/" + contextId + "/settings";
+        assertEquals("{\"minGroupSize\":4,\"maxGroupSize\":5,\"coverageWeight\":1.0,\"balanceWeight\":0.5}",
+            restTemplate.exchange(settings, HttpMethod.GET, bearerOnly(token), String.class).getBody());
+
+        ResponseEntity<String> changed = restTemplate.exchange(settings, HttpMethod.PUT, bearerJson(token,
+            "{\"minGroupSize\":2,\"maxGroupSize\":3,\"coverageWeight\":1,\"balanceWeight\":0}"), String.class);
+        assertEquals(200, changed.getStatusCode().value());
+        assertEquals(List.of(3, 3, 3), generate(token, contextId, "{\"seed\":42}").getBody().groups().stream()
+            .map(group -> group.members().size()).toList());
+
+        for (String wrong : List.of(
+            "{\"minGroupSize\":4,\"maxGroupSize\":3,\"coverageWeight\":1,\"balanceWeight\":0.5}",
+            "{\"minGroupSize\":1,\"maxGroupSize\":3,\"coverageWeight\":1,\"balanceWeight\":0.5}",
+            "{\"minGroupSize\":2,\"maxGroupSize\":3,\"coverageWeight\":0,\"balanceWeight\":0.5}",
+            "{\"minGroupSize\":2,\"maxGroupSize\":3,\"balanceWeight\":0.5}")) {
+            assertEquals(400, restTemplate.exchange(settings, HttpMethod.PUT, bearerJson(token, wrong), String.class)
+                .getStatusCode().value(), wrong);
+        }
+    }
+
+    @Test
     void aMoveThatBreaksTheSizesGives422() {
         String token = loginTeacher();
         GroupFormationView formation = formation(token);

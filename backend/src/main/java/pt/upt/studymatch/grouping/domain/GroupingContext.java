@@ -54,6 +54,18 @@ public class GroupingContext {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "min_group_size", nullable = false)
+    private int minGroupSize = GroupSizePlanner.MIN_GROUP_SIZE;
+
+    @Column(name = "max_group_size", nullable = false)
+    private int maxGroupSize = GroupSizePlanner.MAX_GROUP_SIZE;
+
+    @Column(name = "coverage_weight", nullable = false)
+    private double coverageWeight = GroupScorer.COVERAGE_WEIGHT;
+
+    @Column(name = "balance_weight", nullable = false)
+    private double balanceWeight = GroupScorer.SPREAD_WEIGHT;
+
     @ElementCollection
     @CollectionTable(name = "grouping_participant", joinColumns = @JoinColumn(name = "context_id"))
     @Column(name = "student_id", nullable = false)
@@ -143,6 +155,26 @@ public class GroupingContext {
         this.status = GroupingContextStatus.CLOSED;
     }
 
+    /** Group sizes and score weights of this context (#189); only while groups can still be generated. */
+    public void changeSettings(int minSize, int maxSize, double coverage, double balance) {
+        ensureCanGenerate();
+        // the constructors validate the values (400 through IllegalArgumentException)
+        new GroupSizePlanner(minSize, maxSize);
+        new GroupScorer(coverage, balance);
+        this.minGroupSize = minSize;
+        this.maxGroupSize = maxSize;
+        this.coverageWeight = coverage;
+        this.balanceWeight = balance;
+    }
+
+    public GroupSizePlanner planner() {
+        return new GroupSizePlanner(minGroupSize, maxGroupSize);
+    }
+
+    public GroupScorer scorer() {
+        return new GroupScorer(coverageWeight, balanceWeight);
+    }
+
     public boolean isOwnedBy(Long accountId) {
         return ownerAccountId != null && ownerAccountId.equals(accountId);
     }
@@ -209,6 +241,22 @@ public class GroupingContext {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public int getMinGroupSize() {
+        return minGroupSize;
+    }
+
+    public int getMaxGroupSize() {
+        return maxGroupSize;
+    }
+
+    public double getCoverageWeight() {
+        return coverageWeight;
+    }
+
+    public double getBalanceWeight() {
+        return balanceWeight;
     }
 
     /** Participant ids in ascending order, so API responses are stable. */
