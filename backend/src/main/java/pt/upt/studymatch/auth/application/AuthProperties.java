@@ -9,7 +9,7 @@ import java.time.Duration;
  * {@code studymatch.security.*} (ADR-0005).
  *
  * @param enabled         when true, every {@code /api} request except health and sign-in needs a valid token.
- *                        Off until #173 turns it on together with the Postman collection and the JMeter plan.
+ *                        On since #173; off only to try the API without signing in.
  * @param sessionDuration how long a session token is valid
  */
 @ConfigurationProperties(prefix = "studymatch.security")

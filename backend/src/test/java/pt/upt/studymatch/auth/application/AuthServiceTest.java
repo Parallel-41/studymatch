@@ -2,6 +2,8 @@ package pt.upt.studymatch.auth.application;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import pt.upt.studymatch.auth.domain.AuthSession;
@@ -77,11 +79,29 @@ class AuthServiceTest {
         verify(sessions, never()).save(any());
     }
 
-    @Test
-    void aWrongPasswordIsCountedAndRejected() {
-        assertThrows(InvalidCredentialsException.class, () -> service.login("v10.s01@upt.pt", "wrong"));
+    /**
+     * ADR-0005 through the service: the answer to the n-th wrong password in a row.
+     * Partitions: below the limit (401, counted), the limit (429, locked), while locked (429, not counted).
+     * Boundaries: 1, 4/5/6.
+     */
+    @ParameterizedTest(name = "wrong password {0} -> {1}, counter {2}")
+    @CsvSource({
+        // attempt, answer of that attempt, counter after it
+        "1, 401, 1",
+        "4, 401, 4",
+        "5, 429, 0",
+        "6, 429, 0"
+    })
+    void theAnswerToAWrongPasswordDependsOnTheFailuresInARow(int attempt, int status, int counter) {
+        for (int i = 1; i < attempt; i++) {
+            assertThrows(RuntimeException.class, () -> service.login("v10.s01@upt.pt", "wrong"));
+        }
 
-        assertEquals(1, student.getFailedLogins());
+        // 401 is InvalidCredentialsException and 429 AccountLockedException in GlobalExceptionHandler
+        Class<? extends RuntimeException> expected =
+            status == 401 ? InvalidCredentialsException.class : AccountLockedException.class;
+        assertThrows(expected, () -> service.login("v10.s01@upt.pt", "wrong"));
+        assertEquals(counter, student.getFailedLogins());
         verify(sessions, never()).save(any());
     }
 

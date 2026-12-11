@@ -2,7 +2,7 @@
 
 ## Prerequisites
 - Apache JMeter 5.6+ (`brew install jmeter`)
-- StudyMatch backend running locally (`docker compose up -d` and `./mvnw spring-boot:run` on port `8080`) with the `V10` demo dataset loaded.
+- StudyMatch backend running locally (`docker compose up -d` and `./mvnw spring-boot:run` on port `8080`) with the `V10` demo dataset loaded. Since #173 the API needs a token: a setUp thread group signs the demo admin (`admin@upt.pt`) in first, and every request sends `Authorization: Bearer <token>`.
 
 ## Test Scenarios (`studymatch-load-plan.jmx`)
 1. **Baseline (`1` user, `20` iterations):** Measures single-user latency for `GET /api/students`, `GET /api/students/${studentId}/profile` (rotating across `V10` student IDs in `performance/students.csv`), and `GET /api/grouping-contexts`.
