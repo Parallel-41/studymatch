@@ -77,10 +77,36 @@ export type SelfAssessmentData = {
   levels: Record<string, number>
 }
 
+/** One line of GET /api/students/{id}/groups (#192): the group mates come by name only. */
+export type StudentGroup = {
+  contextId: number
+  contextName: string
+  contextStatus: 'PUBLISHED' | 'CLOSED'
+  formationId: number
+  acceptedAt: string
+  groupNumber: number
+  groupExplanation: string
+  explanation: string
+  members: { studentId: number; number: string; name: string }[]
+}
+
+/** A review the student made of a group mate (#178). */
+export type PeerReview = {
+  id: number
+  formationId: number
+  revieweeId: number
+  score: number
+  comment: string | null
+  createdAt: string
+}
+
+export type PeerReviewDraft = Pick<PeerReview, 'formationId' | 'revieweeId' | 'score'> & { comment: string }
+
 export type GroupingContext = {
   id: number
   name: string
   description: string
+  status: 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
   createdAt: string
   studentIds: number[]
 }

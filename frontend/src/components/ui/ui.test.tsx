@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Users } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
+import { expectNoA11yViolations } from '../../test/a11y'
 import { Badge, Button, Card, Logo, PageHeader, Stat, TextField, cx } from '.'
 
 describe('cx', () => {
@@ -136,5 +137,30 @@ describe('TextField', () => {
     expect(input).toHaveValue('Ana')
     expect(input).not.toHaveAttribute('aria-invalid')
     expect(input).not.toHaveAttribute('aria-describedby')
+  })
+})
+
+describe('Base components accessibility (axe, #211)', () => {
+  it('has no axe violations with every component on one page', async () => {
+    const { container } = render(
+      <main>
+        <PageHeader kicker="Docente" title="Contextos" subtitle="Turmas e formações" actions={<Button>Novo</Button>} />
+        <Logo />
+        <Logo compact />
+        <Card title="Resumo" description="Estado da turma" actions={<Button variant="secondary" icon={Users}>Alunos</Button>}>
+          <Stat label="Alunos" value={34} hint="na base de dados" icon={Users} />
+          <Badge area="DB">DB</Badge>
+          <Badge tone="warn">Aviso</Badge>
+          <Button disabled>Guardar</Button>
+        </Card>
+        <Card>só conteúdo</Card>
+        <form>
+          <TextField label="E-mail" hint="O e-mail da universidade" error="E-mail inválido" defaultValue="x" />
+          <TextField label="Nome" />
+        </form>
+      </main>,
+    )
+
+    await expectNoA11yViolations(container)
   })
 })

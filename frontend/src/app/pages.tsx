@@ -1,7 +1,8 @@
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
 import { StudentAreaProfile } from '../features/student-area/StudentAreaProfile'
 import { StudentDashboard } from '../features/student-area/StudentDashboard'
+import { StudentGroups } from '../features/student-area/StudentGroups'
 import { StudentSelfAssessment } from '../features/student-area/StudentSelfAssessment'
 import StudentList from '../features/students/StudentList'
 import { PageHeader } from '../components/ui'
@@ -37,6 +38,16 @@ export function StudentSelfAssessmentPage() {
   )
 }
 
+export function StudentGroupsPage() {
+  const page = messages.pages.studentGroups
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentGroups />
+    </div>
+  )
+}
+
 /** The v1.0 students page inside the new shell; it moves to the new components with F4 (#183). */
 export function StudentsPage() {
   return (
@@ -49,10 +60,12 @@ export function StudentsPage() {
 
 /** The v1.0 contexts page inside the new shell; it moves to the new components with F2 (#181). */
 export function ContextsPage() {
+  const { contextId } = useParams()
+
   return (
     <>
       <PageHeader kicker={messages.pages.contexts.kicker} title={messages.pages.contexts.title} />
-      <GroupingContexts />
+      <GroupingContexts initialContextId={contextId ? Number(contextId) : undefined} />
     </>
   )
 }

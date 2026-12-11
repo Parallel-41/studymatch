@@ -64,6 +64,20 @@ Tests (#106): parameterised `@CsvSource` with the rows above as equivalence clas
 
 **Why:** it is the feature a lecturer most often needs (friends who must be split, or a pair already working together), it reuses the use case and model we already have, and it gives strong unit tests (each rule alone and combined, contradictions, infeasible sets).
 
+## Update v1.1 — D1 and D2 per context (#189)
+The values fixed above are now the **defaults** of each grouping context, so every existing context and result stays the same:
+
+| Setting | Default | Allowed |
+|---|---|---|
+| `minGroupSize` / `maxGroupSize` (D2) | 4 / 5 | 2 ≤ min ≤ max ≤ 10 |
+| `coverageWeight` (D1) | 1 | ]0, 1] |
+| `balanceWeight` (D1, the spread weight) | 0.5 | [0, 1] |
+
+- Score: `score = coverageWeight × mean coverage − balanceWeight × spread`. The planner, the matcher, the explanations and the moves of a formation (#192) all use the values of their context.
+- `PUT /api/grouping-contexts/{id}/settings` (owner teacher or admin) changes them only while the context is `DRAFT` or `READY` (409 otherwise). Wrong values give 400 through `ApiError`. A stored generation keeps the groups it was made with.
+- There is still no "avoid repeated group mates" weight: addition A2 was never accepted.
+- A together constraint still holds at most 5 students (`MatchingConstraint.MAX_TOGETHER`), even when a context allows bigger groups.
+
 ## API contract
 Errors keep the current `ApiError` (`timestamp`, `status`, `error`, `message`, `path`); the frontend shows `message`. Examples: `docs/api/examples/grouping-context.json` and `docs/api/examples/group-generation.json`.
 

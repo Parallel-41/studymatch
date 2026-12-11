@@ -11,6 +11,9 @@ import type {
   GroupGeneration,
   GroupGenerationHistoryItem,
   SelfAssessmentData,
+  StudentGroup,
+  PeerReview,
+  PeerReviewDraft,
 } from './types'
 import {
   fromBackendExplanation,
@@ -371,6 +374,10 @@ export const api = {
       return payload
     }
   },
+  studentGroups: (studentId: number) => getRequiredJson<StudentGroup[]>(`/api/students/${studentId}/groups`),
+  peerReviews: (studentId: number) => getRequiredJson<PeerReview[]>(`/api/students/${studentId}/peer-reviews`),
+  reviewPeer: (studentId: number, draft: PeerReviewDraft) =>
+    sendJson<PeerReview>('POST', `/api/students/${studentId}/peer-reviews`, draft, 'Não foi possível enviar a avaliação.'),
   getSelfAssessment: (studentId: number) =>
     getRequiredJson<SelfAssessmentData>(`/api/students/${studentId}/self-assessment`),
   saveSelfAssessment: (studentId: number, data: SelfAssessmentData) =>

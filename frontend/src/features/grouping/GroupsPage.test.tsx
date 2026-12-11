@@ -11,6 +11,7 @@ describe('GroupsPage', () => {
       id: 7,
       name: 'Software project teams',
       description: 'LEI · Semester project',
+      status: 'DRAFT',
       createdAt: '2026-08-01T00:00:00Z',
       studentIds: Array.from({ length: 23 }, (_, index) => index + 1),
     })

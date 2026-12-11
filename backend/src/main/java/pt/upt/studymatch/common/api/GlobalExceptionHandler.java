@@ -1,4 +1,3 @@
-
 package pt.upt.studymatch.common.api;
 
 import jakarta.validation.ConstraintViolationException;
@@ -15,15 +14,23 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pt.upt.studymatch.academic.application.AttemptNotFoundException;
 import pt.upt.studymatch.academic.application.CourseUnitNotFoundException;
+import pt.upt.studymatch.academic.application.EnrolmentNotFoundException;
 import pt.upt.studymatch.academic.application.ProgrammeNotFoundException;
 import pt.upt.studymatch.auth.application.AccountLockedException;
 import pt.upt.studymatch.auth.application.AuthenticationRequiredException;
 import pt.upt.studymatch.auth.application.InvalidCredentialsException;
 import pt.upt.studymatch.competency.application.CatalogueEntryNotFoundException;
+import pt.upt.studymatch.grouping.application.GroupFormationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupGenerationNotFoundException;
 import pt.upt.studymatch.grouping.application.GroupingConstraintNotFoundException;
+import pt.upt.studymatch.grouping.application.ContextAccessDeniedException;
+import pt.upt.studymatch.grouping.application.DuplicatePeerReviewException;
 import pt.upt.studymatch.grouping.application.GroupingContextNotFoundException;
+import pt.upt.studymatch.grouping.domain.InvalidMoveException;
+import pt.upt.studymatch.grouping.domain.InvalidContextStateException;
+import pt.upt.studymatch.grouping.domain.InvalidPeerReviewException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
@@ -93,10 +100,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
         StudentNotFoundException.class,
+        EnrolmentNotFoundException.class,
+        AttemptNotFoundException.class,
         CompetencyNotFoundException.class,
         GroupingContextNotFoundException.class,
         GroupingConstraintNotFoundException.class,
         GroupGenerationNotFoundException.class,
+        GroupFormationNotFoundException.class,
         ProgrammeNotFoundException.class,
         CourseUnitNotFoundException.class,
         CatalogueEntryNotFoundException.class
@@ -113,7 +123,12 @@ public class GlobalExceptionHandler {
     }
 
     /** Valid request, but groups cannot be formed (ADR-0004, D2/D3); nothing is saved. */
-    @ExceptionHandler({NotEnoughStudentsException.class, UnsatisfiableConstraintsException.class})
+    @ExceptionHandler({
+        NotEnoughStudentsException.class,
+        UnsatisfiableConstraintsException.class,
+        InvalidMoveException.class,
+        InvalidPeerReviewException.class
+    })
     public ResponseEntity<ApiError> handleUnprocessable(
         RuntimeException exception,
         WebRequest request
@@ -171,6 +186,30 @@ public class GlobalExceptionHandler {
         return response(
             HttpStatus.CONFLICT,
             "The request conflicts with existing data.",
+            request
+        );
+    }
+
+    @ExceptionHandler(ContextAccessDeniedException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+        ContextAccessDeniedException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage(),
+            request
+        );
+    }
+
+    @ExceptionHandler({InvalidContextStateException.class, DuplicatePeerReviewException.class})
+    public ResponseEntity<ApiError> handleInvalidContextState(
+        RuntimeException exception,
+        WebRequest request
+    ) {
+        return response(
+            HttpStatus.CONFLICT,
+            exception.getMessage(),
             request
         );
     }

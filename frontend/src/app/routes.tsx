@@ -1,13 +1,15 @@
-import type { RouteObject } from 'react-router'
+import { Outlet, type RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { LandingPage } from '../features/landing/LandingPage'
+import { TeacherDashboardPage } from '../features/teacher/TeacherDashboardPage'
 import { AppLayout } from './AppLayout'
 import { PAGE_ROLES } from './navigation'
 import {
   ContextsPage,
   NotFoundPage,
   StudentDashboardPage,
+  StudentGroupsPage,
   StudentProfilePage,
   StudentSelfAssessmentPage,
   StudentsPage,
@@ -45,6 +47,14 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: 'grupos',
+        element: (
+          <RequireAuth roles={PAGE_ROLES.studentArea}>
+            <StudentGroupsPage />
+          </RequireAuth>
+        ),
+      },
+      {
         path: 'alunos',
         element: (
           <RequireAuth roles={PAGE_ROLES.students}>
@@ -56,9 +66,13 @@ export const routes: RouteObject[] = [
         path: 'contextos',
         element: (
           <RequireAuth roles={PAGE_ROLES.contexts}>
-            <ContextsPage />
+            <Outlet />
           </RequireAuth>
         ),
+        children: [
+          { index: true, element: <TeacherDashboardPage /> },
+          { path: ':contextId', element: <ContextsPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

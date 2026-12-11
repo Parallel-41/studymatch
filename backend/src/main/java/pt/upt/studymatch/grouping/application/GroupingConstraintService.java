@@ -2,6 +2,7 @@ package pt.upt.studymatch.grouping.application;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pt.upt.studymatch.auth.application.AuthenticatedUser;
 import pt.upt.studymatch.grouping.domain.ConstraintSet;
 import pt.upt.studymatch.grouping.domain.GroupingConstraint;
 import pt.upt.studymatch.grouping.domain.GroupingContext;
@@ -30,15 +31,21 @@ public class GroupingConstraintService {
         this.constraintRepository = constraintRepository;
     }
 
-    public List<GroupingConstraint> findAllByContext(Long contextId) {
-        contextService.findById(contextId);
+    public List<GroupingConstraint> findAllByContext(Long contextId, AuthenticatedUser actor) {
+        contextService.findById(contextId, actor);
         return constraintRepository.findAllByContextIdOrderByIdAsc(contextId);
     }
 
     /** Validates and stores a TOGETHER or APART rule (ADR-0004, D3): rejects invalid/contradictory rules with 400. */
     @Transactional
-    public GroupingConstraint add(Long contextId, MatchingConstraint.Type type, List<Long> studentIds) {
-        GroupingContext context = contextService.findById(contextId);
+    public GroupingConstraint add(
+        Long contextId,
+        MatchingConstraint.Type type,
+        List<Long> studentIds,
+        AuthenticatedUser actor
+    ) {
+        GroupingContext context = contextService.findById(contextId, actor);
+        context.ensureEditable();
         MatchingConstraint candidate = toDomainConstraint(type, studentIds);
 
         List<GroupingConstraint> existing = constraintRepository.findAllByContextIdOrderByIdAsc(contextId);
@@ -56,8 +63,9 @@ public class GroupingConstraintService {
     }
 
     @Transactional
-    public void delete(Long contextId, Long constraintId) {
-        contextService.findById(contextId);
+    public void delete(Long contextId, Long constraintId, AuthenticatedUser actor) {
+        GroupingContext context = contextService.findById(contextId, actor);
+        context.ensureEditable();
         GroupingConstraint constraint = constraintRepository.findByIdAndContextId(constraintId, contextId)
             .orElseThrow(() -> new GroupingConstraintNotFoundException(constraintId));
         constraintRepository.delete(constraint);
