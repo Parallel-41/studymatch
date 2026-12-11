@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (72 requests, 161 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (77 requests, 173 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -196,6 +196,7 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | PUT | `/api/students/{id}` | Update a student |
 | GET | `/api/students/{id}/history` | Academic history grouped by academic year and semester |
 | POST | `/api/students/{id}/attempts` | Register an assessment attempt |
+| POST | `/api/imports/students/preview` · `/api/imports/students` | Check / import students from a CSV file (form field `file`, columns `number,name,email,registrationYear,degreeProgramCode`, up to 1 MB and 1000 students); admin only; all or none (#179) |
 | GET | `/api/course-units` | Course units, with their programme and teachers |
 | POST / PUT | `/api/course-units` · `/api/course-units/{id}` | Create / edit a course unit (code, year, semester, ECTS, `programmeId`, `teacherIds`) |
 | GET / PUT | `/api/course-units/{id}/competencies` | Competency weights of a course unit; PUT replaces them all (each weight in ]0, 1], each competency once) |
