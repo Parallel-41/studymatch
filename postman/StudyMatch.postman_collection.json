@@ -2356,9 +2356,189 @@
           ]
         }
       ]
+    },
+    {
+      "name": "CSV import (v1.1, #179)",
+      "item": [
+        {
+          "name": "Preview a good file → 200, nothing saved",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students/preview"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New numbers and e-mails on every run.",
+                  "pm.collectionVariables.set('csvRun', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('two students and no errors', () => pm.expect(pm.response.json()).to.eql({ rows: 2, valid: 2, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview a file with errors → 200 with the list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,=1+1,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-1,Ana,not-an-email,2025,XXX\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students/preview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('every error has its line, field and code', () => {",
+                  "    const { rows, valid, errors } = pm.response.json();",
+                  "    pm.expect({ rows, valid }).to.eql({ rows: 2, valid: 0 });",
+                  "    pm.expect(errors.map((e) => `${e.line} ${e.field} ${e.code}`)).to.eql([",
+                  "        '2 name FORMULA', '3 number REPEATED', '3 email INVALID', '3 degreeProgramCode UNKNOWN_PROGRAMME',",
+                  "    ]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import the good file → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('two students created', () => pm.expect(pm.response.json()).to.eql({ created: 2 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student imports → 403",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says the account cannot do it', () => pm.expect(pm.response.json().message).to.eql('Your account cannot do this.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import an empty file → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\n\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says the file is empty', () => pm.expect(pm.response.json().message).to.eql('The file is empty.'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
+    {
+      "key": "csvRun",
+      "value": ""
+    },
     {
       "key": "softAreaId",
       "value": ""
