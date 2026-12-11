@@ -220,6 +220,23 @@ export const messages = {
       you: 'Tu',
     },
   },
+  teacher: {
+    kicker: 'Área docente',
+    title: 'Formação de grupos',
+    subtitle: 'Acompanhe os contextos, ajuste os participantes e reveja as formações.',
+    contextsLoading: 'A carregar contextos…',
+    states: { DRAFT: 'Rascunho', READY: 'Pronto', PUBLISHED: 'Publicado', CLOSED: 'Fechado' },
+    stats: {
+      DRAFT: 'Rascunhos',
+      READY: 'Prontos',
+      PUBLISHED: 'Publicados',
+      CLOSED: 'Fechados',
+    },
+    contextList: 'Contextos',
+    contextListDescription: 'Abra um contexto para editar definições, participantes e regras.',
+    latest: 'Formações recentes',
+    latestDescription: 'Últimas formações geradas nos seus contextos.',
+  },
   notFound: {
     title: 'Página não encontrada',
     text: 'O endereço não corresponde a nenhuma página do StudyMatch.',

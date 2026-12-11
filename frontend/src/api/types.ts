@@ -94,6 +94,7 @@ export type GroupingContext = {
   id: number
   name: string
   description: string
+  status: 'DRAFT' | 'READY' | 'PUBLISHED' | 'CLOSED'
   createdAt: string
   studentIds: number[]
 }

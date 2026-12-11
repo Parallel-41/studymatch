@@ -51,7 +51,7 @@ describe('sign-in, session and sidebar per role (#180 PR 2)', () => {
     await signInThroughForm(' teacher1@upt.pt ')
 
     expect(login).toHaveBeenCalledWith('teacher1@upt.pt', 'studymatch')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contextos de agrupamento' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Formação de grupos' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/contextos')
     expect(getSession()?.token).toBe('token-teacher')
   })

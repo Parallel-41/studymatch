@@ -50,8 +50,8 @@ describe('App shell and navigation', () => {
     await user.click(await within(nav).findByRole('link', { name: 'Contextos' }))
 
     expect(router.state.location.pathname).toBe('/contextos')
-    expect(screen.getByRole('heading', { level: 1, name: 'Contextos de agrupamento' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Grouping contexts' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Formação de grupos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contextos' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Contextos' })).toHaveAttribute('aria-current', 'page')
   })
 
@@ -125,7 +125,7 @@ describe('App shell accessibility (axe, #211)', () => {
   it.each<{ path: string; title: string; role?: Role }>([
     { path: '/', title: 'Grupos de estudo que se completam' },
     { path: '/alunos', title: 'Alunos', role: 'ADMIN' },
-    { path: '/contextos', title: 'Contextos de agrupamento', role: 'TEACHER' },
+    { path: '/contextos', title: 'Formação de grupos', role: 'TEACHER' },
     { path: '/nao-existe', title: 'Página não encontrada' },
   ])('$path has no axe violations', async ({ path, title, role }) => {
     if (role) signInAs(role)
