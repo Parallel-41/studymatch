@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import GroupingContexts from '../features/grouping/GroupingContexts'
 import { StudentAreaProfile } from '../features/student-area/StudentAreaProfile'
 import { StudentDashboard } from '../features/student-area/StudentDashboard'
+import { StudentGroups } from '../features/student-area/StudentGroups'
 import { StudentSelfAssessment } from '../features/student-area/StudentSelfAssessment'
 import StudentList from '../features/students/StudentList'
 import { PageHeader } from '../components/ui'
@@ -33,6 +34,16 @@ export function StudentSelfAssessmentPage() {
     <div className="mx-auto max-w-5xl">
       <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
       <StudentSelfAssessment />
+    </div>
+  )
+}
+
+export function StudentGroupsPage() {
+  const page = messages.pages.studentGroups
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader kicker={page.kicker} title={page.title} subtitle={page.subtitle} />
+      <StudentGroups />
     </div>
   )
 }
