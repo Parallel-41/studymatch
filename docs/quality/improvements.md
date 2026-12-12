@@ -6,6 +6,7 @@ The brief asks for at least two improvements found through the quality analysis,
 |---|---|---|---|---|---|
 | 1 | Split `ConstraintSet.of` and fix two reliability issues | Maintainability / design | #126 | #161 | Merged 2 Dec; final analysis 3 Dec |
 | 2 | Tests for `AcademicHistoryApiService` | Test coverage | #127 | #170 (Hugo) | Merged 3 Dec; final analysis 3 Dec |
+| 3 | Generate the unknown-account hash at startup (`java:S6437`) | Security | #187 | #264 | v1.1: found by the final analysis of 12 Dec; measured again after the merge |
 
 ---
 
@@ -107,3 +108,41 @@ PR #170 adds `AcademicHistoryApiServiceTest` (266 lines, Mockito for the three r
 | Behaviour | — | unchanged: no production code changed; Postman 25 requests, 56 assertions, 0 failures | Newman (#119) on `1aa5be5`, clean database |
 
 **Conclusion:** the service that feeds the academic history to the profile went from the least covered class of the backend to full line and branch coverage, and every validation rule now has a test that fails if the rule changes. The overall line coverage of the backend went from 86.9 % to 92.6 %, with this PR as one of the main contributions.
+
+---
+
+## Improvement 3 — the hard-coded hash found by SonarQube (v1.1, #187)
+
+### Problem
+
+To stop the response time from revealing which e-mails have an account (ADR-0005), `AuthService` checks an unknown e-mail against a BCrypt hash, just as it checks a wrong password against the stored one. That hash was a constant in the code (`UNKNOWN_ACCOUNT_HASH`, #198). No account used it and nobody knew the value behind it, but a password hash committed to a repository is still a secret in the code: it can be copied, reused or attacked offline, and the defence depended on nobody ever doing that.
+
+### Evidence (before)
+
+Final analysis of v1.1, 12 Dec 2026, `main` at `fcf3c69` (SonarQube Community Build 26.11, profile "Sonar way core", new code since `1aa5be5`):
+
+| Measure | Tool | Value |
+|---|---|---|
+| Issues | SonarQube | **1**: `java:S6437` "Revoke and change this password, as it is compromised", **Blocker**, security, `AuthService.java:54` |
+| Security rating | SonarQube | **E** (v1.0.0: A) |
+| Quality gate (Sonar way) | SonarQube | **failed** on "0 new issues" (coverage on new code 93.9 % and duplication 0.0 % passed) |
+
+### Modification
+
+PR #264 (review: Gui). The hash is made when the service starts, from 32 random bytes (`SecureRandom`), with the application's own `PasswordEncoder`, so it has the same BCrypt cost as the stored passwords and the value behind it exists only in memory. An unknown e-mail still goes through one BCrypt `matches` and gets the same `401` as a wrong password. The issue was fixed in the code, not marked as a false positive.
+
+A new test with the real `BCryptPasswordEncoder` checks that:
+
+- two services get different secrets;
+- an unknown e-mail is refused after a `matches` against a `$2a$10$` hash;
+- that hash belongs to the secret of the service.
+
+### Verification (after)
+
+| Measure | Before | After | How it was checked |
+|---|---|---|---|
+| Issues | 1 (`java:S6437`, Blocker) | *after the merge of #264* | SonarQube, same server and profile |
+| Security rating | E | *after the merge of #264* | SonarQube |
+| Quality gate | failed | *after the merge of #264* | SonarQube |
+| `AuthServiceTest` | 12 tests | **13 tests**, 0 failures | `./mvnw test` on the PR branch and in CI |
+| Behaviour | — | unchanged: the sign-in API tests (`AuthApiIntegrationTest`) pass without changes | JUnit with MySQL (Testcontainers) |
