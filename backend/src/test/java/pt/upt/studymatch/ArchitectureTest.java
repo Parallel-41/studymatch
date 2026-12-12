@@ -10,7 +10,6 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.dependencies.Slice;
-import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import java.util.List;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Controller;
@@ -29,12 +28,11 @@ class ArchitectureTest {
     private static final List<String> FEATURES =
             List.of("student", "academic", "competency", "profile", "grouping", "auth");
 
-    /** Rule 1: the domain depends on nothing else in the project but other domain classes. Frozen: #212. */
+    /** Rule 1: the domain depends on nothing else in the project but other domain classes. No longer frozen (#212). */
     @ArchTest
-    static final ArchRule domain_does_not_depend_on_outer_layers = FreezingArchRule.freeze(
-            noClasses().that().resideInAPackage("..domain..")
-                    .should().dependOnClassesThat().resideInAnyPackage("..api..", "..application..", "..infrastructure..")
-                    .because("dependencies point inwards and the domain is pure Java logic"));
+    static final ArchRule domain_does_not_depend_on_outer_layers = noClasses().that().resideInAPackage("..domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("..api..", "..application..", "..infrastructure..")
+            .because("dependencies point inwards and the domain is pure Java logic");
 
     /** Rule 2: controllers go through an application service. */
     @ArchTest
