@@ -89,6 +89,16 @@ public class UserAccount {
         }
     }
 
+    public void updateEmail(String newEmail) {
+        requireText(newEmail, "email");
+        this.email = normalizeEmail(newEmail);
+    }
+
+    public void updateDisplayName(String newDisplayName) {
+        requireText(newDisplayName, "displayName");
+        this.displayName = newDisplayName.trim();
+    }
+
     public void recordSuccessfulLogin() {
         failedLogins = 0;
         lockedUntil = null;

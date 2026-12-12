@@ -5,13 +5,12 @@ import org.springframework.transaction.annotation.Transactional;
 import pt.upt.studymatch.imports.domain.StudentCsv;
 import pt.upt.studymatch.student.application.StudentCommand;
 import pt.upt.studymatch.student.application.StudentService;
-
+import pt.upt.studymatch.student.application.StudentService.CreatedStudent;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Imports the students of a CSV file: all of them or none (#179). */
 @Service
 public class StudentImportService {
-
     private final StudentImportValidator validator;
     private final StudentService studentService;
 
@@ -20,27 +19,30 @@ public class StudentImportService {
         this.studentService = studentService;
     }
 
-    /** Reports what the file would import; saves nothing. */
-    @Transactional(readOnly = true)
-    public ImportReport preview(byte[] file) {
-        return validator.check(StudentCsv.read(file));
-    }
+    public record ImportedCredential(String number, String email, String initialPassword) {}
+    public record ImportOutcome(ImportReport report, List<ImportedCredential> credentials) {}
 
-    /** Creates every student of the file, unless the report has errors. */
+    @Transactional(readOnly = true)
+    public ImportReport preview(byte[] file) { return validator.check(StudentCsv.read(file)); }
+
     @Transactional
-    public ImportReport importStudents(byte[] file) {
+    public ImportReport importStudents(byte[] file) { return importStudentsWithPasswords(file).report(); }
+
+    @Transactional
+    public ImportOutcome importStudentsWithPasswords(byte[] file) {
         List<StudentCsv.Row> rows = StudentCsv.read(file);
         ImportReport report = validator.check(rows);
-        if (!report.hasErrors()) {
-            rows.forEach(row -> studentService.create(command(row.cells())));
+        if (report.hasErrors()) return new ImportOutcome(report, List.of());
+        List<ImportedCredential> credentials = new ArrayList<>(rows.size());
+        for (StudentCsv.Row row : rows) {
+            CreatedStudent created = studentService.createWithInitialPassword(command(row.cells()));
+            credentials.add(new ImportedCredential(created.student().getNumber(), created.student().getEmail(), created.initialPassword()));
         }
-        return report;
+        return new ImportOutcome(report, List.copyOf(credentials));
     }
 
-    /** The cells of a checked row, in the order of {@link StudentCsv#COLUMNS}. */
     private static StudentCommand command(List<String> cells) {
-        List<String> values = cells.stream().map(String::strip).toList();
-        return new StudentCommand(values.get(0), values.get(1), values.get(2), Integer.valueOf(values.get(3)),
-            values.get(4));
+        List<String> v = cells.stream().map(String::strip).toList();
+        return new StudentCommand(v.get(0), v.get(1), v.get(2), Integer.valueOf(v.get(3)), v.get(4));
     }
 }

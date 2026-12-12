@@ -1,32 +1,52 @@
 package pt.upt.studymatch.student.application;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
 import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
+import pt.upt.studymatch.auth.domain.Role;
+import pt.upt.studymatch.auth.domain.UserAccount;
+import pt.upt.studymatch.auth.infrastructure.UserAccountRepository;
 import pt.upt.studymatch.student.domain.Student;
 import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
 public class StudentService {
 
+    private static final String PASSWORD_CHARS =
+        "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%*+-=";
+    private static final int INITIAL_PASSWORD_LENGTH = 16;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final StudentRepository studentRepository;
     private final DegreeProgramRepository degreeProgramRepository;
+    private final UserAccountRepository userAccountRepository;
+    private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public StudentService(
         StudentRepository studentRepository,
         DegreeProgramRepository degreeProgramRepository,
+        UserAccountRepository userAccountRepository,
+        PasswordEncoder passwordEncoder,
         Clock clock
     ) {
         this.studentRepository = studentRepository;
         this.degreeProgramRepository = degreeProgramRepository;
+        this.userAccountRepository = userAccountRepository;
+        this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+    }
+
+    public record CreatedStudent(Student student, String initialPassword) {
     }
 
     public List<Student> findAll() {
@@ -40,6 +60,11 @@ public class StudentService {
 
     @Transactional
     public Student create(StudentCommand command) {
+        return createWithInitialPassword(command).student();
+    }
+
+    @Transactional
+    public CreatedStudent createWithInitialPassword(StudentCommand command) {
         if (studentRepository.existsByNumber(command.number())
             || studentRepository.existsByEmail(command.email())) {
             throw new DuplicateStudentException();
@@ -54,7 +79,19 @@ public class StudentService {
             degreeProgram
         );
         student.validateFor(clock);
-        return saveHandlingDuplicates(student);
+        Student saved = saveHandlingDuplicates(student);
+
+        String rawInitialPassword = generateRandomPassword();
+        UserAccount account = new UserAccount(
+            saved.getEmail(),
+            passwordEncoder.encode(rawInitialPassword),
+            Role.STUDENT,
+            saved.getName(),
+            saved.getId()
+        );
+        userAccountRepository.save(account);
+
+        return new CreatedStudent(saved, rawInitialPassword);
     }
 
     @Transactional
@@ -67,6 +104,7 @@ public class StudentService {
             throw new DuplicateStudentException();
         }
 
+        String previousEmail = student.getEmail();
         DegreeProgram degreeProgram = findDegreeProgram(command.degreeProgramCode());
         student.updateDetails(
             command.number(),
@@ -76,7 +114,29 @@ public class StudentService {
             degreeProgram,
             clock
         );
-        return saveHandlingDuplicates(student);
+        Student updated = saveHandlingDuplicates(student);
+
+        String normalizedNewEmail = UserAccount.normalizeEmail(updated.getEmail());
+        String normalizedPreviousEmail = UserAccount.normalizeEmail(previousEmail);
+        if (!Objects.equals(normalizedPreviousEmail, normalizedNewEmail)) {
+            userAccountRepository.findByStudentId(updated.getId())
+                .ifPresent(account -> {
+                    account.updateEmail(updated.getEmail());
+                    account.updateDisplayName(updated.getName());
+                    userAccountRepository.save(account);
+                });
+        }
+
+        return updated;
+    }
+
+    private String generateRandomPassword() {
+        StringBuilder sb = new StringBuilder(INITIAL_PASSWORD_LENGTH);
+        for (int i = 0; i < INITIAL_PASSWORD_LENGTH; i++) {
+            int index = SECURE_RANDOM.nextInt(PASSWORD_CHARS.length());
+            sb.append(PASSWORD_CHARS.charAt(index));
+        }
+        return sb.toString();
     }
 
     private DegreeProgram findDegreeProgram(String code) {
@@ -90,7 +150,6 @@ public class StudentService {
         try {
             return studentRepository.saveAndFlush(student);
         } catch (DataIntegrityViolationException exception) {
-            // Protect against two concurrent requests passing the pre-check simultaneously.
             throw new DuplicateStudentException();
         }
     }

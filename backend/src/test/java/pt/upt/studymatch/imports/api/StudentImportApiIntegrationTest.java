@@ -127,6 +127,19 @@ class StudentImportApiIntegrationTest {
         assertEquals("João 2", jdbcTemplate.queryForObject(
             "SELECT name FROM student WHERE number = 'im2'", String.class));
 
+        // every imported student has an account, and the password shown once signs them in (#239)
+        JsonNode passwords = response.getBody().get("initialPasswords");
+        assertEquals(3, passwords.size());
+        assertEquals(3, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_account u JOIN student s "
+            + "ON u.student_id = s.id WHERE s.number IN ('im1', 'im2', 'im3') AND u.role = 'STUDENT'", Integer.class));
+        JsonNode first = passwords.get(0);
+        HttpHeaders json = new HttpHeaders();
+        json.setContentType(MediaType.APPLICATION_JSON);
+        ResponseEntity<JsonNode> login = restTemplate.exchange("/api/auth/login", HttpMethod.POST, new HttpEntity<>(
+            "{\"email\":\"" + first.get("email").asText() + "\",\"password\":\""
+                + first.get("initialPassword").asText() + "\"}", json), JsonNode.class);
+        assertEquals(200, login.getStatusCode().value());
+
         ResponseEntity<JsonNode> again = send(IMPORT, rows("IM", 3));
         assertBadRequest(again, "ALREADY_EXISTS");
         assertEquals(6, again.getBody().get("errors").size(), "the number and the e-mail of every row");
@@ -159,6 +172,7 @@ class StudentImportApiIntegrationTest {
 
         assertEquals(201, response.getStatusCode().value());
         assertEquals(studentsBefore + 1000, students());
+        jdbcTemplate.update("DELETE u FROM user_account u JOIN student s ON u.student_id = s.id WHERE s.number LIKE 'mx%'");
         jdbcTemplate.update("DELETE FROM student WHERE number LIKE 'mx%'");
     }
 

@@ -16,7 +16,7 @@ This document records the security verification of StudyMatch across two milesto
 | **Account enumeration** | N/A | Constant-time BCrypt check (`UNKNOWN_ACCOUNT_HASH`) on single attempts; `429` lockout applies only to existing accounts | **Documented trade-off (ADR-0005)** — verified |
 | **Security response headers** | Missing `X-Content-Type-Options` and `Cache-Control: no-store` | `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` emitted by `AuthFilter` | **Improved** — ZAP `10021` resolved (`WARN-NEW` reduced 3 to 2) |
 | **OWASP ZAP passive scan** | Unauthenticated (`PASS: 65`, `WARN-NEW: 3`, `FAIL-NEW: 0`) | Authenticated `Bearer` session (`PASS: 66`, `WARN-NEW: 2`, `FAIL-NEW: 0`) | **Improved** — 0 high/medium findings |
-| **CSV import abuse (`v1.1-B8`, #179)** | N/A | Admin only; up to 1 MB and 1000 students; cells that a spreadsheet would run are refused; all the students are saved or none | **Verified** — see tests 7a–7f |
+| **CSV import abuse (`v1.1-B8`, #179)** | N/A | Admin only; up to 1 MB and 1000 students; cells that a spreadsheet would run are refused; all the students are saved or none; each imported student gets an account whose random initial password is returned once in the `201` (#239), never logged or stored in clear | **Verified** — see tests 7a–7g |
 
 ---
 
@@ -60,8 +60,9 @@ Executed on **2026-12-10** against `http://localhost:8080` with `studymatch.secu
 | **7d** | **CSV import: formula injection** | A name that starts with `=`, `+`, `-`, `@`, tab or carriage return | HTTP `400 Bad Request`, not saved | `400` with the line and the column; nothing saved | **Pass** |
 | **7e** | **CSV import: SQLi and XSS** | Names `Robert'); DROP TABLE student;--` and `<script>alert(1)</script>` | Stored as text | `201`; both names stored and read back as written | **Pass** |
 | **7f** | **CSV import: partial failure** | A file whose second student is refused by the database | No student is saved | `409`; the first student is not saved either | **Pass** |
+| **7g** | **CSV import: initial passwords** | Import two students, then sign in with a returned password | Each student has a `STUDENT` account; the password appears only in the `201` | `201` with one `initialPassword` per student; sign-in with it `200`; the passwords are not in the logs (#239) | **Pass** |
 
-Tests 7a–7f ran on **2026-12-11** against the branch of #179. `StudentImportApiIntegrationTest` repeats 7a–7d and 7f on every build, and `StudentImportValidatorTest` the tab and the carriage return of 7d.
+Tests 7a–7f ran on **2026-12-11** against the branch of #179, and 7g on **2026-12-12** against the branch of #239. `StudentImportApiIntegrationTest` repeats 7a–7d, 7f and 7g on every build, and `StudentImportValidatorTest` the tab and the carriage return of 7d.
 
 ---
 

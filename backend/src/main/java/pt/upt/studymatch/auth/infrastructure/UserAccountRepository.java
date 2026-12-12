@@ -9,4 +9,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     /** Expects an e-mail already normalised with {@link UserAccount#normalizeEmail(String)}. */
     Optional<UserAccount> findByEmail(String email);
+
+    Optional<UserAccount> findByStudentId(Long studentId);
 }

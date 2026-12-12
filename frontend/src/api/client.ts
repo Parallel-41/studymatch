@@ -54,6 +54,11 @@ export type ImportError = { line: number; field: string | null; code: string; me
 
 export type ImportReport = { rows: number; valid: number; errors: ImportError[] }
 
+/** Shown once after an import (#239): each new student's account and its initial password. */
+export type InitialPassword = { number: string; email: string; initialPassword: string }
+
+export type ImportResult = { created: number; initialPasswords?: InitialPassword[] }
+
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
 const draftToStudent = (id: number, draft: StudentDraft): Student => ({
@@ -344,7 +349,7 @@ export const api = {
   previewStudentImport: (file: File) =>
     sendFile<ImportReport>('/api/imports/students/preview', file, 'Unable to check the file.'),
   importStudents: (file: File) =>
-    sendFile<{ created: number }>('/api/imports/students', file, 'Unable to import the file.'),
+    sendFile<ImportResult>('/api/imports/students', file, 'Unable to import the file.'),
   courseUnits: () => getJson<CourseUnit[]>('/api/course-units', mockCourseUnits),
   studentAttempts: async (studentId: number) => {
     const history = await getJson<BackendHistory | null>(`/api/students/${studentId}/history`, null)

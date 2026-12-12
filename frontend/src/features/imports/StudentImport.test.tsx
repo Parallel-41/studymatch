@@ -62,6 +62,35 @@ describe('StudentImport (#179)', () => {
     expect(screen.getByRole('link', { name: 'Ver os alunos' })).toHaveAttribute('href', '/alunos')
   })
 
+  it('shows the initial passwords once, and copies them (#239)', async () => {
+    vi.spyOn(api, 'previewStudentImport').mockResolvedValue(GOOD)
+    vi.spyOn(api, 'importStudents').mockResolvedValue({
+      created: 2,
+      initialPasswords: [
+        { number: 'a1', email: 'ana@upt.pt', initialPassword: 'Kq7#pZ2mWx9!rT4v' },
+        { number: 'a2', email: 'rui@upt.pt', initialPassword: 'Bn3$yH8cLs5@dF1e' },
+      ],
+    })
+    const user = await validate()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await user.click(await screen.findByRole('button', { name: 'Importar' }))
+
+    const table = await screen.findByRole('table', { name: 'Palavras-passe iniciais' })
+    expect(within(table).getByText('Kq7#pZ2mWx9!rT4v')).toBeInTheDocument()
+    expect(within(table).getByText('rui@upt.pt')).toBeInTheDocument()
+    expect(screen.getByText('Guarde estas palavras-passe agora; não voltam a ser mostradas.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Copiar' }))
+    expect(writeText).toHaveBeenCalledWith(
+      'number,email,initialPassword\na1,ana@upt.pt,Kq7#pZ2mWx9!rT4v\na2,rui@upt.pt,Bn3$yH8cLs5@dF1e',
+    )
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeInTheDocument()
+
+    // choosing another file forgets them
+    await user.upload(screen.getByLabelText('Ficheiro CSV'), CSV)
+    expect(screen.queryByRole('table', { name: 'Palavras-passe iniciais' })).not.toBeInTheDocument()
+  })
+
   it('writes one student in the singular', async () => {
     vi.spyOn(api, 'previewStudentImport').mockResolvedValue({ rows: 1, valid: 1, errors: [] })
 

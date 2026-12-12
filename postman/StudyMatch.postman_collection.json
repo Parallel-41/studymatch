@@ -2532,7 +2532,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.test('two students created', () => pm.expect(pm.response.json()).to.eql({ created: 2 }));"
+                  "const body = pm.response.json();",
+                  "pm.test('two students created', () => pm.expect(body.created).to.eql(2));",
+                  "pm.test('an account and an initial password for each, shown once (values not logged)', () => {",
+                  "    pm.expect(body.initialPasswords).to.have.length(2);",
+                  "    body.initialPasswords.forEach(p => pm.expect(p).to.have.keys('number', 'email', 'initialPassword'));",
+                  "});"
                 ]
               }
             }
