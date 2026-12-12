@@ -78,6 +78,30 @@ export type SelfAssessmentData = {
 }
 
 /** One line of GET /api/students/{id}/groups (#192): the group mates come by name only. */
+/** GET /api/students/{id}/trajectory (#176): enrolments per academic year and semester, with their attempts. */
+export type TrajectoryAttempt = { id: number; season: AssessmentSeason; grade: number | null; date: string | null }
+
+export type EnrolmentStatus = 'ENROLLED' | 'PASSED' | 'FAILED' | 'WITHDRAWN'
+
+export type TrajectoryEnrolment = {
+  id: number
+  courseUnitCode: string
+  courseUnitName: string
+  curricularYear: number
+  semester: number
+  ects: number
+  academicYear: string
+  status: EnrolmentStatus
+  withdrawnAt: string | null
+  finalGrade: number | null
+  attempts: TrajectoryAttempt[]
+}
+
+export type Trajectory = {
+  summary: { completedEcts: number; weightedAverage: number | null; passedUnits: number; inProgressUnits: number }
+  years: { academicYear: string; semesters: { semester: number; enrolments: TrajectoryEnrolment[] }[] }[]
+}
+
 export type StudentGroup = {
   contextId: number
   contextName: string

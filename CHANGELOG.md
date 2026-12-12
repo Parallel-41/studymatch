@@ -2,6 +2,11 @@
 
 All notable changes to StudyMatch are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Each sprint is one release. Numbers refer to issues and pull requests of [Parallel-41/studymatch](https://github.com/Parallel-41/studymatch).
 
+## [Unreleased]
+
+### Added
+- "Percurso" in the student area: the student's own trajectory per academic year and semester, with the status, the final grade and the attempts of each course unit, read only (#176, from #238).
+
 ## [1.1.0] — 2026-12-12 · v1.1: accounts, roles and the new web client
 
 Milestone v1.1: every request needs a session and each role sees only its part; a new web client with an admin, a teacher and a student area. What did not make the cutoff is listed under "Not in v1.1.0".

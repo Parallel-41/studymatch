@@ -16,6 +16,7 @@ import type {
   QuizAttemptResult,
   QuizScore,
   StudentGroup,
+  Trajectory,
   PeerReview,
   PeerReviewDraft,
 } from './types'
@@ -415,6 +416,7 @@ export const api = {
     }
   },
   studentGroups: (studentId: number) => getRequiredJson<StudentGroup[]>(`/api/students/${studentId}/groups`),
+  studentTrajectory: (studentId: number) => getRequiredJson<Trajectory>(`/api/students/${studentId}/trajectory`),
   peerReviews: (studentId: number) => getRequiredJson<PeerReview[]>(`/api/students/${studentId}/peer-reviews`),
   reviewPeer: (studentId: number, draft: PeerReviewDraft) =>
     sendJson<PeerReview>('POST', `/api/students/${studentId}/peer-reviews`, draft, 'Não foi possível enviar a avaliação.'),
