@@ -159,6 +159,12 @@ export type GroupGenerationHistoryItem = {
   warning?: string
 }
 
+export type QuizOption = { id: number; text: string }
+export type QuizQuestion = { id: number; prompt: string; options: QuizOption[] }
+export type Quiz = { id: number; title: string; areaCode: string; questions: QuizQuestion[] }
+export type QuizAttemptResult = { quizId: number; areaCode: string; score: number; correctAnswers: number; totalQuestions: number }
+export type QuizScore = { quizId: number; title: string; areaCode: string; score: number; attemptedAt: string }
+
 export type GroupFormationGroup = Omit<GeneratedGroup, 'id'> & { id: number | null }
 
 export type GroupFormation = {
