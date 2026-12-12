@@ -49,3 +49,25 @@ Open `performance/report/index.html` in a browser to inspect the generated HTML 
 - **Reliability (`0.00%` error rate):** All `1,560` HTTP requests (`60` baseline + `1,500` load) succeeded with `0` errors and an APDEX score of `1.000` (target threshold `500 ms`).
 - **Latency & Concurrency Scaling:** Under `25` concurrent users, combined throughput reached `291.10 req/s` while keeping global `p95` latency at `5.00 ms` (well below any user-perceivable threshold).
 - **Bottleneck Identification:** `GET /api/students/{id}/profile` is consistently the heaviest endpoint (`4.04 ms` average, `8.00 ms` `p95` — roughly 2.5x–3x slower than `/api/students` and `/api/grouping-contexts`) because StudyMatch computes competency levels, recency weights, and cold-start blending on demand on every request (`R8`). Even at 25 concurrent users, response times stay under `10 ms` on the `V10` dataset, so no backend performance changes are needed; `#127` focuses on increasing unit test coverage for `AcademicHistoryApiService`.
+
+## Results (v1.0.0 vs v1.1 — #186)
+
+### Test Environment
+- **Date:** 2026-12-11
+- **Hardware / OS:** MacBook Air (macOS)
+- **Backend & Database:** Spring Boot `3.5.16` (`localhost:8080`) + MySQL `8.4` in Docker, reset cleanly (`docker compose down -v`) before each run (`v1.0.0` tag with open API vs `main` / `v1.1` with `--studymatch.security.enabled=true` and `setUp` login as `admin@upt.pt`)
+- **Tool:** Apache JMeter `5.6.3` (`performance/studymatch-load-plan.jmx`, non-GUI CLI mode: 1-user Baseline × 20 loops + 25-user Load × 20 loops)
+
+### Comparison: `v1.0.0` (Open API) vs `v1.1` (Authenticated + Role Rules)
+
+| Scope / Endpoint | Version | Samples | Average (ms) | p90 (ms) | p95 (ms) | Throughput (req/s) | Error % |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Setup: `POST /api/auth/login` (once) | `v1.1` | 1 | 153.00 | 153.00 | 153.00 | 6.54 | 0.00% |
+| Load: `GET /api/students` | `v1.0.0` / `v1.1` | 500 / 500 | 1.43 / 2.56 | 2.00 / 4.00 | 3.00 / 4.00 | 101.77 / 100.44 | 0.00% / 0.00% |
+| Load: `GET /api/students/{id}/profile` | `v1.0.0` / `v1.1` | 500 / 500 | 3.84 / 5.17 | 5.00 / 7.00 | 6.00 / 8.00 | 101.79 / 100.52 | 0.00% / 0.00% |
+| Load: `GET /api/grouping-contexts` | `v1.0.0` / `v1.1` | 500 / 500 | 1.22 / 3.59 | 2.00 / 5.00 | 2.00 / 6.00 | 101.98 / 100.68 | 0.00% / 0.00% |
+| **Load Total (25 concurrent users)** | **`v1.0.0` / `v1.1`** | **1500 / 1500** | **2.17 / 3.77** | **4.00 / 6.00** | **5.00 / 7.00** | **305.06 / 300.96** | **0.00% / 0.00%** |
+| **All Requests (Dashboard Total)** | **`v1.0.0` / `v1.1`** | **1560 / 1561** | **2.35 / 3.99** | **4.00 / 6.00** | **5.00 / 7.00** | **291.70 / 277.56** | **0.00% / 0.00%** |
+
+### Interpretation
+- **Token validation and role-rule overhead:** Validating the `Bearer` session token in `AuthFilter` (`SHA-256` lookup in `auth_session`) and enforcing `AccessRules` role/ownership checks adds only `1.13 ms`–`2.37 ms` to average Load latency (`+1.60 ms` overall under 25 concurrent users, with `GET /api/grouping-contexts` reflecting the extra role/owner scoping), while `POST /api/auth/login` pays a one-time `153.00 ms` BCrypt check at session start and throughput stays virtually flat (`300.96` vs `305.06 req/s`, `0.00%` errors).
