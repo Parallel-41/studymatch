@@ -1,7 +1,6 @@
 package pt.upt.studymatch.academic.domain;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -13,7 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import pt.upt.studymatch.academic.infrastructure.GradeAttributeConverter;
 import pt.upt.studymatch.common.domain.Grade;
 
 import java.time.LocalDate;
@@ -36,7 +34,6 @@ public class Attempt {
     @Column(nullable = false, length = 20)
     private AssessmentSeason season;
 
-    @Convert(converter = GradeAttributeConverter.class)
     @Column(name = "grade")
     private Grade grade;
 
