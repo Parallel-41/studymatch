@@ -86,6 +86,43 @@ class AccessRulesApiIntegrationTest {
         assertEquals("/api/students", forbidden.getBody().get("path").asText());
     }
 
+    @Test
+    void apiResponsesIncludeSecurityHeaders() {
+        ResponseEntity<String> health = restTemplate.getForEntity("/api/health", String.class);
+        assertEquals(200, health.getStatusCode().value());
+        assertSecurityHeaders(health);
+
+        ResponseEntity<JsonNode> loginResponse = restTemplate.postForEntity(
+            "/api/auth/login", Map.of("email", "teacher1@upt.pt", "password", "studymatch"), JsonNode.class);
+        assertEquals(200, loginResponse.getStatusCode().value());
+        assertSecurityHeaders(loginResponse);
+        String teacherToken = loginResponse.getBody().get("token").asText();
+
+        ResponseEntity<String> unauthorized = restTemplate.getForEntity("/api/students", String.class);
+        assertEquals(401, unauthorized.getStatusCode().value());
+        assertSecurityHeaders(unauthorized);
+
+        ResponseEntity<String> authorized = exchange("/api/students", teacherToken);
+        assertEquals(200, authorized.getStatusCode().value());
+        assertSecurityHeaders(authorized);
+
+        String studentToken = login("v10.s01@upt.pt").get("token").asText();
+        ResponseEntity<String> forbidden = exchange("/api/students", studentToken);
+        assertEquals(403, forbidden.getStatusCode().value());
+        assertSecurityHeaders(forbidden);
+    }
+
+    private ResponseEntity<String> exchange(String path, String token) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        return restTemplate.exchange(path, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+    }
+
+    private static void assertSecurityHeaders(ResponseEntity<?> response) {
+        assertEquals("nosniff", response.getHeaders().getFirst("X-Content-Type-Options"));
+        assertEquals("no-store", response.getHeaders().getFirst("Cache-Control"));
+    }
+
     private JsonNode login(String email) {
         ResponseEntity<JsonNode> response = restTemplate.postForEntity(
             "/api/auth/login", Map.of("email", email, "password", "studymatch"), JsonNode.class);

@@ -12,4 +12,9 @@ public interface SelfAssessmentProvider {
 
     /** Area code to self-assessed level; an empty map when the student has not answered. */
     Map<String, Level> levelsByArea(long studentId);
+
+    /** Values used by the profile; implementations may blend quiz evidence without changing stored answers. */
+    default Map<String, Level> profileLevelsByArea(long studentId) {
+        return levelsByArea(studentId);
+    }
 }

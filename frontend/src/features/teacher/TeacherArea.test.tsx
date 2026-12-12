@@ -65,7 +65,7 @@ describe('teacher area routes', () => {
     expect(contextList.getByRole('link', { name: /Projeto de bases de dados/ })).toHaveTextContent(messages.teacher.states.DRAFT)
     expect(contextList.getByRole('link', { name: /Laboratório de produto/ })).toHaveAttribute('href', '/contextos/1')
     expect(within(screen.getByRole('region', { name: messages.teacher.latest }))
-      .getByText('No generations yet.')).toBeInTheDocument()
+      .getByText(messages.teacher.noGenerations)).toBeInTheDocument()
   })
 
   it('opens the real grouping flow for the selected context', async () => {

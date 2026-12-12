@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { GeneratedGroup, GroupGeneration, GroupGenerationHistoryItem, GroupingContext } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
+import { Button } from '../../components/ui/Button'
+import { messages } from '../../i18n/messages'
 
 type GroupsPageProps = {
   contextId: number
@@ -62,60 +66,53 @@ function GroupCard({ group }: { group: GeneratedGroup }) {
 }
 
 function GroupsPage({ contextId }: GroupsPageProps) {
+  const navigate = useNavigate()
   const [generations, setGenerations] = useState<GroupGenerationHistoryItem[]>([])
   const [selectedGeneration, setSelectedGeneration] = useState<GroupGeneration | null>(null)
   const [selectedGenerationId, setSelectedGenerationId] = useState<number | null>(null)
-  const [loadedContextId, setLoadedContextId] = useState<number | null>(null)
-  const [loadError, setLoadError] = useState<{ contextId: number; message: string } | null>(null)
+  const [loadedRequest, setLoadedRequest] = useState<{ contextId: number; retryKey: number } | null>(null)
+  const [loadError, setLoadError] = useState<{ contextId: number; retryKey: number; error: unknown } | null>(null)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [openingGenerationId, setOpeningGenerationId] = useState<number | null>(null)
   const [context, setContext] = useState<GroupingContext | null>(null)
+  const [creatingFormationId, setCreatingFormationId] = useState<number | null>(null)
+  const [formationError, setFormationError] = useState<string | null>(null)
+  const loading = loadedRequest?.contextId !== contextId || loadedRequest.retryKey !== retryKey
+  const hasCurrentLoadError = loadError?.contextId === contextId && loadError.retryKey === retryKey
+  const currentLoadError = hasCurrentLoadError ? loadError.error : null
 
   useEffect(() => {
     let active = true
-    api.groupingContext(contextId)
-      .then((item) => {
-        if (active) setContext(item)
-      })
-      .catch((error: unknown) => {
-        if (active) setLoadError({
-          contextId,
-          message: error instanceof Error ? error.message : 'Unable to load this context.',
-        })
-      })
-    return () => { active = false }
-  }, [contextId])
 
-  useEffect(() => {
-    let active = true
-    api.groupGenerations(contextId)
-      .then(async (items) => {
+    const loadPage = async () => {
+      try {
+        const [item, items] = await Promise.all([
+          api.groupingContext(contextId),
+          api.groupGenerations(contextId),
+        ])
         const latest = items[0] ? await api.groupGeneration(contextId, items[0].id) : null
         if (active) {
+          setContext(item)
           setGenerations(items)
           setSelectedGeneration(latest)
           setSelectedGenerationId(latest?.id ?? null)
-          setLoadedContextId(contextId)
           setLoadError(null)
         }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setLoadError({
-            contextId,
-            message: error instanceof Error ? error.message : 'Unable to load generation history.',
-          })
-        }
-      })
+      } catch (error: unknown) {
+        if (active) setLoadError({ contextId, retryKey, error })
+      } finally {
+        if (active) setLoadedRequest({ contextId, retryKey })
+      }
+    }
+
+    void loadPage()
     return () => {
       active = false
     }
-  }, [contextId])
-
-  const loading = loadedContextId !== contextId && loadError?.contextId !== contextId
-  const currentLoadError = loadError?.contextId === contextId ? loadError.message : null
+  }, [contextId, retryKey])
 
   const handleOpenGeneration = async (generationId: number) => {
     setSelectedGenerationId(generationId)
@@ -156,6 +153,19 @@ function GroupsPage({ contextId }: GroupsPageProps) {
     }
   }
 
+  const handleCreateFormation = async (generationId: number) => {
+    setCreatingFormationId(generationId)
+    setFormationError(null)
+    try {
+      const formation = await api.createFormation(contextId, generationId)
+      navigate(`/contextos/${contextId}/formacoes/${formation.id}`)
+    } catch (error) {
+      setFormationError(error instanceof Error ? error.message : messages.grouping.generations.createFormationError)
+    } finally {
+      setCreatingFormationId(null)
+    }
+  }
+
   return (
     <section className="groups-page" aria-labelledby="groups-title">
       <header className="groups-page-heading">
@@ -172,31 +182,55 @@ function GroupsPage({ contextId }: GroupsPageProps) {
         </button>
       </header>
 
-      {loading ? <p role="status">Loading generations...</p> : null}
-      {currentLoadError ? <p className="error-box" role="alert">{currentLoadError}</p> : null}
-      {generateError ? <p className="group-warning" role="alert">{generateError}</p> : null}
-      {detailError ? <p className="error-box" role="alert">{detailError}</p> : null}
+      {loading ? <LoadingState message="Loading generations..." /> : null}
+      {!loading && hasCurrentLoadError ? (
+        <ErrorState error={currentLoadError} onRetry={() => {
+          setLoadError(null)
+          setRetryKey((key) => key + 1)
+        }} />
+      ) : null}
+      {generateError ? (
+        <ErrorState error={generateError} onRetry={() => void handleGenerate()} />
+      ) : null}
+      {detailError ? (
+        <ErrorState error={detailError} onRetry={() => {
+          if (selectedGenerationId !== null) void handleOpenGeneration(selectedGenerationId)
+        }} />
+      ) : null}
+      {formationError ? <p className="error-box" role="alert">{formationError}</p> : null}
 
-      {!loading && !currentLoadError ? (
+      {!loading && !hasCurrentLoadError ? (
         <div className="groups-workspace">
           <aside className="generation-history" aria-labelledby="generation-history-title">
             <div className="generation-history-heading">
               <h3 id="generation-history-title">Generation history</h3>
               <span>{generations.length}</span>
             </div>
-            {generations.length === 0 ? <p>No generations yet.</p> : (
+            {generations.length === 0 ? <EmptyState message="No generations yet." /> : (
               <ul>
                 {generations.map((generation) => (
                   <li key={generation.id}>
-                    <button
-                      type="button"
-                      className="generation-history-item"
-                      aria-pressed={generation.id === selectedGenerationId}
-                      onClick={() => void handleOpenGeneration(generation.id)}
-                    >
-                      <strong>{formatGeneratedAt(generation.generatedAt)}</strong>
-                      <span>{generation.groupCount} groups · score {generation.score.toFixed(1)}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="generation-history-item min-w-0 flex-1"
+                        aria-pressed={generation.id === selectedGenerationId}
+                        onClick={() => void handleOpenGeneration(generation.id)}
+                      >
+                        <strong>{formatGeneratedAt(generation.generatedAt)}</strong>
+                        <span>{generation.groupCount} groups · score {generation.score.toFixed(1)}</span>
+                      </button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={creatingFormationId !== null}
+                        onClick={() => void handleCreateFormation(generation.id)}
+                      >
+                        {creatingFormationId === generation.id
+                          ? messages.grouping.generations.creatingFormation
+                          : messages.grouping.generations.createFormation}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -204,7 +238,7 @@ function GroupsPage({ contextId }: GroupsPageProps) {
           </aside>
 
           <div className="generation-detail">
-            {openingGenerationId !== null ? <p role="status">Opening generation...</p> : null}
+            {openingGenerationId !== null ? <LoadingState message="Opening generation..." /> : null}
             {openingGenerationId === null && selectedGeneration ? (
               <>
                 {selectedGeneration.warning ? (
@@ -221,7 +255,9 @@ function GroupsPage({ contextId }: GroupsPageProps) {
                   {selectedGeneration.groups.map((group) => <GroupCard group={group} key={group.id} />)}
                 </div>
               </>
-            ) : openingGenerationId === null && !loading ? <p className="groups-empty">Generate groups to see the proposed teams.</p> : null}
+            ) : openingGenerationId === null && !loading ? (
+              <EmptyState className="groups-empty" message="Generate groups to see the proposed teams." />
+            ) : null}
           </div>
         </div>
       ) : null}

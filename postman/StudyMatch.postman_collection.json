@@ -996,6 +996,81 @@
       ]
     },
     {
+      "name": "Quizzes — self-assessment",
+      "item": [
+        {
+          "name": "List quizzes",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const quizzes = pm.response.json();",
+                "pm.test('seeded quizzes are returned', () => pm.expect(quizzes.length).to.be.at.least(1));",
+                "pm.test('quiz contract includes questions and options', () => quizzes.forEach(q => pm.expect(q).to.include.keys('id', 'title', 'areaCode', 'questions')));",
+                "pm.collectionVariables.set('quizId', quizzes[0].id);",
+                "pm.collectionVariables.set('quizAnswers', JSON.stringify(Object.fromEntries(quizzes[0].questions.map(q => [q.id, q.options[0].id]))));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Read quiz",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes/{{quizId}}" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const quiz = pm.response.json();",
+                "pm.test('requested quiz is returned', () => pm.expect(quiz.id).to.eql(Number(pm.collectionVariables.get('quizId'))));",
+                "pm.test('every question has options', () => quiz.questions.forEach(q => pm.expect(q.options.length).to.be.at.least(1)));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Submit quiz attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/{{studentId}}/quiz-attempts",
+            "body": { "mode": "raw", "raw": "{ \"quizId\": {{quizId}}, \"answers\": {{quizAnswers}} }" }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 201', () => pm.response.to.have.status(201));",
+                "const result = pm.response.json();",
+                "pm.test('attempt returns a valid score', () => { pm.expect(result.score).to.be.within(0, 100); pm.expect(result.correctAnswers).to.be.at.most(result.totalQuestions); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Read quiz scores",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/quiz-scores" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('status 200', () => pm.response.to.have.status(200));",
+                "const scores = pm.response.json();",
+                "pm.test('latest attempt is included', () => pm.expect(scores.length).to.be.at.least(1));",
+                "pm.test('scores expose quiz and area', () => scores.forEach(s => pm.expect(s).to.include.keys('quizId', 'title', 'areaCode', 'score', 'attemptedAt')));"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
       "name": "Academic structure — programmes, course units, teachers (v1.1, #175)",
       "item": [
         {
@@ -2356,9 +2431,481 @@
           ]
         }
       ]
+    },
+    {
+      "name": "CSV import (v1.1, #179)",
+      "item": [
+        {
+          "name": "Preview a good file → 200, nothing saved",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students/preview"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New numbers and e-mails on every run.",
+                  "pm.collectionVariables.set('csvRun', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('two students and no errors', () => pm.expect(pm.response.json()).to.eql({ rows: 2, valid: 2, errors: [] }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview a file with errors → 200 with the list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,=1+1,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-1,Ana,not-an-email,2025,XXX\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students/preview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('every error has its line, field and code', () => {",
+                  "    const { rows, valid, errors } = pm.response.json();",
+                  "    pm.expect({ rows, valid }).to.eql({ rows: 2, valid: 0 });",
+                  "    pm.expect(errors.map((e) => `${e.line} ${e.field} ${e.code}`)).to.eql([",
+                  "        '2 name FORMULA', '3 number REPEATED', '3 email INVALID', '3 degreeProgramCode UNKNOWN_PROGRAMME',",
+                  "    ]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import the good file → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('two students created', () => pm.expect(body.created).to.eql(2));",
+                  "pm.test('an account and an initial password for each, shown once (values not logged)', () => {",
+                  "    pm.expect(body.initialPasswords).to.have.length(2);",
+                  "    body.initialPasswords.forEach(p => pm.expect(p).to.have.keys('number', 'email', 'initialPassword'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student imports → 403",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\nnumber,name,email,registrationYear,degreeProgramCode\r\nCSV-{{csvRun}}-1,João Importado,csv-{{csvRun}}-1@upt.pt,2025,LEI\r\nCSV-{{csvRun}}-2,\"Reis, Ana\",csv-{{csvRun}}-2@upt.pt,2026,LEI\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says the account cannot do it', () => pm.expect(pm.response.json().message).to.eql('Your account cannot do this.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import an empty file → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----studymatch"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "------studymatch\r\nContent-Disposition: form-data; name=\"file\"; filename=\"students.csv\"\r\nContent-Type: text/csv\r\n\r\n\r\n------studymatch--\r\n"
+            },
+            "url": "{{baseUrl}}/api/imports/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says the file is empty', () => pm.expect(pm.response.json().message).to.eql('The file is empty.'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Trajectory and enrolments (v1.1, #176)",
+      "item": [
+        {
+          "name": "Enrol the new student in DB1 (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/enrolments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseUnitCode\": \"DB1\", \"academicYear\": \"2025/26\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 the first time (200 if it exists)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const e = pm.response.json();",
+                  "pm.test('the course unit and year sent', () => pm.expect(e).to.include({ courseUnitCode: 'DB1', academicYear: '2025/26' }));",
+                  "pm.collectionVariables.set('enrolmentId', e.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attempt in the normal season, 8 → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"NORMAL\", \"grade\": 8, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('attemptId', pm.response.json().id);",
+                  "pm.test('season and grade', () => pm.expect(pm.response.json()).to.include({ season: 'NORMAL', grade: 8 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Another attempt in the same season → 409",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"NORMAL\", \"grade\": 12, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attempt in the resit season, 14 → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"RECURSO\", \"grade\": 14, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The trajectory shows the unit passed with 14",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/trajectory"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const enrolments = pm.response.json().years.flatMap(y => y.semesters).flatMap(s => s.enrolments);",
+                  "const db1 = enrolments.find(e => e.id === Number(pm.collectionVariables.get('enrolmentId')));",
+                  "pm.test('passed, final grade 14, two attempts', () => {",
+                  "    pm.expect(db1).to.include({ status: 'PASSED', finalGrade: 14 });",
+                  "    pm.expect(db1.attempts).to.have.length(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "An attempt that is not in the enrolment → 404",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student reads their own trajectory",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{ownStudentId}}/trajectory",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('summary and years', () => pm.expect(pm.response.json()).to.have.keys('summary', 'years'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student cannot enrol themselves → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{ownStudentId}}/enrolments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseUnitCode\": \"DB1\", \"academicYear\": \"2025/26\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student cannot add an attempt → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"ESPECIAL\", \"grade\": 20, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove the enrolment (admin) → 204",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
+    {
+      "key": "csvRun",
+      "value": ""
+    },
     {
       "key": "softAreaId",
       "value": ""
@@ -2416,6 +2963,8 @@
     { "key": "moverEmail", "value": "" },
     { "key": "moverToken", "value": "" },
     { "key": "mateId", "value": "" },
-    { "key": "otherMateId", "value": "" }
+    { "key": "otherMateId", "value": "" },
+    { "key": "enrolmentId", "value": "" },
+    { "key": "attemptId", "value": "" }
   ]
 }

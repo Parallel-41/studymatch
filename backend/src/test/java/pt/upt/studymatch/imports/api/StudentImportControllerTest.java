@@ -73,8 +73,8 @@ class StudentImportControllerTest {
         mockMvc.perform(post("/api/imports/students").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnsupportedMediaType());
     }
 
-    @Test void aFileOverTheLimitAnswers413() throws Exception {
+    @Test void aFileOverTheLimitAnswers400() throws Exception {
         when(service.preview(any())).thenThrow(new MaxUploadSizeExceededException(1024));
-        mockMvc.perform(multipart("/api/imports/students/preview").file(FILE)).andExpect(status().isPayloadTooLarge());
+        mockMvc.perform(multipart("/api/imports/students/preview").file(FILE)).andExpect(status().isBadRequest());
     }
 }

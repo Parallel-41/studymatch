@@ -10,7 +10,11 @@ import type {
   StudentAttemptDraft,
   GroupGeneration,
   GroupGenerationHistoryItem,
+  GroupFormation,
   SelfAssessmentData,
+  Quiz,
+  QuizAttemptResult,
+  QuizScore,
   StudentGroup,
   PeerReview,
   PeerReviewDraft,
@@ -44,6 +48,16 @@ export type GroupingConstraint = {
 }
 
 export type GroupingConstraintDraft = Omit<GroupingConstraint, 'id'>
+
+/** One problem of an import file (#179); `field` is null when it is the whole line or file. */
+export type ImportError = { line: number; field: string | null; code: string; message: string }
+
+export type ImportReport = { rows: number; valid: number; errors: ImportError[] }
+
+/** Shown once after an import (#239): each new student's account and its initial password. */
+export type InitialPassword = { number: string; email: string; initialPassword: string }
+
+export type ImportResult = { created: number; initialPasswords?: InitialPassword[] }
 
 const academicYearStart = (now = new Date()) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
@@ -222,6 +236,28 @@ async function sendJson<T>(
   }
 }
 
+/** Sends a file as a form. A 400 with a list of errors keeps it in `details`. */
+async function sendFile<T>(path: string, file: File, errorMessage: string): Promise<T> {
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await apiFetch(path, { method: 'POST', body: form })
+    const payload = (await response.json().catch(() => null)) as
+      | (T & Partial<ImportReport> & { message?: string })
+      | null
+
+    if (!response.ok) {
+      const details = payload?.errors && { rows: payload.rows, valid: payload.valid, errors: payload.errors }
+      throw new ApiError(payload?.message ?? errorMessage, response.status, undefined, details)
+    }
+    if (payload == null) throw new ApiError('The API returned no data.', response.status)
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(error instanceof Error ? error.message : errorMessage)
+  }
+}
+
 async function sendDelete(path: string, errorMessage: string): Promise<void> {
   try {
     const response = await apiFetch(path, { method: 'DELETE' })
@@ -310,6 +346,10 @@ export const api = {
       return payload
     }
   },
+  previewStudentImport: (file: File) =>
+    sendFile<ImportReport>('/api/imports/students/preview', file, 'Unable to check the file.'),
+  importStudents: (file: File) =>
+    sendFile<ImportResult>('/api/imports/students', file, 'Unable to import the file.'),
   courseUnits: () => getJson<CourseUnit[]>('/api/course-units', mockCourseUnits),
   studentAttempts: async (studentId: number) => {
     const history = await getJson<BackendHistory | null>(`/api/students/${studentId}/history`, null)
@@ -398,6 +438,36 @@ export const api = {
     getRequiredJson<GroupGenerationHistoryItem[]>(`/api/grouping-contexts/${contextId}/generations`),
   groupGeneration: (contextId: number, generationId: number) =>
     getRequiredJson<GroupGeneration>(`/api/grouping-contexts/${contextId}/generations/${generationId}`),
+  createFormation: (contextId: number, generationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations`,
+      { generationId },
+      'Unable to create a formation.',
+    ),
+  groupFormation: (contextId: number, formationId: number) =>
+    getRequiredJson<GroupFormation>(`/api/grouping-contexts/${contextId}/formations/${formationId}`),
+  moveFormationStudent: (contextId: number, formationId: number, studentId: number, toGroup: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/moves`,
+      { studentId, toGroup },
+      'Unable to move the student.',
+    ),
+  markGroupingContextReady: (contextId: number) =>
+    sendJson<GroupingContext>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/ready`,
+      {},
+      'Unable to mark the context as ready.',
+    ),
+  acceptFormation: (contextId: number, formationId: number) =>
+    sendJson<GroupFormation>(
+      'POST',
+      `/api/grouping-contexts/${contextId}/formations/${formationId}/accept`,
+      {},
+      'Unable to accept the formation.',
+    ),
   generateGroups: async (contextId: number) => {
     try {
       const response = await apiFetch(`/api/grouping-contexts/${contextId}/generations`, {
@@ -412,27 +482,25 @@ export const api = {
       if (!response.ok) {
         throw new ApiError(body?.message ?? 'Unable to generate groups.', response.status, body?.code, body?.details)
       }
-      if (body == null) {
-        throw new ApiError('The API returned no generation.', response.status)
-      }
+      if (body == null) throw new ApiError('The API returned no data.', response.status)
       return body
     } catch (error) {
-      if (error instanceof ApiError) throw error
+      if (error instanceof ApiError) {
+        throw error
+      }
+
       throw new ApiError(error instanceof Error ? error.message : 'Unable to generate groups.')
     }
   },
   groupingConstraints: (contextId: number) =>
     getRequiredJson<GroupingConstraint[]>(`/api/grouping-contexts/${contextId}/constraints`),
   addGroupingConstraint: (contextId: number, draft: GroupingConstraintDraft) =>
-    sendJson<GroupingConstraint>(
-      'POST',
-      `/api/grouping-contexts/${contextId}/constraints`,
-      draft,
-      'Unable to add grouping constraint.',
-    ),
+    sendJson<GroupingConstraint>('POST', `/api/grouping-contexts/${contextId}/constraints`, draft, 'Unable to add constraint.'),
   removeGroupingConstraint: (contextId: number, constraintId: number) =>
-    sendDelete(
-      `/api/grouping-contexts/${contextId}/constraints/${constraintId}`,
-      'Unable to remove grouping constraint.',
-    ),
+    sendDelete(`/api/grouping-contexts/${contextId}/constraints/${constraintId}`, 'Unable to remove constraint.'),
+  quizzes: () => getRequiredJson<Quiz[]>('/api/quizzes'),
+  quiz: (quizId: number) => getRequiredJson<Quiz>(`/api/quizzes/${quizId}`),
+  attemptQuiz: (studentId: number, quizId: number, answers: Record<number, number>) =>
+    sendJson<QuizAttemptResult>('POST', `/api/students/${studentId}/quiz-attempts`, { quizId, answers }, 'Unable to submit quiz.'),
+  quizScores: (studentId: number) => getRequiredJson<QuizScore[]>(`/api/students/${studentId}/quiz-scores`),
 }

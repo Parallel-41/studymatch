@@ -60,6 +60,8 @@ class AccessRulesTest {
         "POST,   /api/students/3/attempts,              false",
         "POST,   /api/students/3/enrolments,            false",
         "DELETE, /api/enrolments/3,                     false",
+        "POST,   /api/enrolments/3/attempts,            false",
+        "PUT,    /api/enrolments/3/attempts/4,          false",
         "PUT,    /api/students/3/self-assessment,       false",
         "POST,   /api/students/3/quiz-attempts,         false",
         "POST,   /api/programmes,                       false",
@@ -98,6 +100,8 @@ class AccessRulesTest {
         "POST, /api/students/7/attempts,                              false",
         "POST, /api/students/7/enrolments,                            false",
         "POST, /api/enrolments/3/withdraw,                            false",
+        "POST, /api/enrolments/3/attempts,                            false",
+        "DELETE, /api/enrolments/3/attempts/4,                        false",
         "GET,  /api/students/7/quiz-attempts,                         false",
         // another student (also ids that only start like the own one)
         "GET,  /api/students/8/profile,                               false",

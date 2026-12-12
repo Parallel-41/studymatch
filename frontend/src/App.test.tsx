@@ -125,6 +125,7 @@ describe('App shell accessibility (axe, #211)', () => {
   it.each<{ path: string; title: string; role?: Role }>([
     { path: '/', title: 'Grupos de estudo que se completam' },
     { path: '/alunos', title: 'Alunos', role: 'ADMIN' },
+    { path: '/importar', title: 'Importar alunos', role: 'ADMIN' },
     { path: '/contextos', title: 'Formação de grupos', role: 'TEACHER' },
     { path: '/nao-existe', title: 'Página não encontrada' },
   ])('$path has no axe violations', async ({ path, title, role }) => {

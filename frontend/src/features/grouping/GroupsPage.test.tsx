@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import { createDemoGeneration } from '../../test/fixtures/group-generations'
 import GroupsPage from './GroupsPage'
+
+const renderGroupsPage = (contextId: number) => render(
+  <MemoryRouter><GroupsPage contextId={contextId} /></MemoryRouter>,
+)
 
 describe('GroupsPage', () => {
   beforeEach(() => {
@@ -28,7 +33,7 @@ describe('GroupsPage', () => {
     ])
     vi.spyOn(api, 'groupGeneration').mockResolvedValue(generation)
 
-    render(<GroupsPage contextId={7} />)
+    renderGroupsPage(7)
 
     expect(await screen.findByText('5 groups · 23 students')).toBeInTheDocument()
     expect(screen.getAllByRole('article', { name: /Group \d/ })).toHaveLength(5)
@@ -50,7 +55,7 @@ describe('GroupsPage', () => {
       groupCount: generation.groups.length,
     })))
 
-    render(<GroupsPage contextId={7} />)
+    renderGroupsPage(7)
 
     const previousGeneration = await screen.findByRole('button', { name: /Nov 6, 2026/i })
     await user.click(previousGeneration)
@@ -68,7 +73,7 @@ describe('GroupsPage', () => {
       warning: 'Closest split used: one group of 3 and one group of 4.',
     })
 
-    render(<GroupsPage contextId={7} />)
+    renderGroupsPage(7)
     await user.click(await screen.findByRole('button', { name: 'Generate groups' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Closest split used')
@@ -78,7 +83,7 @@ describe('GroupsPage', () => {
   it('shows an empty state when the context has no previous generations', async () => {
     vi.spyOn(api, 'groupGenerations').mockResolvedValue([])
 
-    render(<GroupsPage contextId={7} />)
+    renderGroupsPage(7)
 
     expect(await screen.findByText('No generations yet.')).toBeInTheDocument()
     expect(screen.getByText('Generate groups to see the proposed teams.')).toBeInTheDocument()
@@ -87,8 +92,44 @@ describe('GroupsPage', () => {
   it('shows an accessible error when generation history cannot be loaded', async () => {
     vi.spyOn(api, 'groupGenerations').mockRejectedValue(new Error('History unavailable.'))
 
-    render(<GroupsPage contextId={7} />)
+    renderGroupsPage(7)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
+  })
+  it('retries a failed load and displays the groups', async () => {
+    const user = userEvent.setup()
+    const generation = createDemoGeneration(2, '2026-11-08T10:35:00Z')
+    vi.spyOn(api, 'groupGenerations')
+      .mockRejectedValueOnce(new Error('History unavailable.'))
+      .mockResolvedValueOnce([{
+        id: generation.id,
+        generatedAt: generation.generatedAt,
+        score: generation.score,
+        groupCount: generation.groups.length,
+      }])
+    vi.spyOn(api, 'groupGeneration').mockResolvedValue(generation)
+
+    renderGroupsPage(7)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByText('5 groups · 23 students')).toBeInTheDocument()
+  })
+
+  it('clears a load error when the context changes', async () => {
+    const groupGenerations = vi.spyOn(api, 'groupGenerations')
+      .mockRejectedValueOnce(new Error('History unavailable.'))
+      .mockResolvedValueOnce([])
+    const { rerender } = render(
+      <MemoryRouter><GroupsPage contextId={7} /></MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
+    rerender(<MemoryRouter><GroupsPage contextId={8} /></MemoryRouter>)
+
+    expect(await screen.findByText('No generations yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(groupGenerations).toHaveBeenLastCalledWith(8)
   })
 })
