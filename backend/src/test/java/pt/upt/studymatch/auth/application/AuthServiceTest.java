@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import pt.upt.studymatch.auth.domain.AuthSession;
 import pt.upt.studymatch.auth.domain.Role;
@@ -25,8 +26,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -47,6 +51,7 @@ class AuthServiceTest {
         accounts = mock(UserAccountRepository.class);
         sessions = mock(AuthSessionRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        when(passwordEncoder.encode(anyString())).thenReturn("unknown-account-hash");
         service = new AuthService(accounts, sessions, passwordEncoder,
             new AuthProperties(false, SESSION), Clock.fixed(NOW, ZoneOffset.UTC));
         student = new UserAccount("v10.s01@upt.pt", "stored-hash", Role.STUDENT, "Beatriz Almeida", 7L);
@@ -75,8 +80,27 @@ class AuthServiceTest {
             () -> service.login("nobody@upt.pt", "studymatch"));
 
         assertEquals("Wrong e-mail or password.", exception.getMessage());
-        verify(passwordEncoder).matches("studymatch", AuthService.UNKNOWN_ACCOUNT_HASH);
+        verify(passwordEncoder).matches("studymatch", "unknown-account-hash");
         verify(sessions, never()).save(any());
+    }
+
+    /** S6437: the hash for unknown e-mails is made at startup, from a random value, with the real BCrypt encoder. */
+    @Test
+    void theHashForUnknownEmailsIsARealBcryptHashOfARandomValueMadeAtStartup() {
+        PasswordEncoder bcrypt = spy(new BCryptPasswordEncoder());
+        AuthService first = new AuthService(accounts, sessions, bcrypt,
+            new AuthProperties(false, SESSION), Clock.fixed(NOW, ZoneOffset.UTC));
+        new AuthService(accounts, sessions, bcrypt, new AuthProperties(false, SESSION), Clock.fixed(NOW, ZoneOffset.UTC));
+
+        ArgumentCaptor<String> secrets = ArgumentCaptor.forClass(String.class);
+        verify(bcrypt, times(2)).encode(secrets.capture());
+        assertNotEquals(secrets.getAllValues().get(0), secrets.getAllValues().get(1));
+
+        assertThrows(InvalidCredentialsException.class, () -> first.login("nobody@upt.pt", "studymatch"));
+        ArgumentCaptor<String> hash = ArgumentCaptor.forClass(String.class);
+        verify(bcrypt).matches(eq("studymatch"), hash.capture());
+        assertTrue(hash.getValue().startsWith("$2a$10$"), "same BCrypt cost as the stored passwords");
+        assertTrue(bcrypt.matches(secrets.getAllValues().get(0), hash.getValue()));
     }
 
     /**
