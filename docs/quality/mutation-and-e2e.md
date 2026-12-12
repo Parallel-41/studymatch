@@ -13,6 +13,11 @@ Reset the local database before a run:
 cd e2e && ./reset-db.sh
 ```
 
+> **Warning:** `reset-db.sh` runs `docker compose down -v`. This deletes the
+> Docker volume used by the repository's local MySQL database, including any
+> data stored in it. Run it only when the database can be recreated/reset
+> from the migrations and seed data.
+
 Run the browser suite:
 
 ```bash

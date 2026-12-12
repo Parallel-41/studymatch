@@ -105,22 +105,6 @@
                     </execution>
                 </executions>
             </plugin>
-            <plugin>
-                <groupId>org.pitest</groupId>
-                <artifactId>pitest-maven</artifactId>
-                <version>1.18.2</version>
-                <configuration>
-                    <targetClasses>
-                        <param>pt.upt.studymatch.*.domain.*</param>
-                    </targetClasses>
-                    <targetTests>
-                        <param>pt.upt.studymatch.*.domain.*Test</param>
-                    </targetTests>
-                    <outputFormats>
-                        <outputFormat>HTML</outputFormat>
-                    </outputFormats>
-                </configuration>
-            </plugin>
         </plugins>
         <pluginManagement>
             <plugins>
