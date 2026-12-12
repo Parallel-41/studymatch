@@ -44,6 +44,27 @@ describe('StudentList', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable (503)')
   })
 
+  it('retries loading students after a request failure', async () => {
+    const user = userEvent.setup()
+    const loadStudents = vi.spyOn(api, 'students')
+      .mockRejectedValueOnce(new Error('Service unavailable (503)'))
+      .mockResolvedValueOnce([{
+        id: 1,
+        number: 'a20240001',
+        name: 'Ana Ribeiro',
+        email: 'ana.ribeiro@example.pt',
+        currentYear: 3,
+      }])
+
+    render(<StudentList />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable (503)')
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByRole('cell', { name: 'a20240001' })).toBeInTheDocument()
+    expect(loadStudents).toHaveBeenCalledTimes(2)
+  })
+
   it('opens a student profile and loads an explanation when a competency is selected', async () => {
     vi.spyOn(api, 'students').mockResolvedValue([
       {

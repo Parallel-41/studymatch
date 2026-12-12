@@ -1,0 +1,46 @@
+.async-state {
+  margin: 12px 0;
+}
+
+.async-state-loading {
+  color: #475569;
+}
+
+.async-state-empty {
+  color: #475569;
+}
+
+.async-state-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.async-state-error p {
+  margin: 0;
+}
+
+.async-state-error button {
+  flex: 0 0 auto;
+  border: 1px solid #9f1239;
+  border-radius: 6px;
+  background: #fff;
+  color: #881337;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.async-state-error button:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .async-state-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
