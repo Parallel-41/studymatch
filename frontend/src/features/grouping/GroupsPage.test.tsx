@@ -96,4 +96,40 @@ describe('GroupsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
   })
+  it('retries a failed load and displays the groups', async () => {
+    const user = userEvent.setup()
+    const generation = createDemoGeneration(2, '2026-11-08T10:35:00Z')
+    vi.spyOn(api, 'groupGenerations')
+      .mockRejectedValueOnce(new Error('History unavailable.'))
+      .mockResolvedValueOnce([{
+        id: generation.id,
+        generatedAt: generation.generatedAt,
+        score: generation.score,
+        groupCount: generation.groups.length,
+      }])
+    vi.spyOn(api, 'groupGeneration').mockResolvedValue(generation)
+
+    renderGroupsPage(7)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByText('5 groups · 23 students')).toBeInTheDocument()
+  })
+
+  it('clears a load error when the context changes', async () => {
+    const groupGenerations = vi.spyOn(api, 'groupGenerations')
+      .mockRejectedValueOnce(new Error('History unavailable.'))
+      .mockResolvedValueOnce([])
+    const { rerender } = render(
+      <MemoryRouter><GroupsPage contextId={7} /></MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
+    rerender(<MemoryRouter><GroupsPage contextId={8} /></MemoryRouter>)
+
+    expect(await screen.findByText('No generations yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(groupGenerations).toHaveBeenLastCalledWith(8)
+  })
 })

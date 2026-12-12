@@ -36,7 +36,13 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
   - accepting a formation publishes its context, and `GET /api/students/{id}/groups` then gives each student their group, its explanation and the names of the group mates.
 - **Group sizes and score weights per context** (#189, PR #242): `GET` and `PUT /api/grouping-contexts/{id}/settings` (V21). Groups of 2 to 10 students, a coverage weight above 0 and up to 1, and a balance weight from 0 to 1; they change only in `DRAFT` or `READY` (`409` otherwise). The defaults keep the rules of v1.0: 4–5 students, weights 1 and 0.5. The form on the context page is not in yet.
 - **Student import from CSV** (#179, PRs #253, #256, #257): on the page "Importar", an admin checks a file and sees every error by line and column before saving anything; then all the students are created or none. Up to 1 MB and 1000 students, in UTF-8, with `,` or `;`; cells that a spreadsheet would run as a formula are refused.
-- **Student area** (#182, part 1, PR #237): dashboard, competency profile with a radar and the explanation of each competency, and self-assessment. The "my groups" page is not in yet.
+- **Teacher area and formation board** (#181, PRs #220, #259):
+  - the page of the contexts opens with how many there are in each state, the list, and the five latest generations of groups;
+  - "Criar formação" on a generation opens the board of the new formation: the groups with their scores and explanations, moving a student to another group, and accepting the formation, with a button that marks the context as ready when it is not.
+- **Student area** (#182, PRs #237, #252): dashboard, competency profile with a radar and the explanation of each competency, self-assessment, and "Os meus grupos", with the student's group in each published or closed context, why the group was formed, why the student is in it, and the group mates by name and number.
+- **Peer review inside groups** (#178, PRs #254, #255, #258):
+  - while a context is published, each student rates each mate of the accepted group once, from 1 to 5 with an optional comment, on "Os meus grupos" (V23); the competency profile does not change;
+  - reviews are anonymous to the other students and to teachers, not to the admin: `GET /api/grouping-contexts/{id}/peer-reviews/summary` gives the teacher only the number of reviews of each student and, from two reviews on, their average. It has no page yet.
 
 ### Quality
 - Mutation testing with PIT on the matching domain (#209, PR #215).

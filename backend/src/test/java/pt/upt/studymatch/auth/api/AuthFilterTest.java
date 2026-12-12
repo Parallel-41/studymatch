@@ -28,7 +28,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** The filter on its own, without Spring: 401 without a valid token, public endpoints untouched. */
+/** The filter on its own, without Spring: 401 without a valid token, public endpoints untouched, security headers set. */
 class AuthFilterTest {
 
     private static final AuthenticatedUser TEACHER =
@@ -60,6 +60,7 @@ class AuthFilterTest {
         assertEquals(401, response.getStatus());
         assertNull(chain.getRequest(), "the request must not go further");
         assertEquals("Bearer", response.getHeader("WWW-Authenticate"));
+        assertSecurityHeaders(response);
         String body = response.getContentAsString();
         assertTrue(body.contains("\"status\":401"));
         assertTrue(body.contains("\"error\":\"Unauthorized\""));
@@ -78,18 +79,21 @@ class AuthFilterTest {
         filter.doFilter(request, response, new MockFilterChain());
 
         assertEquals(401, response.getStatus());
+        assertSecurityHeaders(response);
     }
 
     @Test
     void aValidTokenGoesThroughAndTheUserIsKeptForTheRequest() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/students");
         request.addHeader("Authorization", "bearer good");
+        MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        filter.doFilter(request, response, chain);
 
         assertNotNull(chain.getRequest());
         assertEquals(Optional.of(TEACHER), CurrentUser.from(request));
+        assertSecurityHeaders(response);
     }
 
     @Test
@@ -104,6 +108,7 @@ class AuthFilterTest {
         assertEquals(403, response.getStatus());
         assertNull(chain.getRequest(), "the request must not go further");
         assertNull(response.getHeader("WWW-Authenticate"), "the user is signed in; signing in again does not help");
+        assertSecurityHeaders(response);
         String body = response.getContentAsString();
         assertTrue(body.contains("\"status\":403"));
         assertTrue(body.contains("\"error\":\"Forbidden\""));
@@ -121,10 +126,17 @@ class AuthFilterTest {
     })
     void publicRequestsAreNotChecked(String method, String path) throws Exception {
         MockFilterChain chain = new MockFilterChain();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(new MockHttpServletRequest(method, path), new MockHttpServletResponse(), chain);
+        filter.doFilter(new MockHttpServletRequest(method, path), response, chain);
 
         assertNotNull(chain.getRequest());
+        if (path.startsWith("/api/")) {
+            assertSecurityHeaders(response);
+        } else {
+            assertNull(response.getHeader("X-Content-Type-Options"));
+            assertNull(response.getHeader("Cache-Control"));
+        }
     }
 
     @Test
@@ -134,5 +146,10 @@ class AuthFilterTest {
         assertFalse(AuthFilter.isPublic("GET", "/api/auth/login"));
         assertFalse(AuthFilter.isPublic("POST", "/api/health"));
         assertFalse(AuthFilter.isPublic("GET", "/api/auth/me"));
+    }
+
+    private static void assertSecurityHeaders(MockHttpServletResponse response) {
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
     }
 }

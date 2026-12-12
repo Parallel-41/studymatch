@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { CompetencyExplanation, ProfileArea, Student, StudentProfileData } from '../../api/types'
+import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { SelfAssessmentForm } from './SelfAssessmentForm'
+import QuizDialog from './QuizDialog'
 
 type StudentProfileProps = {
   student: Student
@@ -23,7 +25,7 @@ function ProfileRadarChart({ areas }: { areas: ProfileArea[] }) {
     return (
       <section className="profile-radar" aria-label="Profile by area">
         <h3>Profile by area</h3>
-        <p role="status">Not enough data to display the radar chart.</p>
+        <EmptyState message="Not enough data to display the radar chart." />
         {missingAreas.length > 0 ? (
           <p className="no-data-areas">No data for: {missingAreas.map((area) => area.name).join(', ')}</p>
         ) : null}
@@ -82,11 +84,14 @@ function ProfileRadarChart({ areas }: { areas: ProfileArea[] }) {
 function StudentProfile({ student }: StudentProfileProps) {
   const [profile, setProfile] = useState<StudentProfileData | null>(null)
   const [profileLoading, setProfileLoading] = useState(true)
-  const [profileError, setProfileError] = useState<string | null>(null)
+  const [profileError, setProfileError] = useState<unknown>(null)
+  const [profileRetryKey, setProfileRetryKey] = useState(0)
   const [selectedCode, setSelectedCode] = useState<string | null>(null)
   const [explanation, setExplanation] = useState<CompetencyExplanation | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [explanationRetryKey, setExplanationRetryKey] = useState(0)
+  const [quizOpen, setQuizOpen] = useState(false)
   const selectedCompetency = profile?.competencies.find(({ code }) => code === selectedCode)
 
   useEffect(() => {
@@ -100,7 +105,7 @@ function StudentProfile({ student }: StudentProfileProps) {
       })
       .catch((loadError: unknown) => {
         if (isCurrent) {
-          setProfileError(loadError instanceof Error ? loadError.message : 'Unable to load student profile.')
+          setProfileError(loadError)
         }
       })
       .finally(() => {
@@ -112,7 +117,7 @@ function StudentProfile({ student }: StudentProfileProps) {
     return () => {
       isCurrent = false
     }
-  }, [student.id])
+  }, [student.id, profileRetryKey])
 
   const toggleCompetency = (code: string) => {
     if (selectedCode === code) {
@@ -144,7 +149,7 @@ function StudentProfile({ student }: StudentProfileProps) {
       })
       .catch((loadError: unknown) => {
         if (isCurrent) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load competency explanation.')
+          setError(loadError)
         }
       })
       .finally(() => {
@@ -156,14 +161,23 @@ function StudentProfile({ student }: StudentProfileProps) {
     return () => {
       isCurrent = false
     }
-  }, [student.id, selectedCode])
+  }, [student.id, selectedCode, explanationRetryKey])
 
   return (
     <section className="student-profile-panel" aria-label={`${student.name} profile`}>
       <h2>{student.name}&apos;s profile</h2>
       <p className="profile-identity">Student {student.number} · Year {student.currentYear}</p>
-      {profileLoading ? <p role="status">Loading profile...</p> : null}
-      {profileError ? <div className="error-box" role="alert">{profileError}</div> : null}
+      {profileLoading ? <LoadingState message="Loading profile..." /> : null}
+      {!profileLoading && profileError ? (
+        <ErrorState
+          error={profileError}
+          onRetry={() => {
+            setProfileLoading(true)
+            setProfileError(null)
+            setProfileRetryKey((key) => key + 1)
+          }}
+        />
+      ) : null}
       {profile ? (
         <>
           <ProfileRadarChart areas={profile.areas} />
@@ -220,8 +234,17 @@ function StudentProfile({ student }: StudentProfileProps) {
       {selectedCompetency ? (
         <section className="competency-explanation" aria-label={`${selectedCompetency.name} explanation`}>
           <h3>{selectedCompetency.name} explanation</h3>
-          {loading ? <p role="status">Loading explanation...</p> : null}
-          {error ? <div className="error-box" role="alert">{error}</div> : null}
+          {loading ? <LoadingState message="Loading explanation..." /> : null}
+          {!loading && error ? (
+            <ErrorState
+              error={error}
+              onRetry={() => {
+                setLoading(true)
+                setError(null)
+                setExplanationRetryKey((key) => key + 1)
+              }}
+            />
+          ) : null}
           {explanation ? (
             <>
               <p className="competency-level">Profile level <strong>{explanation.level}</strong></p>
@@ -265,6 +288,9 @@ function StudentProfile({ student }: StudentProfileProps) {
           ) : null}
         </section>
       ) : null}
+
+      <button type="button" onClick={() => setQuizOpen(true)}>Take competency quiz</button>
+      <QuizDialog open={quizOpen} onClose={() => setQuizOpen(false)} studentId={student.id} />
     </section>
   )
 }
