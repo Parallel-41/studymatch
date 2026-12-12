@@ -252,6 +252,11 @@ export const messages = {
     doneTitle: 'Importação concluída',
     done: (count: number) => (count === 1 ? '1 aluno importado.' : `${count} alunos importados.`),
     seeStudents: 'Ver os alunos',
+    passwordsTitle: 'Palavras-passe iniciais',
+    passwordsWarning: 'Guarde estas palavras-passe agora; não voltam a ser mostradas.',
+    password: 'Palavra-passe inicial',
+    copy: 'Copiar',
+    copied: 'Copiado',
     errorsTitle: 'Erros do ficheiro',
     withErrors: (invalid: number, rows: number) =>
       `${invalid} de ${rows} ${rows === 1 ? 'linha tem' : 'linhas têm'} erros. Corrija o ficheiro, escolha-o outra vez e valide de novo.`,

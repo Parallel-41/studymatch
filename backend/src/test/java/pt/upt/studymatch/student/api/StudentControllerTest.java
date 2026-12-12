@@ -11,12 +11,13 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
 import pt.upt.studymatch.common.api.GlobalExceptionHandler;
-import pt.upt.studymatch.common.config.ClockConfig;
 import pt.upt.studymatch.common.api.HealthController;
+import pt.upt.studymatch.common.config.ClockConfig;
 import pt.upt.studymatch.student.application.DuplicateStudentException;
 import pt.upt.studymatch.student.application.StudentCommand;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
 import pt.upt.studymatch.student.application.StudentService;
+import pt.upt.studymatch.student.application.StudentService.CreatedStudent;
 import pt.upt.studymatch.student.domain.Student;
 
 import java.util.List;
@@ -62,12 +63,14 @@ class StudentControllerTest {
             .andExpect(jsonPath("$[0].degreeProgram.code").value("LEI"))
             .andExpect(jsonPath("$[0].registrationYear").value(2024))
             .andExpect(jsonPath("$[0].currentYear").exists())
+            .andExpect(jsonPath("$[0].initialPassword").doesNotExist())
             .andExpect(jsonPath("$[0].degreeProgram.id").doesNotExist());
     }
 
     @Test
-    void postCreatesStudentAndReturns201WithLocation() throws Exception {
-        when(studentService.create(any(StudentCommand.class))).thenReturn(student(27L));
+    void postCreatesStudentAndReturns201WithLocationAndInitialPassword() throws Exception {
+        when(studentService.createWithInitialPassword(any(StudentCommand.class)))
+            .thenReturn(new CreatedStudent(student(27L), "TempPass#2026"));
 
         mockMvc.perform(post("/api/students")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -76,11 +79,12 @@ class StudentControllerTest {
             .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/api/students/27")))
             .andExpect(jsonPath("$.id").value(27))
             .andExpect(jsonPath("$.number").value("2024001"))
-            .andExpect(jsonPath("$.degreeProgram.code").value("LEI"));
+            .andExpect(jsonPath("$.degreeProgram.code").value("LEI"))
+            .andExpect(jsonPath("$.initialPassword").value("TempPass#2026"));
     }
 
     @Test
-    void putUpdatesStudentAndReturnsResponseDto() throws Exception {
+    void putUpdatesStudentAndReturnsResponseDtoWithoutInitialPassword() throws Exception {
         when(studentService.update(org.mockito.ArgumentMatchers.eq(27L), any(StudentCommand.class)))
             .thenReturn(student(27L));
 
@@ -89,7 +93,8 @@ class StudentControllerTest {
                 .content(validRequest()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(27))
-            .andExpect(jsonPath("$.number").value("2024001"));
+            .andExpect(jsonPath("$.number").value("2024001"))
+            .andExpect(jsonPath("$.initialPassword").doesNotExist());
     }
 
     @Test
@@ -128,7 +133,7 @@ class StudentControllerTest {
 
     @Test
     void duplicateStudentReturns409() throws Exception {
-        when(studentService.create(any(StudentCommand.class)))
+        when(studentService.createWithInitialPassword(any(StudentCommand.class)))
             .thenThrow(new DuplicateStudentException());
 
         mockMvc.perform(post("/api/students")
@@ -151,10 +156,10 @@ class StudentControllerTest {
     private Student student(Long id) {
         Student student = new Student(
             "2024001",
-            "João Silva",
+            "Joao Silva",
             "joao.silva@example.com",
             2024,
-            new DegreeProgram("LEI", "Licenciatura em Engenharia Informática")
+            new DegreeProgram("LEI", "Licenciatura em Engenharia Informatica")
         );
         ReflectionTestUtils.setField(student, "id", id);
         return student;
@@ -163,14 +168,14 @@ class StudentControllerTest {
     private String validRequest() throws Exception {
         return objectMapper.writeValueAsString(new StudentRequest(
             "2024001",
-            "João Silva",
+            "Joao Silva",
             "joao.silva@example.com",
             2024,
             "LEI"
         ));
     }
 
-   @Test
+    @Test
     void getStudentsWithQueryReturnsFilteredList() throws Exception {
         when(studentService.search("2024", null)).thenReturn(List.of(student(1L)));
 
@@ -178,6 +183,4 @@ class StudentControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].number").value("2024001"));
     }
-
-    
 }

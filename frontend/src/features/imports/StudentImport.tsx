@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { api, ApiError, type ImportError, type ImportReport } from '../../api/client'
+import { api, ApiError, type ImportError, type ImportReport, type InitialPassword } from '../../api/client'
 import { Button, Card, TextField } from '../../components/ui'
 import { messages } from '../../i18n/messages'
 
@@ -70,6 +70,46 @@ function ErrorTable({ errors }: { errors: ImportError[] }) {
       </table>
       {hidden > 0 && <p className="m-0 mt-3 text-sm text-muted">{copy.moreErrors(hidden)}</p>}
     </div>
+  )
+}
+
+/** The accounts of an import with their initial passwords, shown once and only kept in this page's state (#239). */
+function InitialPasswords({ passwords }: { passwords: InitialPassword[] }) {
+  const [copied, setCopied] = useState(false)
+  const copyAll = async () => {
+    const lines = passwords.map((p) => `${p.number},${p.email},${p.initialPassword}`)
+    await navigator.clipboard.writeText(['number,email,initialPassword', ...lines].join('\n'))
+    setCopied(true)
+  }
+  return (
+    <Card title={copy.passwordsTitle}>
+      <div className="mb-4">
+        <Alert>{copy.passwordsWarning}</Alert>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm" aria-label={copy.passwordsTitle}>
+          <thead>
+            <tr className="border-b border-line text-xs uppercase text-muted">
+              <th className="py-2.5 pr-4">{copy.fields.number}</th>
+              <th className="py-2.5 pr-4">{copy.fields.email}</th>
+              <th className="py-2.5">{copy.password}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {passwords.map((p) => (
+              <tr key={p.number} className="border-b border-line/60">
+                <td className="py-2.5 pr-4 text-fg">{p.number}</td>
+                <td className="py-2.5 pr-4 text-fg">{p.email}</td>
+                <td className="py-2.5 font-mono text-fg">{p.initialPassword}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Button variant="secondary" className="mt-4" onClick={() => void copyAll()}>
+        {copied ? copy.copied : copy.copy}
+      </Button>
+    </Card>
   )
 }
 
@@ -168,6 +208,10 @@ export function StudentImport() {
           </Link>
         </Card>
       )}
+
+      {importing.isSuccess && importing.data.initialPasswords?.length ? (
+        <InitialPasswords passwords={importing.data.initialPasswords} />
+      ) : null}
     </div>
   )
 }
