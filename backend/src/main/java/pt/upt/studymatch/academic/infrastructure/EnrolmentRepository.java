@@ -14,7 +14,6 @@ public interface EnrolmentRepository extends JpaRepository<Enrolment, Long> {
     @EntityGraph(attributePaths = {"courseUnit", "attempts"})
     List<Enrolment> findAllByStudentId(Long studentId);
 
-    @EntityGraph(attributePaths = "student")
     List<Enrolment> findAllByCourseUnitId(Long courseUnitId);
 
     @EntityGraph(attributePaths = {"courseUnit", "attempts"})

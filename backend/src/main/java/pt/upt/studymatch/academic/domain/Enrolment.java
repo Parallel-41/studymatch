@@ -17,7 +17,6 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import pt.upt.studymatch.common.domain.Grade;
-import pt.upt.studymatch.student.domain.Student;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -41,9 +40,10 @@ public class Enrolment {
     private Long id;
 
     @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    /** The student, by id only: academic does not depend on the student feature (#213). The foreign key stays in V15. */
+    @NotNull
+    @Column(name = "student_id", nullable = false)
+    private Long studentId;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -74,12 +74,12 @@ public class Enrolment {
     }
 
     public Enrolment(
-        Student student,
+        Long studentId,
         CourseUnit courseUnit,
         String academicYear,
         EnrolmentStatus status
     ) {
-        this.student = student;
+        this.studentId = studentId;
         this.courseUnit = courseUnit;
         this.academicYear = academicYear;
         this.status = status;
@@ -89,8 +89,8 @@ public class Enrolment {
         return id;
     }
 
-    public Student getStudent() {
-        return student;
+    public Long getStudentId() {
+        return studentId;
     }
 
     public CourseUnit getCourseUnit() {

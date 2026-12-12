@@ -14,9 +14,6 @@ import pt.upt.studymatch.academic.domain.EnrolmentStatus;
 import pt.upt.studymatch.academic.infrastructure.CourseUnitRepository;
 import pt.upt.studymatch.academic.infrastructure.EnrolmentRepository;
 import pt.upt.studymatch.common.domain.Grade;
-import pt.upt.studymatch.student.application.StudentNotFoundException;
-import pt.upt.studymatch.student.domain.Student;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -27,14 +24,14 @@ import java.util.TreeMap;
 
 @Service
 public class AcademicHistoryApiService {
-    private final StudentRepository studentRepository;
+    private final StudentDirectory students;
     private final CourseUnitRepository courseUnitRepository;
     private final EnrolmentRepository enrolmentRepository;
     private final Clock clock;
 
-    public AcademicHistoryApiService(StudentRepository studentRepository, CourseUnitRepository courseUnitRepository,
+    public AcademicHistoryApiService(StudentDirectory students, CourseUnitRepository courseUnitRepository,
                                      EnrolmentRepository enrolmentRepository, Clock clock) {
-        this.studentRepository = studentRepository;
+        this.students = students;
         this.courseUnitRepository = courseUnitRepository;
         this.enrolmentRepository = enrolmentRepository;
         this.clock = clock;
@@ -42,7 +39,7 @@ public class AcademicHistoryApiService {
 
     @Transactional(readOnly = true)
     public HistoryResponse history(Long studentId) {
-        requireStudent(studentId);
+        students.requireExists(studentId);
         Map<String, Map<Integer, List<HistoryResponse.Unit>>> years = new TreeMap<>(Comparator.reverseOrder());
         for (Enrolment enrolment : enrolmentRepository.findAllByStudentId(studentId)) {
             CourseUnit unit = enrolment.getCourseUnit();
@@ -68,12 +65,12 @@ public class AcademicHistoryApiService {
 
     @Transactional
     public void addAttempt(Long studentId, AttemptRequest request) {
-        Student student = requireStudent(studentId);
+        students.requireExists(studentId);
         CourseUnit unit = courseUnitRepository.findByCode(request.courseUnitCode())
             .orElseThrow(() -> new IllegalArgumentException("Unknown course unit: " + request.courseUnitCode()));
         validateAcademicYear(request.academicYear());
         Enrolment enrolment = enrolmentRepository.findByStudentIdAndCourseUnitIdAndAcademicYear(studentId, unit.getId(), request.academicYear())
-            .orElseGet(() -> new Enrolment(student, unit, request.academicYear(), EnrolmentStatus.ENROLLED));
+            .orElseGet(() -> new Enrolment(studentId, unit, request.academicYear(), EnrolmentStatus.ENROLLED));
         boolean duplicateSeason = enrolment.getAttempts().stream().anyMatch(a -> a.getSeason() == request.season());
         if (duplicateSeason) {
             throw new DataIntegrityViolationException("An attempt for this season already exists.");
@@ -88,9 +85,6 @@ public class AcademicHistoryApiService {
             .map(CourseUnitResponse::from).toList();
     }
 
-    private Student requireStudent(Long studentId) {
-        return studentRepository.findById(studentId).orElseThrow(() -> new StudentNotFoundException(studentId));
-    }
 
     private static void validateAcademicYear(String year) {
         if (year == null || !year.matches("\\d{4}/\\d{2}")) throw new IllegalArgumentException("Academic year must have format YYYY/YY.");

@@ -181,8 +181,10 @@ public class GroupingContextService {
 
         Map<Long, Student> eligibleById = new LinkedHashMap<>();
         if (context.getCourseUnit() != null && enrolmentRepository != null) {
-            enrolmentRepository.findAllByCourseUnitId(context.getCourseUnit().getId()).stream()
-                .map(Enrolment::getStudent)
+            List<Long> enrolledIds = enrolmentRepository.findAllByCourseUnitId(context.getCourseUnit().getId()).stream()
+                .map(Enrolment::getStudentId)
+                .toList();
+            studentRepository.findAllById(enrolledIds).stream()
                 .sorted(Comparator.comparing(Student::getNumber))
                 .forEach(student -> eligibleById.putIfAbsent(student.getId(), student));
         } else {
