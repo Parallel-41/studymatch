@@ -65,7 +65,7 @@ flowchart LR
 
 | Rule (test name) | Why | State on `main` |
 |---|---|---|
-| `domain_does_not_depend_on_outer_layers`: `..domain..` does not depend on `..api..`, `..application..` or `..infrastructure..` | Rule 1. The domain stays pure Java and can be tested without Spring or the database. | Frozen, 1 known violation: #212 |
+| `domain_does_not_depend_on_outer_layers`: `..domain..` does not depend on `..api..`, `..application..` or `..infrastructure..` | Rule 1. The domain stays pure Java and can be tested without Spring or the database. | Passes; no longer frozen since #212 was fixed (the grade converter is applied automatically, so `Attempt` does not name it) |
 | `api_does_not_use_repositories`: `..api..` does not use a Spring Data `Repository` or anything in `..infrastructure..` | Rule 2. Use-case logic and transactions stay in the application services. | Passes |
 | `controllers_only_in_api`: classes annotated with `@Controller`/`@RestController` or `@ControllerAdvice` live in `..api..` | The api layer is the only entry point over HTTP, so security and error handling have one place to look. | Passes |
 | `no_cycles_between_features`: no package cycles between `student`, `academic`, `competency`, `profile`, `grouping` and `auth` | Rule 3. A feature can change without changing the features that use it. `common` is shared by every feature and is left out. | Frozen, 1 known cycle (`academic` ↔ `student`): #213 |
