@@ -131,6 +131,7 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 | JMeter baseline vs. load analysis | §8 | [`performance/README.md`](../../performance/README.md) | #122 (PR #169) |
 | Improvement 1: maintainability (`ConstraintSet`) | §11 | [improvements](improvements.md) *(PR #171)* | #126 (PR #161) |
 | Improvement 2: test coverage of `AcademicHistoryApiService` | §11 | [improvements](improvements.md) *(PR #171)* | #127 (PR #170) |
+| Improvement 3 (v1.1): the hard-coded hash found by SonarQube (`java:S6437`) | §11 | [improvements](improvements.md) | #187 (PR #264) |
 | OWASP ZAP scan | §12.1 | `security.md`, `zap-report.html` *(PR #168, changes requested)* | #128 |
 | Manual security-oriented API test | §12.2 | `security.md` and Postman security tests *(PR #168, changes requested)* | #129 |
 | SonarQube and JaCoCo guide | §9 | [sonarqube.md](sonarqube.md) | #124 (PR #158) |
@@ -139,43 +140,69 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 
 How quality changed from the `v1.0.0` release to `v1.1.0`, for every metric of §1 (brief §10) and for the checks added in v1.1 (#206–#211).
 
-> **Provisional values.** The v1.1 column was measured on `main` at **`9526955`** (10 Dec 2026), before the last merges of the milestone. It is replaced with the analysis of the final `main` after the last merge (Sat 12 Dec), following §9.3. The **v1.0.0** column is final.
+> **Final values.** The v1.1 column was measured on `main` at **`fcf3c69`** (12 Dec 2026, 17:29), the merge of #239, the last pull request with code of milestone v1.1. #238 (the trajectory page) is out of v1.1.0. The values replace the provisional ones of 10 Dec (`9526955`); where they help to read a change, the provisional value is named in the interpretation. **SonarQube after #264** (the fix of the only issue that SonarQube found, §9.3) is measured again once #264 is merged.
 >
 > v1.0.0 = tag `v1.0.0` (6 Dec) on `75f491a` (#195, merged 5 Dec). The commits between the final analysis of §2 (`1aa5be5`) and the tag changed only documentation (#168 also the Postman collection; #194 and #195 also `.gitignore` and the metric script), and #202 added the final newline to files, with its check in CI. No backend or frontend code changed, so the SonarQube and lizard values of §1 are also the values of the tag (lizard 1.26.1 on the tag gives the same 341 methods and average 1.7).
+>
+> **Same method on both sides.** Same SonarQube server and version (Community Build 26.11), same profile ("Sonar way core"); its new-code period starts at the v1.0 analysis of `1aa5be5`. Same lizard (1.26.1, `backend/src/main/java` only). Parameterized invocations are counted in the surefire reports, as before: run again on `9526955`, the same method gives the provisional 150 in 32 methods, and lizard gives the provisional 669 in 395 methods.
 
 ### 9.1 Metrics of §1 (brief §10)
 
-| Metric | v1.0.0 | v1.1, provisional (`main` at `9526955`, 10 Dec) | Source |
+| Metric | v1.0.0 | v1.1.0 (`main` at `fcf3c69`) | Interpretation |
 |---|---|---|---|
-| Tests | backend 362 (JUnit, 0 failures); frontend 63 (Vitest) | backend **427**, 0 failures, 0 skipped; frontend **100** | `./mvnw clean verify` (Docker running), `npm test` |
-| Line coverage | SonarQube **92.6 %** (120 of 1613 lines uncovered); JaCoCo 92.5 % (1494 of 1616) | JaCoCo **92.9 %** (1674 of 1802); SonarQube: pending | JaCoCo report of `./mvnw clean verify`; SonarQube |
-| Branch coverage | **81.0 %** (485 of 599; same in SonarQube and JaCoCo) | JaCoCo **81.9 %** (548 of 669); SonarQube: pending | idem |
-| Cyclomatic complexity (lizard) | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` 12; no method above 15 | **669** in total; average **1.7** per method (395 methods); highest `Student::validateFields` 12; no method above 15 | `lizard backend/src/main/java` (lizard 1.26.1) |
-| Duplicated lines | **0.0 %** (0 blocks) | pending | SonarQube |
-| Issues and ratings | **0 issues**; maintainability, reliability and security **A**; 0 security hotspots; quality gate passed | pending | SonarQube |
-| Team-selected metric: reviewed PRs | **76 of 76** (100 %), every PR merged before #195; median first review 20.7 h; reviews that found a problem 9 (12 %); 23 PRs > 400 lines | **9 of 9** (100 %) merged in v1.1 up to #229; median first review **2.2 h**; reviews that found a problem 1 (11 %); median size 487 lines; 5 PRs > 400 lines | `scripts/pr-review-metric.py` (period "v1.1"), §7 |
+| Tests | backend 362 (JUnit, 0 failures); frontend 63 (Vitest) | backend **761**, 0 failures, 0 skipped (76 test classes); frontend **159** in 27 files | The backend tests doubled (427 on 10 Dec): every v1.1 feature came with unit, API and MySQL integration tests (Testcontainers), and 0 skipped means the integration tests did run. |
+| Line coverage | JaCoCo 92.5 % (1494 of 1616); SonarQube 92.6 % | JaCoCo **95.6 %** (2935 of 3071); SonarQube 95.6 % | Up 3.1 points while the number of lines almost doubled: the new code (accounts, access rules, formations, import) is better covered than the v1.0 average. Weakest files: `Enrolment` (23 lines and branches of new code not covered), `GroupingContextService` (19) and `TrajectoryApiService` (13). |
+| Branch coverage | **81.0 %** (485 of 599) | JaCoCo **84.6 %** (914 of 1081) | Up 3.6 points; still about 11 points below lines, for the same reason as in v1.0: validation and error branches that no test takes. |
+| Coverage (SonarQube, lines and conditions together) | **89.4 %** ((1493 + 485) / (1613 + 599)) | **92.7 %** ((2934 + 914) / (3068 + 1081)) | The measure that the Sonar way gate uses, up 3.3 points. |
+| Cyclomatic complexity (lizard) | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` 12; no method above 15 | **1146** in total; average **1.7** per method (679 methods); highest `AccessRules::allows` and `Student::validateFields`, 12; **no method above 15**; 3 above 10 | The total almost doubled (669 in 395 methods on 10 Dec), but only because there is twice as much code: v1.1 added 3901 lines in 111 files after 10 Dec, mostly grouping (formations, settings, peer review: +184), academic (trajectory API: +99), the new `imports` feature (+86) and profile (quizzes: +46). The average per method stayed at 1.7 and the highest at 12, so the new methods are as small as the old ones. |
+| Duplicated lines | **0.0 %** (0 blocks) | **0.0 %** (0 blocks); 0.0 % on new code | Nothing to refactor. |
+| Issues and ratings | **0 issues**; maintainability, reliability and security **A**; 0 security hotspots; quality gate passed | **1 issue**: `java:S6437`, Blocker, security (a BCrypt hash written in `AuthService`); maintainability **A**, reliability **A**, security **E**; 0 security hotspots; **quality gate failed** ("0 new issues"; coverage on new code 93.9 % and duplication on new code 0.0 % pass). **After #264:** *measured after the merge* | The only regression of v1.1, and the reason the gate failed. The hash belongs to a defence of ADR-0005 (an unknown e-mail is checked against it, so the response time does not reveal which accounts exist), not to an account, but a password hash committed to the repository is what S6437 is about. Fixed in the code by #264 instead of being marked as a false positive: §9.3 and [improvement 3](improvements.md). |
+| Team-selected metric: reviewed PRs | **76 of 76** (100 %), every PR merged before #195; median first review 20.7 h; reviews that found a problem 9 (12 %); 23 PRs > 400 lines | **48 of 48** (100 %) merged in v1.1 (7 Dec to #239, 12 Dec 17:28); median first review **2.1 h**; reviews that found a problem **13 (27 %)**; median size **365** lines; **22 PRs > 400 lines** | Reviews were much faster (2.1 h against 18.8 h in Sprint 3) and found more problems (27 % against 22 %). They also corrected each other: in #230 a review asked to rename `V15` to `V17`, and a second look showed that `V15` was already in `main`, so the migration would have run twice. The size got worse: the median rose from 262 to 365 lines and 22 of 48 PRs passed 400 lines, despite stacked PRs (#197–#199, #253/#256/#257). The deadline pushed whole features into one PR (#219, 869 lines; #230, 1150 lines). |
 
-*SonarQube "pending": the analysis of v1.1 needs a SonarQube token, which is generated for the final analysis.*
+The team metric counts again with `scripts/pr-review-metric.py` on 12 Dec, 17:35. Sprint 3 now has 37 PRs instead of 36 because it also counts #195, as §9.4 explains. The release pull requests of #187, #188 and #264, merged later the same day, are not in the count.
 
 ### 9.2 Checks added in v1.1
 
-| Metric | v1.0.0 | v1.1, provisional (`main` at `9526955`, 10 Dec) | Where |
+| Metric | v1.0.0 | v1.1.0 (`fcf3c69`) | Interpretation |
 |---|---|---|---|
-| Mutation score (PIT, `grouping.domain`) | **82 %** (283 of 345 mutants killed; test strength 90 %) | **86 %** (296 of 345; test strength 94 %) | `./mvnw -P mutation verify`; [mutation-testing.md](mutation-testing.md) (#209, PR #215) |
-| Architecture rules (ArchUnit) | none | **4 rules**, all pass; 2 of them frozen with 1 known violation each (#212, #213) | `ArchitectureTest`; [architecture README](../architecture/README.md) (#208, PR #214) |
-| Parameterized test cases (backend) | **128** invocations in 26 `@ParameterizedTest` methods | **150** invocations in 32 methods | surefire reports (#206: PRs #216 and #223 add the group size and sign-in lock tables) |
-| Coverage of new code (CI gate, ≥ 80 %) | none | **94.1 %** (241 of 256 lines and branches new since `v1.0.0`); required check of `main` | `scripts/new-code-gate.py`; [sonarqube.md §7](sonarqube.md) (#207, PR #218) |
-| Accessibility (axe) | none | not on `main` yet | [accessibility.md](accessibility.md) (#211, PR #226) |
-| `npm audit` (high) | **2** (`vite`, `undici`; development only) | **2** (`vite`, `undici`; development only; 0 with `--omit=dev`) | `npm audit` (#210, PR #217 fixes them) |
+| Mutation score (PIT, `grouping.domain`) | **82 %** (283 of 345 mutants killed; test strength 90 %) | **86 %** (380 of 441; test strength 94 %) | Kept at the level of #215 (86 % on 10 Dec) while the mutated code grew from 345 to 441 mutants (formations, settings and peer review in the grouping domain). 25 mutants survive (19 on 10 Dec) and 36 have no coverage (30): the new ones are in the new domain classes. See [mutation-testing.md](mutation-testing.md). |
+| Architecture rules (ArchUnit) | none | **4 rules**, all pass; 2 of them frozen (#212, #213) | No new kind of violation. The frozen cycle `academic` ↔ `student` (#213) now has more lines (the trajectory API of #230 also reads students), refrozen in #230 and #239. It is still one cycle with the same cause. |
+| Parameterized test cases (backend) | **128** invocations in 26 `@ParameterizedTest` methods | **349** invocations in 57 methods | +199 since 10 Dec (150 in 32): the access rules table (`AccessRulesTest`, +88 rows, one per role, method and path), the CSV import (`StudentImportValidatorTest` +46, `StudentCsvTest` +24, the API +9), the group sizes (+15) and smaller tables in accounts, sign-in, peer review and scoring. These are the partitions and boundary values of each rule, written as tables. |
+| Coverage of new code (CI gate, ≥ 80 %) | none | **93.9 %** (1869 of 1990 lines and branches new since `v1.0.0`); passed | 0.2 points below the 94.1 % of 10 Dec, measured then on 256 lines and branches and now on 1990. Still well above the minimum. |
+| Accessibility (axe) | none | axe in 3 test files: the app shell on 5 pages and with the menu open, every base component, and the import page; 0 violations | The import page is the only page of F2–F4 with its own axe test. The other new pages are covered only by the shell test. |
+| `npm audit` | **2** high (`vite`, `undici`; development only) | **0** vulnerabilities (also 0 with `--omit=dev`) | Closed by #217. Dependabot keeps it there: its five PRs (#243, #244, #246–#248) are left until after the release. |
 
-### 9.3 Steps to replace the provisional values
+### 9.3 Improvement 3: the hard-coded hash found by SonarQube (#264)
 
-On the final `main` of v1.1, after the last merge:
+The analysis of `fcf3c69` found one issue, `java:S6437` (Blocker, security), on `AuthService.java:54`. It also gave the security rating E and made the quality gate fail. #264 makes the hash at startup, from a `SecureRandom` value, with the application's `PasswordEncoder`, so the behaviour of ADR-0005 does not change. It is written as problem, evidence, modification and verification in [improvements.md](improvements.md), improvement 3.
 
-1. `cd backend && ./mvnw clean verify` with Docker running, then the SonarQube analysis ([sonarqube.md §3](sonarqube.md)): tests, coverage, duplication, issues, ratings and the Sonar way gate on new code (also 0 new bugs and 0 new vulnerabilities, which CI does not check).
-2. `lizard backend/src/main/java` for the complexity.
-3. `./mvnw -P mutation verify` for the mutation score, and the number of parameterized invocations from the surefire reports.
-4. `python3 scripts/new-code-gate.py --base v1.0.0 --minimum 80` for the coverage of new code.
-5. `cd frontend && npm test` (tests and axe checks) and `npm audit`.
-6. `python3 scripts/pr-review-metric.py` for the team metric. Its "v1.1" period counts the PRs merged from 7 Dec to 12 Dec, 23:59. When the script is run again, Sprint 3 also counts #195 (merged on 5 Dec), so the v1.0 total becomes 77; the 76 of §7 are the PRs merged before #195.
-7. Replace the provisional column with the final values and one line of interpretation per metric: what changed, and why (the new authentication and areas code, and the checks of #206–#211).
+| | Before (`fcf3c69`) | After #264 |
+|---|---|---|
+| Issues | 1 (`java:S6437`, Blocker) | *measured after the merge* |
+| Security rating | E | *measured after the merge* |
+| Quality gate (Sonar way) | failed (0 new issues) | *measured after the merge* |
+| Line / branch coverage (JaCoCo) | 95.6 % / 84.6 % | *measured after the merge* |
+
+### 9.4 Known limitations
+
+- **SonarQube runs only on our machines** (§7 of [sonarqube.md](sonarqube.md)). CI checks coverage on new code, but not the other two conditions of the gate. The issue of §9.3 therefore reached `main` on 9 Dec (#198) and was found only by this analysis.
+- **CI does not run the Playwright tests** (#190, #221). They run by hand against a local backend, with the frontend stopped first, because Playwright starts its own Vite.
+- **PIT mutates only `grouping.domain`.** The score says nothing about the access rules or the import, which are covered by tables of cases (§9.2) instead.
+- **axe in jsdom does not check colour contrast**, and the other new pages have no axe test of their own ([accessibility.md](accessibility.md)).
+- **Mixed languages:** the explanations of groups and profiles are generated in English in the backend, and some error messages of the API (409 and 422 on the formation board and in peer review) appear in English in a Portuguese interface.
+- **Demo data:** the five group explanations of the demo context are the same. It was already so in v1.0 (score 49.0); a move shows the difference (49.0 → 46.6).
+- **Not in v1.1.0:** the trajectory page (#238). Enrolments and attempts have their rules (#224) and their API (#230), with tests, but no page.
+
+### 9.5 How the values were measured
+
+On `main` at `fcf3c69`, with Docker running (`DOCKER_HOST` set for OrbStack):
+
+1. `cd backend && ./mvnw clean verify`: tests, JaCoCo (`target/site/jacoco/jacoco.xml`), parameterized invocations from `target/surefire-reports`.
+2. `./mvnw -P mutation verify`: PIT (`target/pit-reports/mutations.xml`).
+3. `python3 scripts/new-code-gate.py --base v1.0.0 --minimum 80`: the coverage of new code.
+4. `./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=<server> -Dsonar.qualitygate.wait=true`, with the token in `SONAR_TOKEN` ([sonarqube.md §3](sonarqube.md)): tests, coverage, duplication, issues, ratings and the gate.
+5. `lizard backend/src/main/java` (lizard 1.26.1, in its own virtual environment).
+6. `cd frontend && npm ci && npm test && npm audit` (and `npm audit --omit=dev`).
+7. `python3 scripts/pr-review-metric.py`: period "v1.1", merges from 7 Dec to 12 Dec, 23:59. When the script runs again, Sprint 3 also counts #195 (merged on 5 Dec), so the v1.0 total becomes 77; the 76 of §7 are the PRs merged before #195.
+
+The JaCoCo report of this build is attached to the GitHub release `v1.1.0` (`jacoco-report-v1.1.0.zip`); its summary page: [jacoco-v1.1-fcf3c69.png](jacoco-v1.1-fcf3c69.png).
