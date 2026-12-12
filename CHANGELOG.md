@@ -64,6 +64,7 @@ Milestone v1.1: every request needs a session and each role sees only its part; 
 ### Fixed
 - The top bar on small screens is a landmark (banner), so screen readers can reach the product name (#225, found by the axe checks of #211).
 - The API sends `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` on every `/api` response, as `docs/quality/security.md` already said (#250, PR #262).
+- The hash used to answer an unknown e-mail as slowly as a wrong password is generated when the backend starts, instead of a fixed BCrypt hash in the code: the final SonarQube analysis flagged the constant as a hard-coded credential (rule S6437, Blocker) (#187, PR #264).
 
 ### Not in v1.1.0
 - The trajectory page of the student area (#176, PR #238); the API is in.
