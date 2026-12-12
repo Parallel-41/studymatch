@@ -2,9 +2,9 @@
 
 All notable changes to StudyMatch are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Each sprint is one release. Numbers refer to issues and pull requests of [Parallel-41/studymatch](https://github.com/Parallel-41/studymatch).
 
-## [Unreleased] · v1.1: accounts, roles and the new web client
+## [1.1.0] — 2026-12-12 · v1.1: accounts, roles and the new web client
 
-Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sat 12 Dec, 23:59 goes into v1.1.0; this section is completed as the pull requests of milestone v1.1 are merged.
+Milestone v1.1: every request needs a session and each role sees only its part; a new web client with an admin, a teacher and a student area. What did not make the cutoff is listed under "Not in v1.1.0".
 
 ### Added
 - **Accounts and sign-in** (ADR-0005, #172, PRs #197–#199):
@@ -25,7 +25,9 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
   - teachers linked to the course units they teach (V14), with the demo teachers of the demo accounts; create and edit programmes and course units, and list the teachers;
   - read and replace the competency weights of a course unit; the profiles use the new weights on the next request;
   - rename the competency areas, and create, edit and delete competencies; one that a course unit still weighs cannot be deleted (`409`).
-- **Enrolment rules** (#176, part 1, PR #224): the status of an enrolment follows its attempts, an improvement attempt needs a passed enrolment, and a withdrawn enrolment no longer counts for the profile (V15). The endpoints and the page are not in yet.
+- **Trajectory with enrolments** (#176, PRs #224, #230):
+  - the status of an enrolment follows its attempts, an improvement attempt needs a passed enrolment, and a withdrawn enrolment no longer counts for the profile (V15);
+  - `GET /api/students/{id}/trajectory`, enrolments (`POST /api/students/{id}/enrolments`, `DELETE /api/enrolments/{id}`, `POST /api/enrolments/{id}/withdraw`) and their attempts (`POST`, `PUT` and `DELETE /api/enrolments/{id}/attempts[/{attemptId}]`); only the admin changes them, and a student only reads their own trajectory. `/history` keeps its answer.
 - **Grouping contexts with an owner and a state** (#174, PR #222):
   - teachers list and change only their own contexts (`403` otherwise); admins see all of them (V16);
   - states `DRAFT`, `READY`, `PUBLISHED` and `CLOSED`: participants and constraints change only in `DRAFT`, and groups are generated only in `DRAFT` or `READY` (`409` otherwise);
@@ -36,6 +38,7 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
   - accepting a formation publishes its context, and `GET /api/students/{id}/groups` then gives each student their group, its explanation and the names of the group mates.
 - **Group sizes and score weights per context** (#189, PR #242): `GET` and `PUT /api/grouping-contexts/{id}/settings` (V21). Groups of 2 to 10 students, a coverage weight above 0 and up to 1, and a balance weight from 0 to 1; they change only in `DRAFT` or `READY` (`409` otherwise). The defaults keep the rules of v1.0: 4–5 students, weights 1 and 0.5. The form on the context page is not in yet.
 - **Student import from CSV** (#179, PRs #253, #256, #257): on the page "Importar", an admin checks a file and sees every error by line and column before saving anything; then all the students are created or none. Up to 1 MB and 1000 students, in UTF-8, with `,` or `;`; cells that a spreadsheet would run as a formula are refused.
+- **Student accounts** (#183, PR #239): creating a student, by hand or by import, also creates their account, with a random initial password of 16 characters that the admin sees once (in the answer, and on "Importar" with a button to copy them) and that is never logged or stored in plain text; changing a student's e-mail changes the account's.
 - **Teacher area and formation board** (#181, PRs #220, #259):
   - the page of the contexts opens with how many there are in each state, the list, and the five latest generations of groups;
   - "Criar formação" on a generation opens the board of the new formation: the groups with their scores and explanations, moving a student to another group, and accepting the formation, with a button that marks the context as ready when it is not.
@@ -43,6 +46,8 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
 - **Peer review inside groups** (#178, PRs #254, #255, #258):
   - while a context is published, each student rates each mate of the accepted group once, from 1 to 5 with an optional comment, on "Os meus grupos" (V23); the competency profile does not change;
   - reviews are anonymous to the other students and to teachers, not to the admin: `GET /api/grouping-contexts/{id}/peer-reviews/summary` gives the teacher only the number of reviews of each student and, from two reviews on, their average. It has no page yet.
+- **Self-assessment quizzes** (#177, PR #219): quizzes of at least 3 questions per area (V24), `GET /api/quizzes`, `POST /api/students/{id}/quiz-attempts` and `GET /api/students/{id}/quiz-scores`; the self-assessment of an area counts as `0.4 × self-assessment + 0.6 × best quiz result` (UC-11). Students answer them through the API; in the web client the quiz is only on the student page of the admin area.
+- **Shared loading, empty and error states** (PR #193): the pages of the student area and of the grouping contexts show the same states, with the API's message and a button that repeats the failed request.
 
 ### Quality
 - Mutation testing with PIT on the matching domain (#209, PR #215).
@@ -51,11 +56,21 @@ Becomes **[1.1.0]** with the release (#188). Everything merged into `main` by Sa
 - Parameterized tables for the group sizes (0–30 and 100 students) and for the sign-in lock, with their partitions and boundary values (#206, PRs #216, #223).
 - Dependabot: weekly, grouped dependency updates; the two high-severity `npm audit` advisories of v1.0.0 are closed (#210, PR #217).
 - Accessibility checks with axe (WCAG 2.1 A and AA) on the application shell and the base components; they found #225 (#211, PR #226).
-- Security assessment with authentication on: OWASP ZAP baseline scan with no high or medium alerts, and tests of requests without a token, per role, with another student's id, with changed or signed-out tokens, of the sign-in lock and of the CSV import (#185, PRs #235, #256).
+- Security assessment with authentication on: OWASP ZAP baseline scan with no high or medium alerts, and tests of requests without a token, per role, with another student's id, with changed or signed-out tokens, of the sign-in lock, of the CSV import and of the initial passwords (#185, PRs #235, #256, #239).
+- End-to-end tests with Playwright: a teacher creates a formation and opens its board, and an admin opens the student management; they run locally against a running backend, not in CI (#190, PR #221).
+- JMeter with authentication, v1.0.0 against v1.1 with 25 users: average 2.17 → 3.77 ms, 305 → 301 requests per second, 0 % errors; signing in pays the BCrypt check once (153 ms) (#186, PR #260).
 - The Postman collection, the JMeter plan and the API integration tests sign in first (#173, PR #233).
 
 ### Fixed
 - The top bar on small screens is a landmark (banner), so screen readers can reach the product name (#225, found by the axe checks of #211).
+- The API sends `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` on every `/api` response, as `docs/quality/security.md` already said (#250, PR #262).
+
+### Not in v1.1.0
+- The trajectory page of the student area (#176, PR #238); the API is in.
+- The admin dashboard with counts (#183); the student pages, the import and the accounts are in.
+- The form for the group sizes and weights of a context (#189); the API is in.
+- A page for the teacher's summary of the peer reviews (#178), and a quiz page in the student area (#177); both APIs are in.
+- Known limitation: the explanations of groups and profiles come from the backend in English, while the interface is in Portuguese.
 
 ### Documentation
 - ADR-0005: authentication with opaque session tokens (#172) and the access rules per role (#173).
@@ -135,5 +150,6 @@ Tag: [`sprint-2`](https://github.com/Parallel-41/studymatch/releases/tag/sprint-
 - Use cases for identity, trajectory, profile, competencies and grouping contexts (#8–#11).
 - Initial domain model (#12) and architecture diagram (#13).
 
+[1.1.0]: https://github.com/Parallel-41/studymatch/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Parallel-41/studymatch/compare/sprint-2...v1.0.0
 [0.2.0]: https://github.com/Parallel-41/studymatch/releases/tag/sprint-2
