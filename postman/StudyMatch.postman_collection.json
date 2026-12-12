@@ -2607,6 +2607,293 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Trajectory and enrolments (v1.1, #176)",
+      "item": [
+        {
+          "name": "Enrol the new student in DB1 (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/enrolments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseUnitCode\": \"DB1\", \"academicYear\": \"2025/26\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 the first time (200 if it exists)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const e = pm.response.json();",
+                  "pm.test('the course unit and year sent', () => pm.expect(e).to.include({ courseUnitCode: 'DB1', academicYear: '2025/26' }));",
+                  "pm.collectionVariables.set('enrolmentId', e.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attempt in the normal season, 8 → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"NORMAL\", \"grade\": 8, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('attemptId', pm.response.json().id);",
+                  "pm.test('season and grade', () => pm.expect(pm.response.json()).to.include({ season: 'NORMAL', grade: 8 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Another attempt in the same season → 409",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"NORMAL\", \"grade\": 12, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attempt in the resit season, 14 → 201",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"RECURSO\", \"grade\": 14, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The trajectory shows the unit passed with 14",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{studentId}}/trajectory"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const enrolments = pm.response.json().years.flatMap(y => y.semesters).flatMap(s => s.enrolments);",
+                  "const db1 = enrolments.find(e => e.id === Number(pm.collectionVariables.get('enrolmentId')));",
+                  "pm.test('passed, final grade 14, two attempts', () => {",
+                  "    pm.expect(db1).to.include({ status: 'PASSED', finalGrade: 14 });",
+                  "    pm.expect(db1.attempts).to.have.length(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "An attempt that is not in the enrolment → 404",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student reads their own trajectory",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/students/{{ownStudentId}}/trajectory",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('summary and years', () => pm.expect(pm.response.json()).to.have.keys('summary', 'years'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student cannot enrol themselves → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/students/{{ownStudentId}}/enrolments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseUnitCode\": \"DB1\", \"academicYear\": \"2025/26\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A student cannot add an attempt → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}/attempts",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"season\": \"ESPECIAL\", \"grade\": 20, \"date\": \"2025-07-10\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove the enrolment (admin) → 204",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/enrolments/{{enrolmentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2671,6 +2958,8 @@
     { "key": "moverEmail", "value": "" },
     { "key": "moverToken", "value": "" },
     { "key": "mateId", "value": "" },
-    { "key": "otherMateId", "value": "" }
+    { "key": "otherMateId", "value": "" },
+    { "key": "enrolmentId", "value": "" },
+    { "key": "attemptId", "value": "" }
   ]
 }
