@@ -16,6 +16,7 @@ The five minimum tests of brief §7.1, the manual security tests of brief §12.2
 | Group formations, student groups and settings (v1.1, #192, #189) | back to 10 participants; settings start at 4–5 / 1.0 / 0.5, change to 3–6 (200), max below min (400); generate → formation (201); move to group 99 (422), move a student of the largest group to the smallest (200, kept on read); READY → accept; the student's groups show that group with the mates by name only; settings after publishing (409); unknown student (404) |
 | Peer review inside groups (v1.1, #178) | the student moved in the previous folder signs in; reviews a group mate (201), the same mate again (409), score 6 (422), oneself (422); lists their review; the summary shows the mate with one review and no average (it needs two), without reviewer or comment |
 | CSV import (v1.1, #179) | preview a good file (200, nothing saved) and one with errors (200, with line, field and code); import the good file → 201, two students; with a student's token → 403; empty file → 400. The files are inside the requests, with new numbers on every run |
+| Trajectory and enrolments (v1.1, #176) | as admin: enrol the new student in DB1 (201), an attempt in the normal season (201), the same season again (409), the resit with 14 (201); the trajectory shows DB1 passed with 14 and two attempts; an attempt that is not in the enrolment (404); as the demo student: their own trajectory (200), enrolling or adding an attempt (403); remove the enrolment (204) |
 
 Requests share data through collection variables, so run the folders **in order**. Each run creates its own student and context, so it can be repeated on the same database.
 
@@ -44,10 +45,10 @@ Expected end of the output (timings vary):
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
-│                requests │                86 │                0 │
-│            test-scripts │               168 │                0 │
+│                requests │                96 │                0 │
+│            test-scripts │               188 │                0 │
 │      prerequest-scripts │                 7 │                0 │
-│              assertions │               190 │                0 │
+│              assertions │               208 │                0 │
 └─────────────────────────┴───────────────────┴──────────────────┘
 ```
 

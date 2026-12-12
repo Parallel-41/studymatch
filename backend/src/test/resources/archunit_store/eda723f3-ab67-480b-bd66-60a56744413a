@@ -1,2 +1,1 @@
 Field <pt.upt.studymatch.academic.domain.Attempt.grade> has annotation member of type <pt.upt.studymatch.academic.infrastructure.GradeAttributeConverter> in (Attempt.java:0)
-Method <pt.upt.studymatch.academic.domain.Enrolment.findAttempt(java.lang.Long)> calls constructor <pt.upt.studymatch.academic.application.AttemptNotFoundException.<init>(java.lang.Long)> in (Enrolment.java:217)

@@ -165,6 +165,13 @@ public class TrajectoryApiService {
     ) {
         Enrolment enrolment = requireEnrolment(enrolmentId);
         LocalDate date = resolveAndValidateDate(request.date());
+        requireAttempt(enrolment, attemptId);
+        // The domain refuses it too, but as a 400; another attempt in that season is a conflict, as in addAttempt.
+        boolean duplicateSeason = enrolment.getAttempts().stream()
+            .anyMatch(a -> !a.getId().equals(attemptId) && a.getSeason() == request.season());
+        if (duplicateSeason) {
+            throw new DataIntegrityViolationException("An attempt for this season already exists.");
+        }
         Grade grade = request.grade() == null ? null : new Grade(request.grade());
         Attempt updated = enrolment.updateAttempt(attemptId, request.season(), grade, date);
         enrolmentRepository.save(enrolment);
@@ -174,8 +181,15 @@ public class TrajectoryApiService {
     @Transactional
     public void deleteAttempt(Long enrolmentId, Long attemptId) {
         Enrolment enrolment = requireEnrolment(enrolmentId);
+        requireAttempt(enrolment, attemptId);
         enrolment.removeAttempt(attemptId);
         enrolmentRepository.save(enrolment);
+    }
+
+    private static void requireAttempt(Enrolment enrolment, Long attemptId) {
+        if (enrolment.getAttempts().stream().noneMatch(a -> a.getId().equals(attemptId))) {
+            throw new AttemptNotFoundException(attemptId);
+        }
     }
 
     private Student requireStudent(Long studentId) {

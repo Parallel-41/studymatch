@@ -158,7 +158,7 @@ With the database and the backend running:
 npx newman@6 run postman/StudyMatch.postman_collection.json -e postman/StudyMatch.local.postman_environment.json
 ```
 
-Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (86 requests, 190 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
+Runs the five tests of brief §7.1, the manual security tests of brief §12.2 and the v1.1 folders (96 requests, 208 assertions). Details, expected output and the Postman app steps: [`postman/README.md`](postman/README.md).
 
 ### Performance (JMeter)
 
@@ -222,6 +222,9 @@ Every pull request runs `.github/workflows/ci.yml`: the **backend** job (`./mvnw
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/moves` | Move a student `{ "studentId": n, "toGroup": g }`; 422 when a group would leave 4–5 students or a constraint would break |
 | POST | `/api/grouping-contexts/{id}/formations/{formationId}/accept` | Accept the formation and publish the context (`READY` → `PUBLISHED`) |
 | GET | `/api/students/{id}/groups` | The student's groups: per published or closed context, their group in the latest accepted formation: the group and own explanation, and the group mates by name only (no levels) |
+| GET | `/api/students/{id}/trajectory` | The student's trajectory by academic year and semester: each enrolment with status, final grade and attempts, and a summary (ECTS completed, weighted average, units passed and in progress). The student reads only their own; teachers and admins read any (#176) |
+| POST / DELETE | `/api/students/{id}/enrolments` · `/api/enrolments/{id}` · `.../withdraw` | Enrol a student in a course unit `{ "courseUnitCode": "DB1", "academicYear": "2025/26" }` (`201`, or `200` if the enrolment exists), remove it or withdraw it. Admin only (UC-04, #176) |
+| POST / PUT / DELETE | `/api/enrolments/{id}/attempts` · `.../attempts/{attemptId}` | Record, correct or remove an attempt `{ "season": "NORMAL", "grade": 0-20, "date": "2025-07-10" }`; another attempt in the same season is `409`, an attempt not in the enrolment `404`. Admin only (#176) |
 | POST / GET | `/api/students/{id}/peer-reviews` | Review a group mate of the accepted formation of a published context `{ "formationId": f, "revieweeId": s, "score": 1-5, "comment": "..." }` (`201`; `409` repeated or context not published, `422` not a group mate, oneself or score outside 1–5), and list the reviews the student made. Only the student themselves (#178) |
 | GET | `/api/grouping-contexts/{id}/peer-reviews/summary` | Average score and number of reviews per reviewed student, without who reviewed or the comments; the average is `null` below two reviews (owner or admin, #178) |
 
