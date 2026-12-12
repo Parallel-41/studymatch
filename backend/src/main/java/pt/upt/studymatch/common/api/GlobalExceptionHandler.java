@@ -36,6 +36,7 @@ import pt.upt.studymatch.grouping.domain.InvalidPeerReviewException;
 import pt.upt.studymatch.grouping.domain.NotEnoughStudentsException;
 import pt.upt.studymatch.grouping.domain.UnsatisfiableConstraintsException;
 import pt.upt.studymatch.profile.application.CompetencyNotFoundException;
+import pt.upt.studymatch.profile.application.QuizNotFoundException;
 import pt.upt.studymatch.student.application.DuplicateStudentException;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
 
@@ -125,7 +126,8 @@ public class GlobalExceptionHandler {
         GroupFormationNotFoundException.class,
         ProgrammeNotFoundException.class,
         CourseUnitNotFoundException.class,
-        CatalogueEntryNotFoundException.class
+        CatalogueEntryNotFoundException.class,
+        QuizNotFoundException.class
     })
     public ResponseEntity<ApiError> handleNotFound(
         RuntimeException exception,

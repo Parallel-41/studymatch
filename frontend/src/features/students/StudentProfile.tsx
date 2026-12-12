@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import type { CompetencyExplanation, ProfileArea, Student, StudentProfileData } from '../../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../../components/AsyncState'
 import { SelfAssessmentForm } from './SelfAssessmentForm'
+import QuizDialog from './QuizDialog'
 
 type StudentProfileProps = {
   student: Student
@@ -90,6 +91,7 @@ function StudentProfile({ student }: StudentProfileProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [explanationRetryKey, setExplanationRetryKey] = useState(0)
+  const [quizOpen, setQuizOpen] = useState(false)
   const selectedCompetency = profile?.competencies.find(({ code }) => code === selectedCode)
 
   useEffect(() => {
@@ -286,6 +288,9 @@ function StudentProfile({ student }: StudentProfileProps) {
           ) : null}
         </section>
       ) : null}
+
+      <button type="button" onClick={() => setQuizOpen(true)}>Take competency quiz</button>
+      <QuizDialog open={quizOpen} onClose={() => setQuizOpen(false)} studentId={student.id} />
     </section>
   )
 }

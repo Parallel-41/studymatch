@@ -132,7 +132,7 @@ public class ProfileService {
 
     private Map<String, Level> selfAssessmentFor(long studentId) {
         SelfAssessmentProvider provider = selfAssessmentProvider.getIfAvailable();
-        return provider == null ? Map.of() : provider.levelsByArea(studentId);
+        return provider == null ? Map.of() : provider.profileLevelsByArea(studentId);
     }
 
     private static ProfileView toView(StudentProfile profile, List<Competency> competencies) {
