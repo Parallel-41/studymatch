@@ -4,6 +4,9 @@ All notable changes to StudyMatch are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+- "Percurso" in the student area: the student's own trajectory per academic year and semester, with the status, the final grade and the attempts of each course unit, read only (#176, from #238).
+
 ### Fixed
 - The domain no longer depends on the infrastructure: the grade converter applies to every `Grade` by itself, so `Attempt` does not name it, and ArchUnit rule 1 is no longer frozen (#212).
 - No more package cycle between `academic` and `student`: an enrolment keeps the student's id instead of the student, and academic checks that a student exists through `StudentDirectory`, implemented by the student feature; ArchUnit rule 4 is no longer frozen (#213).

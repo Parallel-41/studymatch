@@ -1,5 +1,5 @@
 import {
-  Home, LayoutDashboard, Network, Radar, SlidersHorizontal, Upload, Users, UsersRound, type LucideIcon,
+  GraduationCap, Home, LayoutDashboard, Network, Radar, SlidersHorizontal, Upload, Users, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import type { Role } from '../api/session'
 import { messages } from '../i18n/messages'
@@ -30,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/perfil', label: messages.nav.profile, icon: Radar, roles: PAGE_ROLES.studentArea },
   { to: '/autoavaliacao', label: messages.nav.selfAssessment, icon: SlidersHorizontal, roles: PAGE_ROLES.studentArea },
   { to: '/grupos', label: messages.nav.groups, icon: UsersRound, roles: PAGE_ROLES.studentArea },
+  { to: '/trajetoria', label: messages.nav.trajectory, icon: GraduationCap, roles: PAGE_ROLES.studentArea },
   { to: '/alunos', label: messages.nav.students, icon: Users, roles: PAGE_ROLES.students },
   { to: '/importar', label: messages.nav.imports, icon: Upload, roles: PAGE_ROLES.imports },
   { to: '/contextos', label: messages.nav.contexts, icon: Network, roles: PAGE_ROLES.contexts },

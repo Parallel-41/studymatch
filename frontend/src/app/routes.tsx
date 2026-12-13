@@ -14,6 +14,7 @@ import {
   StudentImportPage,
   StudentProfilePage,
   StudentSelfAssessmentPage,
+  StudentTrajectoryPage,
   StudentsPage,
 } from './pages'
 
@@ -53,6 +54,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAuth roles={PAGE_ROLES.studentArea}>
             <StudentGroupsPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: 'trajetoria',
+        element: (
+          <RequireAuth roles={PAGE_ROLES.studentArea}>
+            <StudentTrajectoryPage />
           </RequireAuth>
         ),
       },
