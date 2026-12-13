@@ -256,4 +256,15 @@ class StudentServiceTest {
         assertEquals(1, result.size());
         assertEquals("2024001", result.get(0).getNumber());
     }
+
+    /** #213: academic asks the student feature whether a student exists, and gets the same 404 as a read. */
+    @Test
+    void requireExistsAcceptsAKnownStudentAndRefusesAnUnknownOne() {
+        when(studentRepository.existsById(1L)).thenReturn(true);
+        when(studentRepository.existsById(99L)).thenReturn(false);
+
+        studentService.requireExists(1L);
+        StudentNotFoundException error = assertThrows(StudentNotFoundException.class, () -> studentService.requireExists(99L));
+        assertEquals(new StudentNotFoundException(99L).getMessage(), error.getMessage());
+    }
 }

@@ -24,8 +24,6 @@ import pt.upt.studymatch.academic.infrastructure.CourseUnitRepository;
 import pt.upt.studymatch.academic.infrastructure.EnrolmentRepository;
 import pt.upt.studymatch.common.domain.Grade;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
-import pt.upt.studymatch.student.domain.Student;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -39,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -48,7 +47,7 @@ import static org.mockito.Mockito.when;
 class AcademicHistoryApiServiceTest {
 
     @Mock
-    private StudentRepository studentRepository;
+    private StudentDirectory students;
 
     @Mock
     private CourseUnitRepository courseUnitRepository;
@@ -59,20 +58,17 @@ class AcademicHistoryApiServiceTest {
     private Clock fixedClock;
     private AcademicHistoryApiService service;
     private DegreeProgram degreeProgram;
-    private Student student;
 
     @BeforeEach
     void setUp() {
         fixedClock = Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC);
-        service = new AcademicHistoryApiService(studentRepository, courseUnitRepository, enrolmentRepository, fixedClock);
+        service = new AcademicHistoryApiService(students, courseUnitRepository, enrolmentRepository, fixedClock);
         degreeProgram = new DegreeProgram("LEI", "Licenciatura em Engenharia Informática");
-        student = new Student("2024001", "Ana Silva", "ana@example.com", 2024, degreeProgram);
-        ReflectionTestUtils.setField(student, "id", 1L);
     }
 
     @Test
     void historyThrowsWhenStudentDoesNotExist() {
-        when(studentRepository.findById(99L)).thenReturn(Optional.empty());
+        doThrow(new StudentNotFoundException(99L)).when(students).requireExists(99L);
 
         assertThrows(StudentNotFoundException.class, () -> service.history(99L));
         verifyNoInteractions(enrolmentRepository);
@@ -80,7 +76,6 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void historyReturnsEmptyYearsWhenStudentHasNoEnrolments() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         when(enrolmentRepository.findAllByStudentId(1L)).thenReturn(List.of());
 
         HistoryResponse response = service.history(1L);
@@ -90,26 +85,25 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void historyGroupsByYearDescSemesterAscAndUnitCodeAscWithBestPassingGrade() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
 
         CourseUnit prog2 = courseUnit(10L, "PROG2", "Programação II", 1, 2, 6);
         CourseUnit db1 = courseUnit(11L, "DB1", "Bases de Dados I", 2, 1, 6);
         CourseUnit web1 = courseUnit(12L, "WEB1", "Desenvolvimento Web", 2, 1, 6);
 
-        Enrolment olderEnrolment = new Enrolment(student, prog2, "2023/24", EnrolmentStatus.PASSED);
+        Enrolment olderEnrolment = new Enrolment(1L, prog2, "2023/24", EnrolmentStatus.PASSED);
         olderEnrolment.addAttempt(new Attempt(olderEnrolment, AssessmentSeason.RECURSO, new Grade(15), LocalDate.of(2024, 7, 10)));
         olderEnrolment.addAttempt(new Attempt(olderEnrolment, AssessmentSeason.NORMAL, new Grade(8), LocalDate.of(2024, 6, 15)));
 
-        Enrolment sem1Web = new Enrolment(student, web1, "2024/25", EnrolmentStatus.FAILED);
+        Enrolment sem1Web = new Enrolment(1L, web1, "2024/25", EnrolmentStatus.FAILED);
         Attempt nullGradeAttempt = new Attempt(sem1Web, AssessmentSeason.NORMAL, new Grade(7), LocalDate.of(2025, 1, 20));
         ReflectionTestUtils.setField(nullGradeAttempt, "grade", null);
         sem1Web.addAttempt(nullGradeAttempt);
 
-        Enrolment sem1Db = new Enrolment(student, db1, "2024/25", EnrolmentStatus.PASSED);
+        Enrolment sem1Db = new Enrolment(1L, db1, "2024/25", EnrolmentStatus.PASSED);
         sem1Db.addAttempt(new Attempt(sem1Db, AssessmentSeason.NORMAL, new Grade(12), LocalDate.of(2025, 1, 18)));
         sem1Db.addAttempt(new Attempt(sem1Db, AssessmentSeason.MELHORIA, new Grade(16), LocalDate.of(2025, 1, 18)));
 
-        Enrolment sem2Prog2 = new Enrolment(student, prog2, "2024/25", EnrolmentStatus.PASSED);
+        Enrolment sem2Prog2 = new Enrolment(1L, prog2, "2024/25", EnrolmentStatus.PASSED);
         sem2Prog2.addAttempt(new Attempt(sem2Prog2, AssessmentSeason.NORMAL, new Grade(14), LocalDate.of(2025, 6, 20)));
 
         when(enrolmentRepository.findAllByStudentId(1L))
@@ -144,7 +138,7 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void addAttemptThrowsWhenStudentDoesNotExist() {
-        when(studentRepository.findById(99L)).thenReturn(Optional.empty());
+        doThrow(new StudentNotFoundException(99L)).when(students).requireExists(99L);
         AttemptRequest request = new AttemptRequest("PROG1", "2024/25", AssessmentSeason.NORMAL, 14);
 
         assertThrows(StudentNotFoundException.class, () -> service.addAttempt(99L, request));
@@ -153,7 +147,6 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void addAttemptThrowsWhenCourseUnitCodeIsUnknown() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         when(courseUnitRepository.findByCode("UNKNOWN")).thenReturn(Optional.empty());
         AttemptRequest request = new AttemptRequest("UNKNOWN", "2024/25", AssessmentSeason.NORMAL, 14);
 
@@ -166,7 +159,6 @@ class AcademicHistoryApiServiceTest {
     @NullAndEmptySource
     @ValueSource(strings = {"2024", "24/25", "2024-25", "abcd/ef"})
     void addAttemptRejectsMalformedAcademicYearFormat(String invalidYear) {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         CourseUnit unit = courseUnit(10L, "PROG1", "Programação I", 1, 1, 6);
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
         AttemptRequest request = new AttemptRequest("PROG1", invalidYear, AssessmentSeason.NORMAL, 14);
@@ -179,7 +171,6 @@ class AcademicHistoryApiServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"2024/24", "2024/26", "1999/01"})
     void addAttemptRejectsNonConsecutiveAcademicYears(String nonConsecutiveYear) {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         CourseUnit unit = courseUnit(10L, "PROG1", "Programação I", 1, 1, 6);
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
         AttemptRequest request = new AttemptRequest("PROG1", nonConsecutiveYear, AssessmentSeason.NORMAL, 14);
@@ -191,7 +182,6 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void addAttemptCreatesNewEnrolmentWhenNoneExists() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         CourseUnit unit = courseUnit(10L, "PROG1", "Programação I", 1, 1, 6);
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
         when(enrolmentRepository.findByStudentIdAndCourseUnitIdAndAcademicYear(1L, 10L, "2024/25"))
@@ -212,11 +202,10 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void addAttemptAppendsToExistingEnrolmentForDifferentSeason() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         CourseUnit unit = courseUnit(10L, "PROG1", "Programação I", 1, 1, 6);
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
 
-        Enrolment existing = new Enrolment(student, unit, "2024/25", EnrolmentStatus.ENROLLED);
+        Enrolment existing = new Enrolment(1L, unit, "2024/25", EnrolmentStatus.ENROLLED);
         existing.addAttempt(new Attempt(existing, AssessmentSeason.NORMAL, new Grade(11), LocalDate.of(2025, 1, 20)));
         when(enrolmentRepository.findByStudentIdAndCourseUnitIdAndAcademicYear(1L, 10L, "2024/25"))
             .thenReturn(Optional.of(existing));
@@ -229,11 +218,10 @@ class AcademicHistoryApiServiceTest {
 
     @Test
     void addAttemptRejectsDuplicateSeasonOnSameEnrolment() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         CourseUnit unit = courseUnit(10L, "PROG1", "Programação I", 1, 1, 6);
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
 
-        Enrolment existing = new Enrolment(student, unit, "2024/25", EnrolmentStatus.ENROLLED);
+        Enrolment existing = new Enrolment(1L, unit, "2024/25", EnrolmentStatus.ENROLLED);
         existing.addAttempt(new Attempt(existing, AssessmentSeason.NORMAL, new Grade(11), LocalDate.of(2025, 1, 20)));
         when(enrolmentRepository.findByStudentIdAndCourseUnitIdAndAcademicYear(1L, 10L, "2024/25"))
             .thenReturn(Optional.of(existing));

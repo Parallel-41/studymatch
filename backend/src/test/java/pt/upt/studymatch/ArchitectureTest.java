@@ -10,7 +10,6 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.dependencies.Slice;
-import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import java.util.List;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Controller;
@@ -50,10 +49,9 @@ class ArchitectureTest {
             .should().resideInAPackage("..api..")
             .because("the api layer is the only entry point over HTTP");
 
-    /** Rule 4: no cycles between the feature packages (common is shared and left out). Frozen: #213. */
+    /** Rule 4: no cycles between the feature packages (common is shared and left out). No longer frozen (#213). */
     @ArchTest
-    static final ArchRule no_cycles_between_features = FreezingArchRule.freeze(
-            slices().matching("pt.upt.studymatch.(*)..")
+    static final ArchRule no_cycles_between_features = slices().matching("pt.upt.studymatch.(*)..")
                     .that(new DescribedPredicate<Slice>("are feature packages " + FEATURES) {
                         @Override
                         public boolean test(Slice slice) {
@@ -61,5 +59,5 @@ class ArchitectureTest {
                         }
                     })
                     .should().beFreeOfCycles()
-                    .because("a feature must be changeable without changing the features it is used by"));
+                    .because("a feature must be changeable without changing the features it is used by");
 }

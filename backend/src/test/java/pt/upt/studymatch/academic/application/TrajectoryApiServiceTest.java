@@ -18,8 +18,6 @@ import pt.upt.studymatch.academic.infrastructure.CourseUnitRepository;
 import pt.upt.studymatch.academic.infrastructure.EnrolmentRepository;
 import pt.upt.studymatch.common.domain.Grade;
 import pt.upt.studymatch.student.application.StudentNotFoundException;
-import pt.upt.studymatch.student.domain.Student;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -35,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,23 +42,22 @@ class TrajectoryApiServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-09T12:00:00Z");
 
-    private StudentRepository studentRepository;
+    private StudentDirectory students;
     private CourseUnitRepository courseUnitRepository;
     private EnrolmentRepository enrolmentRepository;
     private AcademicHistoryService academicHistoryService;
     private TrajectoryApiService service;
 
-    private Student student;
     private CourseUnit unit;
 
     @BeforeEach
     void setUp() {
-        studentRepository = mock(StudentRepository.class);
+        students = mock(StudentDirectory.class);
         courseUnitRepository = mock(CourseUnitRepository.class);
         enrolmentRepository = mock(EnrolmentRepository.class);
         academicHistoryService = mock(AcademicHistoryService.class);
         service = new TrajectoryApiService(
-            studentRepository,
+            students,
             courseUnitRepository,
             enrolmentRepository,
             academicHistoryService,
@@ -67,26 +65,22 @@ class TrajectoryApiServiceTest {
         );
 
         DegreeProgram lei = new DegreeProgram("LEI", "Software Engineering");
-        student = new Student("2024001", "Ana Silva", "ana@upt.pt", 2024, lei);
-        ReflectionTestUtils.setField(student, "id", 1L);
 
         unit = new CourseUnit("PROG1", "Programming I", 1, 1, 6, lei);
         ReflectionTestUtils.setField(unit, "id", 2L);
-
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
         when(courseUnitRepository.findByCode("PROG1")).thenReturn(Optional.of(unit));
         when(enrolmentRepository.save(any(Enrolment.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
     @Test
     void trajectoryAggregatesCompletedEctsWeightedAverageAndInProgressUnits() {
-        Enrolment passed = new Enrolment(student, unit, "2024/25", EnrolmentStatus.ENROLLED);
+        Enrolment passed = new Enrolment(1L, unit, "2024/25", EnrolmentStatus.ENROLLED);
         ReflectionTestUtils.setField(passed, "id", 10L);
         Attempt attempt = new Attempt(passed, AssessmentSeason.NORMAL, new Grade(16), LocalDate.of(2025, 1, 20));
         ReflectionTestUtils.setField(attempt, "id", 100L);
         passed.addAttempt(attempt);
 
-        Enrolment active = new Enrolment(student, unit, "2025/26", EnrolmentStatus.ENROLLED);
+        Enrolment active = new Enrolment(1L, unit, "2025/26", EnrolmentStatus.ENROLLED);
         ReflectionTestUtils.setField(active, "id", 11L);
 
         when(enrolmentRepository.findAllByStudentId(1L)).thenReturn(List.of(passed, active));
@@ -126,7 +120,7 @@ class TrajectoryApiServiceTest {
         assertTrue(created.created());
         assertEquals("ENROLLED", created.enrolment().status());
 
-        Enrolment existing = new Enrolment(student, unit, "2024/25", EnrolmentStatus.ENROLLED);
+        Enrolment existing = new Enrolment(1L, unit, "2024/25", EnrolmentStatus.ENROLLED);
         ReflectionTestUtils.setField(existing, "id", 10L);
         when(enrolmentRepository.findByStudentIdAndCourseUnitIdAndAcademicYear(1L, 2L, "2024/25"))
             .thenReturn(Optional.of(existing));
@@ -137,7 +131,7 @@ class TrajectoryApiServiceTest {
 
     @Test
     void attemptCrudWithdrawAndDeleteLifecycle() {
-        Enrolment enrolment = new Enrolment(student, unit, "2024/25", EnrolmentStatus.ENROLLED);
+        Enrolment enrolment = new Enrolment(1L, unit, "2024/25", EnrolmentStatus.ENROLLED);
         ReflectionTestUtils.setField(enrolment, "id", 10L);
         when(enrolmentRepository.findById(10L)).thenReturn(Optional.of(enrolment));
 
@@ -172,7 +166,7 @@ class TrajectoryApiServiceTest {
 
     @Test
     void missingResourcesThrowNotFoundExceptions() {
-        when(studentRepository.findById(99L)).thenReturn(Optional.empty());
+        doThrow(new StudentNotFoundException(99L)).when(students).requireExists(99L);
         when(enrolmentRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(StudentNotFoundException.class, () -> service.trajectory(99L));

@@ -6,6 +6,7 @@ All notable changes to StudyMatch are listed here, newest first. The format foll
 
 ### Fixed
 - The domain no longer depends on the infrastructure: the grade converter applies to every `Grade` by itself, so `Attempt` does not name it, and ArchUnit rule 1 is no longer frozen (#212).
+- No more package cycle between `academic` and `student`: an enrolment keeps the student's id instead of the student, and academic checks that a student exists through `StudentDirectory`, implemented by the student feature; ArchUnit rule 4 is no longer frozen (#213).
 
 ## [1.1.0] — 2026-12-12 · v1.1: accounts, roles and the new web client
 

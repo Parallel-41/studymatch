@@ -113,9 +113,10 @@ class GroupingContextOwnerAndEligibleTest {
 
         when(contextRepository.findWithStudentIdsById(50L)).thenReturn(Optional.of(context));
         when(enrolmentRepository.findAllByCourseUnitId(5L)).thenReturn(List.of(
-            new Enrolment(s2, cu, "2026/27", EnrolmentStatus.ENROLLED),
-            new Enrolment(s1, cu, "2026/27", EnrolmentStatus.ENROLLED)
+            new Enrolment(2L, cu, "2026/27", EnrolmentStatus.ENROLLED),
+            new Enrolment(1L, cu, "2026/27", EnrolmentStatus.ENROLLED)
         ));
+        when(studentRepository.findAllById(List.of(2L, 1L))).thenReturn(List.of(s2, s1));
         when(profileService.calculateFor(1L)).thenReturn(new StudentProfile(
             List.of(new AreaLevel("PROG", new Level(70.0), new Confidence(0.5))),
             List.of()

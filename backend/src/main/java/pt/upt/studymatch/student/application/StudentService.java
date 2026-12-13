@@ -4,6 +4,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pt.upt.studymatch.academic.application.StudentDirectory;
 import pt.upt.studymatch.academic.domain.DegreeProgram;
 import pt.upt.studymatch.academic.infrastructure.DegreeProgramRepository;
 import pt.upt.studymatch.auth.domain.Role;
@@ -19,7 +20,7 @@ import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
-public class StudentService {
+public class StudentService implements StudentDirectory {
 
     private static final String PASSWORD_CHARS =
         "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%*+-=";
@@ -51,6 +52,14 @@ public class StudentService {
 
     public List<Student> findAll() {
         return studentRepository.findAll();
+    }
+
+    /** For the academic feature (#213): the same 404 as reading the student. */
+    @Override
+    public void requireExists(Long studentId) {
+        if (!studentRepository.existsById(studentId)) {
+            throw new StudentNotFoundException(studentId);
+        }
     }
 
     public Student findById(Long id) {

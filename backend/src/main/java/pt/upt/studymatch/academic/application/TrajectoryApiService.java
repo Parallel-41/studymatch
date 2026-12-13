@@ -14,9 +14,6 @@ import pt.upt.studymatch.academic.domain.EvidenceGrade;
 import pt.upt.studymatch.academic.infrastructure.CourseUnitRepository;
 import pt.upt.studymatch.academic.infrastructure.EnrolmentRepository;
 import pt.upt.studymatch.common.domain.Grade;
-import pt.upt.studymatch.student.application.StudentNotFoundException;
-import pt.upt.studymatch.student.domain.Student;
-import pt.upt.studymatch.student.infrastructure.StudentRepository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -32,20 +29,20 @@ public class TrajectoryApiService {
 
     public record EnrolmentCreationResult(TrajectoryResponse.EnrolmentView enrolment, boolean created) {}
 
-    private final StudentRepository studentRepository;
+    private final StudentDirectory students;
     private final CourseUnitRepository courseUnitRepository;
     private final EnrolmentRepository enrolmentRepository;
     private final AcademicHistoryService academicHistoryService;
     private final Clock clock;
 
     public TrajectoryApiService(
-        StudentRepository studentRepository,
+        StudentDirectory students,
         CourseUnitRepository courseUnitRepository,
         EnrolmentRepository enrolmentRepository,
         AcademicHistoryService academicHistoryService,
         Clock clock
     ) {
-        this.studentRepository = studentRepository;
+        this.students = students;
         this.courseUnitRepository = courseUnitRepository;
         this.enrolmentRepository = enrolmentRepository;
         this.academicHistoryService = academicHistoryService;
@@ -54,7 +51,7 @@ public class TrajectoryApiService {
 
     @Transactional(readOnly = true)
     public TrajectoryResponse trajectory(Long studentId) {
-        requireStudent(studentId);
+        students.requireExists(studentId);
         List<Enrolment> enrolments = enrolmentRepository.findAllByStudentId(studentId);
 
         Map<String, Map<Integer, List<TrajectoryResponse.EnrolmentView>>> grouped =
@@ -106,7 +103,7 @@ public class TrajectoryApiService {
 
     @Transactional
     public EnrolmentCreationResult createEnrolment(Long studentId, CreateEnrolmentRequest request) {
-        Student student = requireStudent(studentId);
+        students.requireExists(studentId);
         CourseUnit unit = courseUnitRepository.findByCode(request.courseUnitCode())
             .orElseThrow(() -> new IllegalArgumentException("Unknown course unit: " + request.courseUnitCode()));
         validateAcademicYear(request.academicYear());
@@ -116,7 +113,7 @@ public class TrajectoryApiService {
             .map(existing -> new EnrolmentCreationResult(toEnrolmentView(existing), false))
             .orElseGet(() -> {
                 Enrolment created = enrolmentRepository.save(
-                    new Enrolment(student, unit, request.academicYear(), EnrolmentStatus.ENROLLED)
+                    new Enrolment(studentId, unit, request.academicYear(), EnrolmentStatus.ENROLLED)
                 );
                 return new EnrolmentCreationResult(toEnrolmentView(created), true);
             });
@@ -192,10 +189,6 @@ public class TrajectoryApiService {
         }
     }
 
-    private Student requireStudent(Long studentId) {
-        return studentRepository.findById(studentId)
-            .orElseThrow(() -> new StudentNotFoundException(studentId));
-    }
 
     private Enrolment requireEnrolment(Long enrolmentId) {
         return enrolmentRepository.findById(enrolmentId)
