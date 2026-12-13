@@ -6,7 +6,7 @@ The brief asks for at least two improvements found through the quality analysis,
 |---|---|---|---|---|---|
 | 1 | Split `ConstraintSet.of` and fix two reliability issues | Maintainability / design | #126 | #161 | Merged 2 Dec; final analysis 3 Dec |
 | 2 | Tests for `AcademicHistoryApiService` | Test coverage | #127 | #170 (Hugo) | Merged 3 Dec; final analysis 3 Dec |
-| 3 | Generate the unknown-account hash at startup (`java:S6437`) | Security | #187 | #264 | v1.1: found by the final analysis of 12 Dec; measured again after the merge |
+| 3 | Generate the unknown-account hash at startup (`java:S6437`) | Security | #187 | #264 | Merged 12 Dec; analysis of the tag `v1.1.0` (`7a78178`) on 13 Dec |
 
 ---
 
@@ -141,8 +141,15 @@ A new test with the real `BCryptPasswordEncoder` checks that:
 
 | Measure | Before | After | How it was checked |
 |---|---|---|---|
-| Issues | 1 (`java:S6437`, Blocker) | *after the merge of #264* | SonarQube, same server and profile |
-| Security rating | E | *after the merge of #264* | SonarQube |
-| Quality gate | failed | *after the merge of #264* | SonarQube |
+| Issues | 1 (`java:S6437`, Blocker) | **0**; `java:S6437` closed as fixed | SonarQube, same server and profile, `main` at `7a78178` (tag `v1.1.0`, 13 Dec) |
+| Security rating | E | **A** | SonarQube, `7a78178` |
+| Quality gate | failed (1 new issue) | **passed** (0 new issues; coverage on new code 93.9 %; duplication 0.0 %) | SonarQube, `7a78178` |
+| Line / branch coverage | 95.6 % / 84.6 % | **95.6 % / 84.6 %** (2940 of 3076 lines; 914 of 1081 branches) | JaCoCo, `./mvnw clean verify` on `7a78178`: 762 tests, 0 failures |
 | `AuthServiceTest` | 12 tests | **13 tests**, 0 failures | `./mvnw test` on the PR branch and in CI |
 | Behaviour | — | unchanged: the sign-in API tests (`AuthApiIntegrationTest`) pass without changes | JUnit with MySQL (Testcontainers) |
+
+**Conclusion:** the only issue of the final analysis was removed in the code instead of being marked as a false positive. The quality gate went from failed to passed and security from E to A, with the behaviour of ADR-0005 unchanged and no other value lower.
+
+| Before (`fcf3c69`) | After (`7a78178`) |
+|---|---|
+| ![SonarQube summary of fcf3c69: quality gate failed on 1 new issue](sonarqube-v1.1-fcf3c69.png) | ![SonarQube summary of 7a78178: quality gate passed](sonarqube-v1.1-7a78178.png) |
