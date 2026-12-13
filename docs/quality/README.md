@@ -140,7 +140,7 @@ SonarQube reported no maintainability issues in the baseline, and **no issues at
 
 How quality changed from the `v1.0.0` release to `v1.1.0`, for every metric of §1 (brief §10) and for the checks added in v1.1 (#206–#211).
 
-> **Final values.** The v1.1 column was measured on `main` at **`fcf3c69`** (12 Dec 2026, 17:29), the merge of #239, the last pull request with code of milestone v1.1. #238 (the trajectory page) is out of v1.1.0. The values replace the provisional ones of 10 Dec (`9526955`); where they help to read a change, the provisional value is named in the interpretation. **SonarQube after #264** (the fix of the only issue that SonarQube found, §9.3) is measured again once #264 is merged.
+> **Final values.** The v1.1 column was measured on `main` at **`fcf3c69`** (12 Dec 2026, 17:29), the merge of #239, the last pull request with code of milestone v1.1. #238 (the trajectory page) is out of v1.1.0. The values replace the provisional ones of 10 Dec (`9526955`); where they help to read a change, the provisional value is named in the interpretation. **SonarQube and JaCoCo after #264** (the fix of the only issue that SonarQube found, §9.3) were measured again on **`7a78178`** (13 Dec, 01:08), the commit of the tag `v1.1.0`, with the same server, profile and new-code period.
 >
 > v1.0.0 = tag `v1.0.0` (6 Dec) on `75f491a` (#195, merged 5 Dec). The commits between the final analysis of §2 (`1aa5be5`) and the tag changed only documentation (#168 also the Postman collection; #194 and #195 also `.gitignore` and the metric script), and #202 added the final newline to files, with its check in CI. No backend or frontend code changed, so the SonarQube and lizard values of §1 are also the values of the tag (lizard 1.26.1 on the tag gives the same 341 methods and average 1.7).
 >
@@ -156,7 +156,7 @@ How quality changed from the `v1.0.0` release to `v1.1.0`, for every metric of �
 | Coverage (SonarQube, lines and conditions together) | **89.4 %** ((1493 + 485) / (1613 + 599)) | **92.7 %** ((2934 + 914) / (3068 + 1081)) | The measure that the Sonar way gate uses, up 3.3 points. |
 | Cyclomatic complexity (lizard) | **589** in total; average **1.7** per method (341 methods); highest `Student::validateFields` 12; no method above 15 | **1146** in total; average **1.7** per method (679 methods); highest `AccessRules::allows` and `Student::validateFields`, 12; **no method above 15**; 3 above 10 | The total almost doubled (669 in 395 methods on 10 Dec), but only because there is twice as much code: v1.1 added 3901 lines in 111 files after 10 Dec, mostly grouping (formations, settings, peer review: +184), academic (trajectory API: +99), the new `imports` feature (+86) and profile (quizzes: +46). The average per method stayed at 1.7 and the highest at 12, so the new methods are as small as the old ones. |
 | Duplicated lines | **0.0 %** (0 blocks) | **0.0 %** (0 blocks); 0.0 % on new code | Nothing to refactor. |
-| Issues and ratings | **0 issues**; maintainability, reliability and security **A**; 0 security hotspots; quality gate passed | **1 issue**: `java:S6437`, Blocker, security (a BCrypt hash written in `AuthService`); maintainability **A**, reliability **A**, security **E**; 0 security hotspots; **quality gate failed** ("0 new issues"; coverage on new code 93.9 % and duplication on new code 0.0 % pass). **After #264:** *measured after the merge* | The only regression of v1.1, and the reason the gate failed. The hash belongs to a defence of ADR-0005 (an unknown e-mail is checked against it, so the response time does not reveal which accounts exist), not to an account, but a password hash committed to the repository is what S6437 is about. Fixed in the code by #264 instead of being marked as a false positive: §9.3 and [improvement 3](improvements.md). |
+| Issues and ratings | **0 issues**; maintainability, reliability and security **A**; 0 security hotspots; quality gate passed | **1 issue**: `java:S6437`, Blocker, security (a BCrypt hash written in `AuthService`); maintainability **A**, reliability **A**, security **E**; 0 security hotspots; **quality gate failed** ("0 new issues"; coverage on new code 93.9 % and duplication on new code 0.0 % pass). **After #264** (`7a78178`, tag `v1.1.0`): **0 issues**, maintainability, reliability and security **A**, 0 security hotspots, **quality gate passed**; `java:S6437` closed as fixed | The only regression of v1.1, and the reason the gate failed. The hash belongs to a defence of ADR-0005 (an unknown e-mail is checked against it, so the response time does not reveal which accounts exist), not to an account, but a password hash committed to the repository is what S6437 is about. Fixed in the code by #264 instead of being marked as a false positive: §9.3 and [improvement 3](improvements.md). |
 | Team-selected metric: reviewed PRs | **76 of 76** (100 %), every PR merged before #195; median first review 20.7 h; reviews that found a problem 9 (12 %); 23 PRs > 400 lines | **48 of 48** (100 %) merged in v1.1 (7 Dec to #239, 12 Dec 17:28); median first review **2.1 h**; reviews that found a problem **13 (27 %)**; median size **365** lines; **22 PRs > 400 lines** | Reviews were much faster (2.1 h against 18.8 h in Sprint 3) and found more problems (27 % against 22 %). They also corrected each other: in #230 a review asked to rename `V15` to `V17`, and a second look showed that `V15` was already in `main`, so the migration would have run twice. The size got worse: the median rose from 262 to 365 lines and 22 of 48 PRs passed 400 lines, despite stacked PRs (#197–#199, #253/#256/#257). The deadline pushed whole features into one PR (#219, 869 lines; #230, 1150 lines). |
 
 The team metric counts again with `scripts/pr-review-metric.py` on 12 Dec, 17:35. Sprint 3 now has 37 PRs instead of 36 because it also counts #195, as §9.5 explains. The release pull requests of #187, #188 and #264, merged later the same day, are not in the count.
@@ -176,12 +176,20 @@ The team metric counts again with `scripts/pr-review-metric.py` on 12 Dec, 17:35
 
 The analysis of `fcf3c69` found one issue, `java:S6437` (Blocker, security), on `AuthService.java:54`. It also gave the security rating E and made the quality gate fail. #264 makes the hash at startup, from a `SecureRandom` value, with the application's `PasswordEncoder`, so the behaviour of ADR-0005 does not change. It is written as problem, evidence, modification and verification in [improvements.md](improvements.md), improvement 3.
 
-| | Before (`fcf3c69`) | After #264 |
+| | Before (`fcf3c69`, 12 Dec) | After #264 (`7a78178`, tag `v1.1.0`, 13 Dec) |
 |---|---|---|
-| Issues | 1 (`java:S6437`, Blocker) | *measured after the merge* |
-| Security rating | E | *measured after the merge* |
-| Quality gate (Sonar way) | failed (0 new issues) | *measured after the merge* |
-| Line / branch coverage (JaCoCo) | 95.6 % / 84.6 % | *measured after the merge* |
+| Issues | 1 (`java:S6437`, Blocker) | **0**; `java:S6437` closed as fixed by the analysis |
+| Security rating | E | **A** (maintainability and reliability stay A) |
+| Quality gate (Sonar way) | failed (0 new issues) | **passed**: 0 new issues, coverage on new code 93.9 % (≥ 80 %), duplication on new code 0.0 % (≤ 3 %) |
+| Coverage (SonarQube, lines and conditions) | 92.7 % | **92.8 %** |
+| Line / branch coverage (JaCoCo) | 95.6 % (2935 of 3071) / 84.6 % (914 of 1081) | **95.6 % (2940 of 3076) / 84.6 % (914 of 1081)** |
+| Backend tests | 761, 0 failures | **762**, 0 failures, 0 skipped (the new test of #264) |
+
+The fix removed the only issue without lowering any other value: the gate went from failed to passed and security from E to A, and every line of `AuthService` is covered (40 of 40).
+
+| Before: quality gate failed (`fcf3c69`) | After: quality gate passed (`7a78178`) |
+|---|---|
+| ![SonarQube summary of fcf3c69, new code: quality gate failed on 1 new issue](sonarqube-v1.1-fcf3c69.png) | ![SonarQube summary of 7a78178, new code: quality gate passed](sonarqube-v1.1-7a78178.png) |
 
 ### 9.4 Known limitations
 
